@@ -1,0 +1,25 @@
+{
+  "finetune_time_sec": 41.19,
+  "eval": {
+    "ego-Facebook": {
+      "mean_5seed": 1183.48,
+      "std_5seed": 5.81,
+      "runtime_sec": 0.9854
+    },
+    "Wiki-Vote": {
+      "mean_5seed": 444.01,
+      "std_5seed": 2.3,
+      "runtime_sec": 0.7079
+    },
+    "CA-HepTh": {
+      "mean_5seed": 409.95,
+      "std_5seed": 2.17,
+      "runtime_sec": 0.5567
+    },
+    "CA-GrQc": {
+      "mean_5seed": 346.85,
+      "std_5seed": 2.86,
+      "runtime_sec": 0.4155
+    }
+  }
+}

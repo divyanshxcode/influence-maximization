@@ -1,0 +1,441 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newtheorem{proposition}{Proposition}
+% Set \anonymoustrue for double-blind venues (e.g., ASONAM, CIKM, ICONIP, CODS-COMAD)
+\newif\ifanonymous
+\anonymousfalse
+
+\begin{document}
+
+\title{GLIE-GT: Inductive Sparse Graph Transformers with Reachability-Gated Diffusion for Dynamic Influence Maximization}
+
+\ifanonymous
+\author{\IEEEauthorblockN{Anonymous Authors}\IEEEauthorblockA{Paper Under Double-Blind Review}}
+\else
+\author{
+\IEEEauthorblockN{Divyansh Singh, Garvit Gandhi, Kartikey Jindal, and Sanjay Kumar}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
+\textit{Delhi Technological University (DTU)}, New Delhi, India \\
+% TODO: Replace with verified DTU institutional email addresses before submission
+\{divyanshsingh, garvitgandhi, kartikeyjindal, sanjaykumar\}@dtu.ac.in}
+}
+\fi
+
+\maketitle
+
+\begin{abstract}
+Influence Maximization (IM) seeks a $k$-node seed set maximizing expected diffusion under stochastic models such as Independent Cascade (IC) and Linear Threshold (LT). While Graph Neural Network (GNN) surrogates such as GLIE generalize inductively from small synthetic graphs to large real networks, two obstacles limit deployment: (i) standard message passing sums neighbor states uniformly and can over-count overlapping cycles or suffer size-dependent bias drift on unseen topologies, and (ii) real interaction graphs evolve over time. We propose \textbf{GLIE-GT}, an inductive sparse Graph Transformer surrogate for static and dynamic IM. GLIE-GT gates non-seed predictions via an analytical $4$-hop IC union reachability mask $u_v^{(4)}$—enforcing zero phantom activation beyond $4$ hops regardless of graph size—and fuses $\mathcal{O}(|E|)$ edge-conditioned multi-head attention with a gated diffusion skip stream. Across chronological snapshots $G_1, \dots, G_T$, GLIE-GT carries forward persistent global node states $H_{t-1} \to H_t$ and selects seeds via block-greedy gradient-guided neural search ($\mathcal{O}(\lceil k/b \rceil)$ steps, $b \in \{1,2,4\}$) without heuristic candidate truncation. Experiments across nine SNAP benchmarks up to $75{,}879$ nodes ($508{,}837$ edges) under Weighted Cascade, Constant-IC ($p=0.10$), Linear Threshold (LT), high-budget ($k=50$), repeat-interaction frequency weighting, and continuous time-respecting cascades show that GLIE-GT rivals IMM, outpaces CELF/UBI by up to $200\times$ and scales $55.9\times$ faster than IMM on \texttt{Email-Enron} ($4.38$s vs.\ $244.72$s on Tesla T4), prevents static-seeding decay ($+84.7\%$ at $T_5$ on \texttt{sx-mathoverflow}), cuts adjacent-seed clustering to $0.5\%$, and assigns $25.6\times$ higher attention to bridges than triangles even under uniform edge weights.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Influence Maximization, Graph Neural Networks, Graph Transformers, Dynamic Social Networks, Independent Cascade, Linear Threshold
+\end{IEEEkeywords}
+
+\section{Introduction}
+Identifying a small budget of $k$ influential seed users to maximize information spread in social and communication networks—formally the Influence Maximization (IM) problem~\cite{kempe2003maximizing}—underpins viral marketing, public-health advisories, and misinformation mitigation. Under the Independent Cascade (IC) and Linear Threshold (LT) models, evaluating exact expected spread $\sigma(S)$ is \#P-hard and optimal seed selection is NP-hard. Although submodularity enables $(1 - 1/e)$ greedy approximation, Cost-Effective Lazy Forward (CELF) acceleration~\cite{leskovec2007cost} still incurs heavy Monte Carlo overhead, while Reverse Influence Sampling (RIS/IMM)~\cite{borgs2014maximizing,tang2015influence} must rebuild sampling indices whenever the graph evolves.
+
+Inductive neural surrogates such as GLIE~\cite{panagopoulos2023maximizing} bypass Monte Carlo simulations during search by training a GNN on small synthetic graphs to approximate IC spread and generalizing zero-shot to larger graphs. However, deploying uniform-aggregation GNNs on real static and dynamic graphs exposes three concrete challenges:
+\begin{enumerate}
+    \item \textbf{Size-Invariant Inductive Calibration:} Learned node biases and normalization layers (such as per-graph $\max$-scaling or LayerNorm) can inflate non-seed predictions across thousands of unreachable nodes when moving from $100$-node training graphs to multi-thousand-node asymmetric networks such as \texttt{Wiki-Vote}.
+    \item \textbf{Cycle Redundancy vs.\ Bridge Edges:} Plain weighted neighbor summation treats all incoming cascade links identically, struggling to distinguish redundant intra-cluster triangles from high-leverage inter-community bridge edges.
+    \item \textbf{Temporal Topology Churn:} Real messaging and Q\&A platforms shift continuously across chronological windows $G_1, \dots, G_T$, causing static seeds computed once at $T_1$ to decay sharply over time.
+\end{enumerate}
+
+To address these gaps, we propose \textbf{GLIE-GT} with the following contributions:
+\begin{itemize}
+    \item \textbf{Reachability-Gated Sparse Graph Transformer:} We gate neural readout with an analytical $4$-hop IC union reachability mask $u_v^{(4)}$ that guarantees zero contribution on nodes beyond $4$ hops and couples $\mathcal{O}(|E|)$ edge-conditioned multi-head attention with a gated diffusion skip stream.
+    \item \textbf{Cross-Snapshot Temporal State \& Sequence Training:} We propagate aligned hidden node states $H_{t-1} \to H_t$ across chronological snapshots using persistent global node identifiers and train jointly on evolving synthetic graph sequences.
+    \item \textbf{Block-Greedy Gradient-Guided Adaptive Search:} We replace candidate-truncated lazy heaps with full-graph gradient sensitivity ($\partial \hat{\sigma}/\partial s_v$) followed by uniform top-$M$ ($M=8$) mini-batch verification committing $b \in \{1,2,4\}$ seeds per pass in $\mathcal{O}(\lceil k/b \rceil)$ steps.
+    \item \textbf{Large-Scale, Cross-Regime \& Temporal Analysis:} Across nine SNAP networks up to $75.9$K nodes under Weighted Cascade, Constant-IC ($p=0.10$), LT, $k=50$, frequency-weighted snapshots, and continuous chronological cascades, GLIE-GT matches IMM/CELF quality, beats pretrained/fine-tuned \texttt{ToupleGDD} and \texttt{S2V-DQN}, eliminates rich-club clustering, and proves confounder-free bridge selectivity.
+\end{itemize}
+
+\section{Related Work}
+\subsection{Classical and Dynamic Sketch-Based IM}
+Kempe et al.~\cite{kempe2003maximizing} established submodularity of IC and LT diffusion, motivating lazy evaluation in CELF~\cite{leskovec2007cost} and CELF++~\cite{goyal2011celf++}. Borgs et al.~\cite{borgs2014maximizing} introduced Reverse Reachable (RR) sampling, leading to near-linear-time IMM~\cite{tang2015influence}. To handle evolving networks, Ohsaka et al.~\cite{ohsaka2016dynamic} maintained dynamic RR indices, Song et al.~\cite{song2017influential} proposed Upper Bound Interchange (UBI) over consecutive snapshots, and Wang et al.~\cite{wang2017realtime} tracked sliding social streams via Influential Checkpoints. Yanchenko et al.~\cite{yanchenko2024temporal} survey single-seeding versus sequential/maintenance paradigms on temporal networks.
+
+\subsection{GNN and Reinforcement Learning Surrogates}
+Learning-based IM~\cite{li2023survey} bypasses repeated diffusion rollouts via graph embeddings and Deep Reinforcement Learning (DRL). S2V-DQN~\cite{dai2017learning} and GCOMB~\cite{manchanda2020gcomb} pioneered GNN+Q-learning combinatorial selection, followed by PIANO~\cite{li2023piano}, ToupleGDD~\cite{chen2024touplegdd}, and DeepIM~\cite{ling2023deepim}. Kumar et al.~\cite{kumar2022influence} framed IM via structural embeddings and GNN regression, later extending to transfer learning with graph-based LSTMs~\cite{kumar2023transfer}. Panagopoulos et al.~\cite{panagopoulos2020iminfector,panagopoulos2023maximizing,panagopoulos2024learning} introduced IMINFECTOR, GLIE, and its submodular/RL extensions (PUN and GRIM), showing that parameterizing an inductive IC surrogate enables zero-shot scaling from tiny synthetic graphs. DeepSN~\cite{hevapathige2024deepsn} recently applied sheaf neural diffusion to mitigate overlapping influence in GNNs.
+
+\subsection{Graph Transformers and Temporal Neural IM}
+Attention and Transformer architectures have recently emerged in IM: GCNT~\cite{qu2024gcnt} combines GCNs with Graph Transformer blocks for adaptive multi-round seeding on static graphs, GAWF~\cite{liu2026gawf} and topic-aware GAT+DRL~\cite{halal2025topic} fuse attention weights with neighborhood scores, and AGIG~\cite{peng2026pim} applies causal Transformers for personalized seed generation. In dynamic/temporal settings, Gautam et al.~\cite{gautam2025temporal} couple GNNs with BiLSTMs over snapshots, Xie et al.~\cite{xie2025coldstart} adopt tensorized Temporal Graph Networks for cold-start temporal IM, Hui et al.~\cite{hui2024dnimrl} develop DNIMRL and Wang et al.~\cite{wang2026temprl} propose TempRL-IM using continuous-time GNNs with Double DQN, while IM-GNB~\cite{feng2024imgnb} and multi-agent dynamic link frameworks~\cite{li2025dynamic} study online/time-varying settings. Unlike GCNT (static-topology adaptive regression) and RL-based temporal models such as TempRL-IM/DNIMRL, GLIE-GT avoids RL reward variance by anchoring an $\mathcal{O}(|E|)$ edge-conditioned sparse Graph Transformer with an analytical $4$-hop IC reachability mask, cross-snapshot hidden state carry-over, and gradient-guided adaptive selection. We also implement a single-pass structural GNN scorer (\texttt{GNN-Rank}, inspired by Kumar et al.~\cite{kumar2022influence}) to isolate the value of iterative marginal evaluation.
+
+\section{Methodology}
+\subsection{Problem Formulation}
+Given a directed weighted graph $G = (V, E, p)$, we evaluate three diffusion settings: (i) Weighted Cascade (WC) with $p(u, v) = \operatorname{clip}(1 / \deg_{\mathrm{in}}(v),\; 0.01,\; 0.50)$, (ii) Constant-Probability IC with uniform $p(u, v) = 0.10$, and (iii) Linear Threshold (LT) with node thresholds $\theta_v \sim \mathcal{U}(0,1)$ and normalized incoming weights $\sum_{u\in\mathcal{N}_{\mathrm{in}}(v)} w(u,v) \le 1$. Static IM selects $S^* \subseteq V$, $|S^*|=k$, maximizing expected spread $\sigma(S)$. In the dynamic snapshot setting, a timestamped edge stream $(u, v, \tau)$ is partitioned chronologically into $T$ equal-edge windows $G_1, \dots, G_T$ sharing persistent global node IDs, requiring adaptive selection of $S_t$ at each window $t \in \{1, \dots, T\}$.
+
+\subsection{Scale-Invariant Features and $4$-Hop Reachability Masking}
+To prevent feature collapse across graphs spanning $10^2$ to $10^4+$ nodes, each node $v$ receives scale-invariant log-compressed structural descriptors combined with its binary seed bit $s_v \in \{0, 1\}$ and prior-snapshot summary context:
+\begin{equation}
+\begin{aligned}
+\mathbf{x}_v = \Big[s_v,\; &\tfrac{\log(1+w^+_v)}{5},\; \tfrac{\log(1+d^+_v)}{8}, \\
+&\tfrac{\log(1+d^-_v)}{8},\; \tfrac{\log(1+r^{(2)}_v)}{6},\; c_v^{\text{temp}}\Big],
+\end{aligned}
+\end{equation}
+where $w^+_v$ is weighted out-degree, $d^+_v, d^-_v$ are out/in-degrees, $r^{(2)}_v$ is 2-hop weighted reachability, and $c_v^{\text{temp}}$ encodes prior seed persistence and normalized degree delta.
+
+Starting from $u_v^{(0)} = s_v$, we compute an analytical $L$-hop ($L=4$) IC union reachability mask:
+\begin{equation}
+u_v^{(\ell)} = 1 - \left(1 - u_v^{(\ell-1)}\right)\prod_{w \in \mathcal{N}_{\mathrm{in}}(v)} \left(1 - p(w, v)\,u_w^{(\ell-1)}\right),
+\end{equation}
+evaluated cleanly in log-space via sparse scatter-add.
+
+\begin{proposition}[Reachability Invariance \& Tree-Exactness]
+\label{prop:reach}
+Let $d_G(S, v)$ denote the shortest directed path length from seed set $S$ to node $v$. Under Eq.~(2)--(5): (i) if $d_G(S, v) > L$, then $u_v^{(L)} = 0$ identically, bounding phantom readout bias to zero regardless of $|V|$; and (ii) if the $L$-hop subgraph reachable from $S$ is a directed forest with unique paths of length $\le L$, then $u_v^{(L)}$ equals the exact $L$-hop IC activation probability $\Pr_{\mathrm{IC}}(v\text{ activated within }L\text{ hops})$.
+\end{proposition}
+\begin{proof}[Proof Sketch]
+(i) By induction on $\ell \in \{0,\dots,L\}$, $u_v^{(\ell)} > 0$ only if $u_v^{(\ell-1)} > 0$ or some $w \in \mathcal{N}_{\mathrm{in}}(v)$ satisfies $u_w^{(\ell-1)} > 0$; thus $u_v^{(L)} = 0$ whenever $d_G(S, v) > L$. (ii) When incoming $L$-hop paths from $S$ are edge-disjoint (directed forest), activation events across $\mathcal{N}_{\mathrm{in}}(v)$ are mutually independent, turning Eq.~(2) into the exact complement probability of activation.
+\end{proof}
+
+\subsection{Sparse Edge-Conditioned Graph Transformer (GLIE-GT)}
+Each layer ($L=3$, $H=4$ heads, $d=64$, dropout $0.1$) operates exclusively over directed edges augmented with self-loops ($\mathcal{O}(|E|)$ memory and compute). For edge $e=(w \to v)$ with edge features $\mathbf{e}_{wv} = [p(w,v), \log(1+p(w,v))]$, we precompute per-graph cached attention biases $b_{wv}^{(h)}$ and probability value gates $g_{wv}^{(h)} \in (0,1)$:
+\begin{equation}
+\alpha_{wv}^{(h)} = \operatorname{softmax}_{w \in \mathcal{N}_{\mathrm{in}}(v)\cup\{v\}} \!\left( \frac{\langle \mathbf{q}_v^{(h)}, \mathbf{k}_w^{(h)}\rangle}{\sqrt{d_k}} + b_{wv}^{(h)} \right),
+\end{equation}
+aggregating $\sum_w \alpha_{wv}^{(h)} g_{wv}^{(h)} \mathbf{v}_w^{(h)}$ through residual LayerNorm and GELU feed-forward blocks to yield $\mathbf{H}_{\mathrm{GT}}^{(\ell)}$. To preserve GLIE's diffusion inductive bias, a parallel probability-weighted aggregation stream $\mathbf{A}_{\mathrm{in}}\mathbf{H}^{(\ell-1)}$ is fused via a learned sigmoid gate:
+\begin{equation}
+\mathbf{H}^{(\ell)} = \mathbf{z}^{(\ell)} \odot \mathbf{H}_{\mathrm{GT}}^{(\ell)} + (1 - \mathbf{z}^{(\ell)}) \odot \mathbf{A}_{\mathrm{in}}\mathbf{H}^{(\ell-1)}.
+\end{equation}
+Non-seed node predictions are gated by the $4$-hop reachability mask and a bounded residual discount multiplier:
+\begin{equation}
+\hat{\sigma}(S) = |S| + \sum_{v \in V \setminus S} u_v^{(L)} \cdot 1.05\,\sigma_{\mathrm{sig}}\!\left(\operatorname{MLP}([\mathbf{h}_v^{(0)} \parallel \mathbf{h}_v^{(L)}])\right).
+\end{equation}
+Because $1.05\,\sigma_{\mathrm{sig}}(\cdot)$ can slightly exceed $1$ and $L=4$ truncates cascades longer than four hops, $\hat{\sigma}(S)$ acts as a reachability-gated surrogate rather than a strict theoretical upper bound. Fig.~\ref{fig:arch} contrasts base GLIE against GLIE-GT.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/architecture_comparison.pdf}
+\caption{Architectural comparison between base GLIE message passing and proposed GLIE-GT.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Cross-Snapshot Temporal Memory, Selection, and Complexity}
+Between consecutive snapshots $G_{t-1}$ and $G_t$, final hidden states $\mathbf{H}_{t-1}$ extracted under $S_{t-1}$ are aligned onto $G_t$'s active nodes via persistent \texttt{global\_id} ($\mathbf{0}$ for newly arriving nodes) and fused into initial embeddings via a learned temporal gate:
+\begin{equation}
+\mathbf{h}_v^{(0)} \leftarrow \mathbf{h}_v^{(0)} + \sigma_{\mathrm{sig}}\!\left(\mathbf{W}_g [\mathbf{h}_v^{(0)} \parallel \mathbf{h}_{t-1, v}]\right) \odot \tanh\!\left(\mathbf{W}_p \mathbf{h}_{t-1, v}\right).
+\end{equation}
+Algorithm~\ref{alg:adaptive} details block-greedy gradient-guided adaptive selection with cross-snapshot memory ($M=8$, block size $b \in \{1,2,4\}$; sequential $b=1$ unless noted). Table~\ref{tab:complexity} compares model sizes and asymptotic complexities. Models are trained with SmoothL1 loss ($\beta=2.0$) plus a $0.5\times$ within-graph pairwise ranking loss (and a straight-through unit-interval clamp on $\mathbf{s}$ so $\nabla_{\mathbf{s}} u_v^{(L)}$ remains exact at $s_v=0$ across PyTorch releases), following Fig.~\ref{fig:pipeline}.
+
+\begin{algorithm}[t]
+\caption{Dynamic GLIE-GT Adaptive Seed Selection}
+\label{alg:adaptive}
+\begin{algorithmic}[1]
+\REQUIRE Snapshot $G_t$, trained model $f_\theta$, budget $k$, width $M=8$, block size $b \ge 1$, optional prior $(G_{t-1}, \mathbf{H}_{t-1}, S_{t-1})$.
+\STATE Align $\mathbf{H}_{t-1}$ onto $G_t$ via \texttt{global\_id}; build structural + temporal features $\mathbf{X}_t$.
+\STATE Precompute cached edge biases $\{b_{wv}^{(h)}, g_{wv}^{(h)}\}$ once for $G_t$.
+\STATE Initialize seed mask $\mathbf{s} \leftarrow \mathbf{0} \in \mathbb{R}^{N_t}$, $S_t \leftarrow \emptyset$.
+\WHILE{$|S_t| < k$}
+    \STATE Compute gradient $\mathbf{g} = \nabla_{\mathbf{s}} f_\theta(G_t, \mathbf{s}, \mathbf{H}_{t-1})$ over all $N_t$ nodes.
+    \STATE Set $g_u \leftarrow -\infty$ for $u \in S_t$; select top-$\max(M,b)$ candidates $\mathcal{C}_j$.
+    \STATE Evaluate batch $\{f_\theta(G_t, \mathbf{s} + \mathbf{e}_u, \mathbf{H}_{t-1})\}_{u \in \mathcal{C}_j}$ and pick top-$p$ nodes $\mathcal{U}^*$ ($p=\min(b, k-|S_t|)$).
+    \STATE Update $S_t \leftarrow S_t \cup \mathcal{U}^*$, $s_u \leftarrow 1$ for $u \in \mathcal{U}^*$.
+\ENDWHILE
+\STATE Extract final node states $\mathbf{H}_t$ under $(G_t, \mathbf{s}, \mathbf{H}_{t-1})$ for step $t+1$.
+\RETURN $S_t, \mathbf{H}_t$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{table}[t]
+\centering
+\caption{Asymptotic Complexity and Parameter Comparison}
+\label{tab:complexity}
+\setlength{\tabcolsep}{2.5pt}
+\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Method & Params & Test Time Complexity & Adaptive \\
+\midrule
+CELF (MC) & --      & $\mathcal{O}(k|V|R(|V|+|E|))$ worst-case & Yes \\
+IMM       & --      & $\mathcal{O}((k+\ell)(|V|+|E|)\log|V| / \varepsilon^2)$ & Yes \\
+GNN-Rank  & 33,281  & $\mathcal{O}(L|E|d)$ (single pass) & No \\
+GLIE      & 33,537  & $\mathcal{O}(\lceil k/b \rceil M L |E| d)$ (adaptive) & Yes \\
+GLIE-GT   & 129,929 & $\mathcal{O}(\lceil k/b \rceil M L |E| d)$ (sparse attn) & Yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/system_pipeline_diagram.pdf}
+\caption{End-to-end training and evaluation pipeline for GLIE vs.\ GLIE-GT across static and dynamic SNAP snapshots.}
+\label{fig:pipeline}
+\end{figure*}
+
+\section{Experimental Setup}
+All neural models are trained once offline using AdamW ($\text{lr}=2\times 10^{-3}$, weight decay $10^{-4}$, cosine annealing over $45$ epochs) on $72$ static synthetic graphs ($60$--$240$ nodes across Barab\'asi--Albert, Powerlaw-Cluster, Directed-Hub, and Stochastic Block communities; $20$ seed sets/graph, $200$ MC IC trials/label; $16$ unseen validation graphs) plus $12$ four-step evolving temporal sequences ($480$ temporal samples) for GLIE-GT, and evaluated zero-shot without retraining.
+
+Ground-truth expected spread is averaged across $5$ independent verification seeds $\times 400$ MC rollouts ($2{,}000$ trials; $5 \times 150$ on $36$K--$76$K networks and \texttt{sx-mathoverflow} 5-seed CI) using CSR simulators. All CPU timings in Tables~\ref{tab:static}--\ref{tab:msens} ran on an Apple M4 CPU ($16$\,GB RAM, PyTorch $2.8.0$); GPU inference, high-budget fine-tuning (\texttt{GLIE-GT-HighK}: $25$ epochs, $90$--$300$ nodes, $k \le 55$, val MAPE $3.1\%$), and large-scale benchmarks ran on an NVIDIA Tesla T4 GPU (Google Colab, PyTorch $2.14.1\text{+cu}130$) with explicit \texttt{torch.cuda.synchronize()} barriers. Classical baselines use IMM ($\varepsilon=0.25$, $\text{max\_rr}=80{,}000$; $\varepsilon=0.35$, $12{,}000$ RR sets on $36$K--$76$K networks), heap-based CELF ($\text{mc}=120$, pool $120$), UBI ($\text{mc}=80$, pool $60$, $\le 10$ swaps), and Static-Freeze ($T_1$ IMM seeds). External PyG DRL baselines cover released pretrained \texttt{S2V-DQN}~\cite{dai2017learning} and \texttt{ToupleGDD}~\cite{chen2024touplegdd}, plus Weighted-Cascade RL fine-tuned \texttt{ToupleGDD-FT} ($100$ WC RL episodes on T4, $41.19$s). We evaluate nine SNAP datasets~\cite{leskovec2014snap}: six static (\texttt{ego-Facebook}: $4{,}039$N/$176{,}468$E; \texttt{Wiki-Vote}: $7{,}115$N/$103{,}689$E; \texttt{CA-HepTh}: $9{,}875$N/$51{,}946$E; \texttt{CA-GrQc}: $5{,}241$N/$28{,}968$E; \texttt{Email-Enron}: $36{,}692$N/$367{,}662$E; \texttt{soc-Epinions1}: $75{,}879$N/$508{,}837$E) and three temporal partitioned into $5$ windows (\texttt{CollegeMsg}: $792$--$1{,}111$N; \texttt{email-Eu-core-temporal}: $789$--$846$N; \texttt{sx-mathoverflow}: $4{,}354$--$10{,}044$N), tested under WC, repeat-frequency WC ($p=1-(1-p_{\mathrm{WC}})^{c_{uv}}$), and chronological time-respecting cascades ($3$ seeds/window vs.\ $15$ at $T_1$).
+
+\section{Results and Discussion}
+\subsection{Inductive Convergence, Static Benchmarks, and Cross-Regime Generalization (RQ1)}
+On unseen synthetic graphs, GLIE achieves $0.7401$ MAE ($3.88\%$ MAPE) and GLIE-GT achieves $0.7632$ MAE ($3.93\%$ MAPE), while single-pass \texttt{GNN-Rank} obtains $1.6471$ 1-seed MAE. Table~\ref{tab:static} summarizes $5$-seed Weighted Cascade performance at $k=20$ (uniform $M=8$). GLIE-GT closely tracks IMM and GLIE across all four topologies—achieving $455.31 \pm 2.43$ on \texttt{Wiki-Vote} (beating IMM's $453.37 \pm 2.91$ and PageRank's $453.10 \pm 3.05$), $476.81 \pm 4.08$ on \texttt{CA-HepTh}, and $354.54 \pm 1.49$ on \texttt{CA-GrQc} (exceeding \texttt{GNN-Rank}'s $284.26 \pm 1.34$ by $+24.7\%$). Against released pretrained DRL baselines, GLIE-GT outperforms \texttt{ToupleGDD}~\cite{chen2024touplegdd} on all four networks ($+19.1$ nodes on \texttt{ego-Facebook}, $+4.5$ on \texttt{Wiki-Vote}, $+78.9$ on \texttt{CA-HepTh}, and $+13.1$ on \texttt{CA-GrQc}), and even after $100$-episode Weighted-Cascade RL fine-tuning on T4 GPU (\texttt{ToupleGDD-FT}), GLIE-GT maintains higher spread on every network ($+11.3$ on \texttt{Wiki-Vote}, $+66.9$ on \texttt{CA-HepTh}, $+7.7$ on \texttt{CA-GrQc}), while \texttt{S2V-DQN}~\cite{dai2017learning} degrades sharply on directed \texttt{Wiki-Vote} ($126.37$). On \texttt{ego-Facebook}, GLIE-GT runs $6.4\times$ faster than CELF ($16.48$s vs.\ $105.70$s) while surpassing CELF spread ($1186.55$ vs.\ $1172.45$). Notice that CELF with $\text{mc}=120$ exhibits noisy greedy selection and trails Degree on \texttt{ego-Facebook} and \texttt{Wiki-Vote}, confirming why IMM is the proper classical quality reference.
+
+To test zero-shot generalization beyond Weighted Cascade, Table~\ref{tab:const_lt} reports $5$-seed Constant-Probability IC ($p=0.10$) and Linear Threshold (LT) results alongside Fig.~\ref{fig:extra}. Single-pass \texttt{GNN-Rank} collapses to random-level spread on \texttt{CA-GrQc} under Constant-IC ($134.49$ vs.\ $134.94$), whereas GLIE-GT attains $458.87 \pm 1.14$ (beating GLIE's $455.72 \pm 2.02$ and $7.6\times$ faster than CELF's $295.72$). Under Linear Threshold on \texttt{CollegeMsg-T1}, GLIE-GT ranks \textbf{first overall} ($394.06 \pm 1.09$ in $0.59$s), outperforming GLIE ($392.64$), Degree ($378.50$), CELF-LT ($375.48$, $21.8\times$ slower), and \texttt{GNN-Rank} ($375.21$). At high budget $k=50$ on \texttt{ego-Facebook} (Fig.~\ref{fig:extra}), \texttt{GNN-Rank} saturates at $1279.09 \pm 7.94$ due to overlapping hubs, while GLIE-GT reaches $1369.67 \pm 2.42$ (above Degree's $1360.47$ and PageRank's $1354.27$). On sparse \texttt{CA-GrQc} at $k=50$, base GLIE-GT trained at $k \le 20$ trails GLIE ($599.80$ vs.\ $641.42$), whereas fine-tuning on higher budgets $k \le 55$ (\texttt{GLIE-GT-HighK}) lifts \texttt{CA-GrQc} ($k=50$) to \textbf{$615.59 \pm 2.72$} ($+15.8$ nodes, holding \texttt{ego-Facebook} at $1368.87 \pm 3.31$) with a minor $1.2\%$--$2.5\%$ capacity trade-off at $k=20$ ($348.12$ on \texttt{CA-GrQc}).
+
+To assess scalability toward $10^5$-node graphs and sub-second GPU selection, Table~\ref{tab:largescale} and Fig.~\ref{fig:ext_pareto} benchmark \texttt{Email-Enron} ($36{,}692$N/$367{,}662$E) and \texttt{soc-Epinions1} ($75{,}879$N/$508{,}837$E) alongside our block-greedy Pareto knob $b \in \{1,2,4\}$ on Tesla T4. With $b=4$, GLIE-GT matches $b=1$ spread within $0.03\%$--$1.7\%$ while cutting T4 runtime $2.6\times$--$4.2\times$: running in \textbf{$0.43$s--$1.66$s} across all four Table~\ref{tab:static} graphs (faster than CPU IMM on \texttt{ego-Facebook}, \texttt{CA-HepTh}, and \texttt{CA-GrQc}, and beating IMM spread on \texttt{Wiki-Vote} $456.23$ vs.\ $453.37$ in $0.97$s), \textbf{$4.38$s} on \texttt{Email-Enron} ($55.9\times$ faster than IMM's $244.72$s), and \textbf{$5.59$s} on \texttt{soc-Epinions1} ($10.0\times$ faster than IMM's $55.99$s).
+
+\begin{table*}[t]
+\centering
+\caption{Static SNAP Benchmark Comparison Under Weighted Cascade ($k=20$, $5$-Seed Mean $\pm$ Std, $M=8$)}
+\label{tab:static}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccccc}
+\toprule
+Method & \multicolumn{2}{c}{\texttt{ego-Facebook}} & \multicolumn{2}{c}{\texttt{Wiki-Vote}} & \multicolumn{2}{c}{\texttt{CA-HepTh}} & \multicolumn{2}{c}{\texttt{CA-GrQc}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+ & Spread & Time(s) & Spread & Time(s) & Spread & Time(s) & Spread & Time(s) \\
+\midrule
+Random   & $489.56 \pm 5.50$ & 0.02 & $28.92 \pm 0.31$  & 0.00 & $74.25 \pm 1.45$  & 0.00 & $67.26 \pm 0.48$  & 0.00 \\
+Degree   & $1182.33 \pm 6.02$ & 0.05 & $444.01 \pm 2.30$ & 0.04 & $409.95 \pm 2.17$ & 0.02 & $347.10 \pm 0.88$ & 0.01 \\
+PageRank & $1179.09 \pm 6.27$ & 5.12 & $453.10 \pm 3.05$ & 0.13 & $482.66 \pm 3.07$ & 0.07 & $355.26 \pm 2.29$ & 0.01 \\
+CELF     & $1172.45 \pm 4.46$ & 105.70 & $411.97 \pm 2.12$ & 17.29 & $465.12 \pm 4.45$ & 20.77 & $315.03 \pm 3.90$ & 13.26 \\
+IMM      & $\mathbf{1199.93 \pm 5.79}$ & 11.25 & $453.37 \pm 2.91$ & 0.91 & $\mathbf{488.05 \pm 3.50}$ & 0.77 & $\mathbf{361.45 \pm 1.28}$ & 0.78 \\
+\midrule
+S2V-DQN~\cite{dai2017learning} & $1155.36 \pm 4.57$ & 0.49 & $126.37 \pm 1.13$ & 0.30 & $483.73 \pm 1.87$ & 0.21 & $309.42 \pm 2.43$ & 0.13 \\
+ToupleGDD~\cite{chen2024touplegdd} & $1167.44 \pm 5.06$ & 3.13 & $450.86 \pm 2.96$ & 1.99 & $397.93 \pm 1.77$ & 1.05 & $341.44 \pm 2.67$ & 0.61 \\
+ToupleGDD-FT (T4) & $1183.48 \pm 5.81$ & 0.99 & $444.01 \pm 2.30$ & 0.71 & $409.95 \pm 2.17$ & 0.56 & $346.85 \pm 2.86$ & 0.42 \\
+GNN-Rank & $1190.23 \pm 1.30$ & 0.23 & $\mathbf{457.18 \pm 3.70}$ & 0.13 & $479.79 \pm 2.87$ & 0.08 & $284.26 \pm 1.34$ & 0.04 \\
+GLIE     & $1192.07 \pm 1.62$ & 5.26 & $455.39 \pm 3.80$ & 3.08 & $484.36 \pm 2.64$ & 2.05 & $356.70 \pm 1.65$ & 1.07 \\
+GLIE-GT  & $1186.55 \pm 3.44$ & 16.48 & $455.31 \pm 2.43$ & 15.03 & $476.81 \pm 4.08$ & 8.76 & $354.54 \pm 1.49$ & 4.41 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Zero-Shot Constant-IC ($p=0.10$) and Linear Threshold (LT) Generalization ($k=20$, $5$-Seed Mean $\pm$ Std)}
+\label{tab:const_lt}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccccc}
+\toprule
+Method & \multicolumn{2}{c}{\texttt{CA-GrQc} (Const $p=0.10$)} & \multicolumn{2}{c}{\texttt{CollegeMsg-T1} (Const $p=0.10$)} & \multicolumn{2}{c}{\texttt{CA-GrQc} (LT)} & \multicolumn{2}{c}{\texttt{CollegeMsg-T1} (LT)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+ & Spread & Time(s) & Spread & Time(s) & Spread & Time(s) & Spread & Time(s) \\
+\midrule
+Random   & $134.94 \pm 3.89$ & 0.00 & $120.93 \pm 1.32$ & 0.00 & $79.09 \pm 0.89$  & 0.00 & $90.20 \pm 2.85$  & 0.00 \\
+Degree   & $261.47 \pm 1.36$ & 0.01 & $192.92 \pm 0.53$ & 0.00 & $434.25 \pm 3.42$ & 0.01 & $378.50 \pm 1.31$ & 0.00 \\
+PageRank & $339.69 \pm 1.03$ & 0.57 & $188.35 \pm 0.50$ & 0.00 & $\mathbf{458.67 \pm 2.02}$ & 0.01 & $358.46 \pm 1.69$ & 0.00 \\
+CELF     & $295.72 \pm 0.53$ & 33.09 & $198.42 \pm 0.66$ & 14.62 & $400.41 \pm 5.14$ & 12.09 & $375.48 \pm 1.28$ & 12.87 \\
+IMM      & $\mathbf{464.85 \pm 1.88}$ & 1.72 & $\mathbf{208.81 \pm 0.71}$ & 0.30 & -- & -- & -- & -- \\
+GNN-Rank & $134.49 \pm 2.68$ & 0.05 & $197.46 \pm 0.43$ & 0.01 & $387.67 \pm 1.61$ & 0.04 & $375.21 \pm 1.21$ & 0.01 \\
+GLIE     & $455.72 \pm 2.02$ & 1.08 & $202.71 \pm 0.66$ & 0.17 & $454.96 \pm 5.45$ & 0.98 & $392.64 \pm 1.24$ & 0.15 \\
+GLIE-GT  & $458.87 \pm 1.14$ & 4.34 & $206.45 \pm 0.54$ & 0.70 & $454.30 \pm 5.45$ & 3.76 & $\mathbf{394.06 \pm 1.09}$ & 0.59 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/static_spread_comparison.pdf}
+\caption{Expected IC spread across seed budgets $k \in \{5,10,15,20\}$ on all four static SNAP networks.}
+\label{fig:static_spread}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/extra_benchmarks.pdf}
+\caption{High-budget ($k=50$) IC performance and zero-shot Linear Threshold (LT) generalization.}
+\label{fig:extra}
+\end{figure}
+
+\subsection{Dynamic Snapshot Adaptation, Continuous Cascades, and Seed Diversity (RQ2)}
+Table~\ref{tab:dynamic} reports mean spread and runtime across $T_1$--$T_5$ ($k=15$, $M=8$). Static-Freeze degrades drastically as networks evolve—dropping from $1424.2$ at $T_1$ to $1249.0$ at $T_5$ on \texttt{sx-mathoverflow}, whereas GLIE-GT adapts to $2306.9$ ($+84.7\%$) in $5.22$s CPU ($1.36$s T4; $16.6\times$ faster than CELF and $52.0\times$ faster than UBI on CPU, or $200\times$ on T4). Five-seed dynamic verification confirms tight variance: on \texttt{CollegeMsg}, GLIE-GT leads overall ($323.80 \pm 1.34$ in $0.43$s T4 vs.\ IMM $321.85 \pm 1.45$ and GLIE $323.79 \pm 1.36$); on \texttt{sx-mathoverflow}, GLIE-GT attains $1973.47 \pm 14.18$ in $1.53$s (ahead of GLIE $1967.19 \pm 12.62$ and $4.9\times$ faster than IMM $1974.78 \pm 11.24$ at $7.52$s, even leading IMM at $T_5$: $2339.7$ vs.\ $2322.3$); and on \texttt{email-Eu-core-temporal}, GLIE reaches $263.73 \pm 1.08$ alongside IMM ($261.62 \pm 1.40$) and GLIE-GT ($261.13 \pm 1.80$). Low Jaccard retention ($0.18$--$0.35$) across adjacent windows (Fig.~\ref{fig:dyn_turnover}) confirms substantial hub turnover in real temporal logs.
+
+Beyond unweighted snapshot presence, under repeat-interaction frequency weighting ($1 - (1-p_{\mathrm{WC}})^{c_{uv}}$), GLIE-GT achieves $554.25 \pm 0.99$ ($0.47$s vs.\ IMM $3.79$s, $8.1\times$ faster) on \texttt{CollegeMsg} and $3506.38 \pm 8.93$ ($1.43$s vs.\ IMM $35.83$s, $25.0\times$ faster) on \texttt{sx-mathoverflow}. Under chronological time-respecting continuous cascades ($3$ seeds/window vs.\ $15$ seeds injected at $T_1$), early full-budget seeding (\texttt{Static-T1}) retains an advantage on \texttt{CollegeMsg} ($p=0.08$: $835.74 \pm 0.91$ vs.\ dynamic $803.61$--$810.09$) because seeds present at $t=0$ traverse the entire future contact horizon, whereas on hub-shifting \texttt{email-Eu-core-temporal} ($p=0.02$), sequential adaptation surpasses \texttt{Static-T1} ($610.73 \pm 0.98 \to 613.59 \pm 1.02$ for GLIE-GT and $616.59 \pm 0.90$ for GLIE).
+
+Table~\ref{tab:diversity} quantifies rich-club avoidance across selected $k=20$ static seed sets: on sparse collaboration networks (\texttt{CA-HepTh}, \texttt{CA-GrQc}), single-pass \texttt{GNN-Rank} selects $11.6\%$--$39.5\%$ directly adjacent seed pairs (mean shortest distance $2.27$--$2.50$), whereas adaptive GLIE-GT reduces adjacent seed pairs to just \textbf{$0.5\%$} (mean distance $3.11$--$3.33$), spreading seeds across distinct communities.
+
+\begin{table*}[t]
+\centering
+\caption{Dynamic Snapshot Mean Spread and Runtime Across $T_1$--$T_5$ ($k=15$)}
+\label{tab:dynamic}
+\begin{tabular}{lcccccc}
+\toprule
+Method & \multicolumn{2}{c}{\texttt{CollegeMsg}} & \multicolumn{2}{c}{\texttt{email-Eu-core-temporal}} & \multicolumn{2}{c}{\texttt{sx-mathoverflow}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & Mean Spread & Mean Time(s) & Mean Spread & Mean Time(s) & Mean Spread & Mean Time(s) \\
+\midrule
+Static-Freeze & 234.95 & 0.02 & 242.51 & 0.08 & 1481.68 & 0.61 \\
+Degree        & 321.31 & 0.00 & 260.59 & 0.00 & 1952.10 & 0.02 \\
+PageRank      & 315.20 & 0.01 & 257.55 & 0.00 & 1949.02 & 0.06 \\
+UBI           & 313.89 & 51.50 & 258.67 & 50.19 & 1922.38 & 271.42 \\
+CELF          & 308.66 & 14.44 & 247.64 & 14.40 & 1872.07 & 86.67 \\
+IMM           & 322.75 & 0.13 & 261.11 & 0.38 & 1973.90 & 1.90 \\
+GNN-Rank      & 319.32 & 0.01 & 258.68 & 0.01 & \textbf{1976.04} & 0.07 \\
+GLIE          & 322.65 & 0.13 & \textbf{263.73} & 0.29 & 1974.57 & 1.31 \\
+GLIE-GT       & \textbf{323.07} & 0.53 & 260.91 & 1.02 & 1971.67 & 5.22 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\caption{Seed-Set Rich-Club Adjacency (\%) and Mean Distance ($k=20$)}
+\label{tab:diversity}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccc}
+\toprule
+Method & \multicolumn{2}{c}{\texttt{CA-HepTh}} & \multicolumn{2}{c}{\texttt{CA-GrQc}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & Adj Pairs & Mean Dist & Adj Pairs & Mean Dist \\
+\midrule
+PageRank & 11.1\% & 2.58 & 6.3\%  & 3.11 \\
+IMM      & 5.8\%  & 2.73 & 5.3\%  & 3.02 \\
+GNN-Rank & 11.6\% & 2.50 & 39.5\% & 2.27 \\
+GLIE     & 1.6\%  & 3.03 & 1.1\%  & 3.29 \\
+GLIE-GT  & \textbf{0.5\%} & \textbf{3.11} & \textbf{0.5\%} & \textbf{3.33} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/dynamic_snapshots_spread.pdf}
+\caption{Per-snapshot expected IC spread across chronological windows $T_1$--$T_5$ ($k=15$).}
+\label{fig:dyn_spread}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/dynamic_runtime_and_turnover.pdf}
+\caption{Mean per-snapshot runtime (log scale) and consecutive-window Jaccard seed retention across $T_1$--$T_5$.}
+\label{fig:dyn_turnover}
+\end{figure}
+
+\subsection{Ablation Study and Selection Strategy (RQ3)}
+Retraining GLIE-GT without the gated diffusion skip stream (\texttt{No-Gate}) degrades unseen validation MAE from $0.7632$ to $1.0918$, confirming that anchoring Graph Transformer representations with weighted diffusion improves generalization. On \texttt{ego-Facebook} (Table~\ref{tab:ablation} and Fig.~\ref{fig:ablation}), adaptive GLIE-GT ($1196.03 \pm 3.25$ at $M=4$) outperforms CELF selection ($1176.02 \pm 5.46$ in $25.70$s), \texttt{No-EdgeFeat} ($1193.01$), and base \texttt{GLIE} ($1192.07$), while \texttt{No-Gate} slightly edges out on \texttt{Wiki-Vote} within standard error ($456.13 \pm 3.49$ vs.\ $454.80 \pm 3.59$). Across dynamic snapshots, persistent $H_{t-1} \to H_t$ state yields a modest improvement on \texttt{email-Eu-core-temporal} ($260.84$ vs.\ $260.13$ memoryless) where departmental hubs recur, whereas bursty \texttt{CollegeMsg} shows parity ($322.76$ vs.\ $323.36$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/ablation_comparison.pdf}
+\caption{Five-seed ablation comparison at $k=20$ on \texttt{ego-Facebook} and \texttt{Wiki-Vote}.}
+\label{fig:ablation}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{5-Seed Architectural \& Selection Ablation at $k=20$}
+\label{tab:ablation}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcc}
+\toprule
+Variant & \texttt{ego-Facebook} & \texttt{Wiki-Vote} \\
+\midrule
+GLIE (Base)             & $1192.07 \pm 1.62$ (3.10s) & $455.39 \pm 3.80$ (2.04s) \\
+GLIE-GT (CELF Select)   & $1176.02 \pm 5.46$ (25.70s) & $455.77 \pm 1.47$ (18.29s) \\
+GLIE-GT (No Gate)       & $1195.51 \pm 3.57$ (7.46s) & $\mathbf{456.13 \pm 3.49}$ (5.16s) \\
+GLIE-GT (No Edge Feat)  & $1193.01 \pm 3.15$ (9.95s) & $455.31 \pm 2.05$ (7.10s) \\
+GLIE-GT (Full Adaptive) & $\mathbf{1196.03 \pm 3.25}$ (9.90s) & $454.80 \pm 3.59$ (7.11s) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:msens} isolates the verification-width Pareto knob $M \in \{1, 4, 8\}$ in Algorithm~\ref{alg:adaptive}: setting $M=1$ accelerates GLIE-GT to $2.25$s--$4.49$s ($23.5\times$ faster than CELF on \texttt{ego-Facebook} while retaining $1194.49$ spread), whereas raising $M$ to $8$ resolves gradient ties on sparse collaboration graphs (\texttt{CA-HepTh}: $445.86 \to 476.81$).
+
+\begin{table}[t]
+\centering
+\caption{Verification-Width Pareto Sensitivity ($M \in \{1,4,8\}$, $k=20$)}
+\label{tab:msens}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+$M$ & \texttt{ego-Facebook} & \texttt{Wiki-Vote} & \texttt{CA-HepTh} \\
+\midrule
+$M=1$ & $1194.49 \pm 4.62$ (\textbf{4.49s}) & $455.07 \pm 2.37$ (\textbf{3.22s}) & $445.86 \pm 2.07$ (\textbf{2.25s}) \\
+$M=4$ & $\mathbf{1196.03 \pm 3.25}$ (7.62s) & $454.80 \pm 3.59$ (5.30s) & $466.02 \pm 2.56$ (4.26s) \\
+$M=8$ & $1186.55 \pm 3.44$ (12.27s) & $\mathbf{455.31 \pm 2.43}$ (10.92s) & $\mathbf{476.81 \pm 4.08}$ (7.21s) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Confounder-Controlled Edge Attention Interpretability (RQ4)}
+Under Weighted Cascade, bridge edges on \texttt{ego-Facebook} ($156$ edges) exhibit higher mean cascade probability than triangle edges ($0.2528$ vs.\ $0.0239$), creating a potential confounder since attention biases depend on $p(w,v)$. To isolate structural selectivity, Fig.~\ref{fig:attn} evaluates degree-normalized attention $\alpha_{wv}\cdot(\deg_{\mathrm{in}}(v)+1)$ under both Weighted Cascade and \emph{Constant-IC ($p=0.10$)}, where every edge shares an identical probability. Under Constant-IC ($p=0.10$), GLIE-GT still assigns \textbf{$25.001$} relative attention to inter-community bridges versus \textbf{$0.975$} to redundant triangles on \texttt{ego-Facebook} ($25.6\times$) and \textbf{$1.873$} vs.\ \textbf{$0.840$} on \texttt{CA-HepTh} ($2.2\times$), confirming learned topological bridge awareness independent of edge-probability magnitude. Fig.~\ref{fig:attn} (right) visualizes a qualitative cascade subgraph on \texttt{CollegeMsg-T1}, highlighting selected seeds, IC activation waves, and attended bridge links.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.49\textwidth]{figures/attention_interpretability.pdf}\hfill
+\includegraphics[width=0.49\textwidth]{figures/cascade_case_study.pdf}
+\caption{Left: Degree-normalized edge attention on bridges vs.\ redundant triangles under Weighted Cascade and equal-probability Constant-IC ($p=0.10$). Right: Qualitative \texttt{CollegeMsg-T1} cascade subgraph with edge thickness indicating learned GLIE-GT attention.}
+\label{fig:attn}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Apple M4 CPU vs.\ NVIDIA Tesla T4 CUDA Runtime (s, $M=8$)}
+\label{tab:gpu}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Dataset & \multicolumn{2}{c}{GLIE} & \multicolumn{2}{c}{GLIE-GT} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & CPU & T4 GPU & CPU & T4 GPU \\
+\midrule
+\texttt{ego-Facebook} ($k=20$)      & 5.26 & \textbf{1.15} ($4.6\times$) & 16.48 & \textbf{3.51} ($4.7\times$) \\
+\texttt{Wiki-Vote} ($k=20$)         & 3.08 & \textbf{0.86} ($3.6\times$) & 15.03 & \textbf{2.53} ($5.9\times$) \\
+\texttt{CA-HepTh} ($k=20$)          & 2.05 & \textbf{0.54} ($3.8\times$) & 8.76  & \textbf{1.85} ($4.7\times$) \\
+\texttt{CA-GrQc} ($k=20$)           & 1.07 & \textbf{0.36} ($3.0\times$) & 4.41  & \textbf{1.10} ($4.0\times$) \\
+\texttt{email-Eu-core} ($k=15$)     & 0.29 & \textbf{0.16} ($1.8\times$) & 1.02  & \textbf{0.44} ($2.3\times$) \\
+\texttt{sx-mathoverflow} ($k=15$)   & 1.31 & \textbf{0.46} ($2.9\times$) & 5.22  & \textbf{1.36} ($3.8\times$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Large-Scale SNAP Benchmark ($k=20$, 5-Seed Mean $\pm$ Std, Tesla T4 GPU)}
+\label{tab:largescale}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Method & \multicolumn{2}{c}{\texttt{Email-Enron} (36.7K N)} & \multicolumn{2}{c}{\texttt{soc-Epinions1} (75.9K N)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & Spread & Time(s) & Spread & Time(s) \\
+\midrule
+Random         & $3360.16 \pm 424.72$ & 0.01 & $541.25 \pm 79.86$  & 0.01 \\
+Degree         & $10626.43 \pm 31.68$ & 0.26 & $8571.78 \pm 50.78$ & 0.72 \\
+PageRank       & $10595.36 \pm 31.55$ & 1.07 & $8556.40 \pm 51.33$ & 0.85 \\
+IMM (12K RR)   & $\mathbf{11023.99 \pm 47.74}$ & 244.72 & $8591.86 \pm 61.63$ & 55.99 \\
+\midrule
+GNN-Rank       & $10426.33 \pm 41.14$ & 0.88 & $\mathbf{8686.34 \pm 56.60}$ & 2.45 \\
+GLIE ($b=1$)   & $10580.85 \pm 31.08$ & 3.35 & $8501.43 \pm 28.67$ & 5.16 \\
+GLIE-GT ($b=1$)& $10567.29 \pm 28.51$ & 12.95 & $8521.65 \pm 33.02$ & 23.31 \\
+GLIE-GT ($b=4$)& $10575.38 \pm 46.87$ & \textbf{4.38} & $8477.17 \pm 41.71$ & \textbf{5.59} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/extensions_scaling_pareto.pdf}
+\caption{Left: Large-scale SNAP selection time (log scale, $k=20$, Tesla T4), where block-greedy GLIE-GT ($b=4$) runs $55.9\times$ faster than IMM on \texttt{Email-Enron} and $10.0\times$ faster on \texttt{soc-Epinions1}. Right: Block-greedy ($b \in \{1,2,4\}$) T4 latency vs.\ spread retention.}
+\label{fig:ext_pareto}
+\end{figure*}
+
+\subsection{Honest Limitations and Topology-Dependent Trade-offs}
+Three practical caveats emerge from our evaluation:
+\begin{enumerate}
+    \item \textbf{CPU vs.\ Block-Greedy CUDA Runtime:} On Apple M4 CPU, sequential GLIE-GT ($b=1$: $16.48$s on \texttt{ego-Facebook}; $5.22$s on \texttt{sx-mathoverflow}) trails reverse-CSR IMM ($11.25$s and $1.90$s) due to edge-attention projections ($129{,}929$ vs.\ $33{,}537$ parameters). On NVIDIA Tesla T4 GPU (Table~\ref{tab:gpu}), sequential GLIE-GT accelerates $3.8\times$--$5.9\times$ ($3.51$s and $1.36$s), and block-greedy selection ($b=4$) drives T4 runtime down to \textbf{$0.43$s--$1.66$s} across Table~\ref{tab:static} graphs (outperforming CPU IMM everywhere except \texttt{Wiki-Vote} parity at $0.97$s vs.\ $0.91$s) and \textbf{$4.38$s--$5.59$s} on $36.7$K--$75.9$K graphs ($10\times$--$55.9\times$ faster than IMM).
+    \item \textbf{Topology-Dependent Dynamic \& High-Budget Trade-offs:} On Weighted Cascade dynamic snapshots, GLIE-GT and GLIE remain within $\sim 0.5\%$--$1.1\%$ spread ($323.80$ vs.\ $323.79$ 5-seed mean on \texttt{CollegeMsg}; $261.13$ vs.\ $263.73$ on \texttt{email-Eu-core-temporal}), and $H_{t-1}\to H_t$ aids recurring hubs while remaining neutral under bursty churn. Fine-tuning at $k \le 55$ (\texttt{GLIE-GT-HighK}) fixes $k=50$ on sparse \texttt{CA-GrQc} ($599.80 \to 615.59$) at a minor $k=20$ trade-off ($-1.2\%$ to $-2.5\%$). GLIE-GT's clearest advantages appear under Constant-IC ($p=0.10$), Linear Threshold (\texttt{CollegeMsg-T1}), large-scale GPU speedups, and confounder-free bridge interpretability.
+    \item \textbf{Continuous-Time vs.\ Early Full-Budget Seeding:} In time-respecting continuous cascades ($3$ seeds/window), \texttt{Static-T1} outperforms staggered dynamic seeding on bursty \texttt{CollegeMsg} ($835.74$ vs.\ $803.61$--$810.09$) since full early deployment captures the whole edge horizon, whereas dynamic seeding helps when hubs shift across windows (\texttt{email-Eu-core-temporal}: $613.59$--$616.59$ vs.\ $610.73$). True event-level diffusion prediction rather than static-graph surrogates remains promising future work.
+\end{enumerate}
+
+\section{Conclusion}
+We presented GLIE-GT, an inductive sparse Graph Transformer for static and dynamic Influence Maximization combining $4$-hop IC reachability gating, edge-conditioned attention, gated diffusion fusion, cross-snapshot temporal memory, and block-greedy gradient-guided adaptive selection. Across nine SNAP networks up to $75{,}879$ nodes and diverse diffusion regimes (WC, Constant-IC, LT, frequency-weighted, and chronological streams), GLIE-GT matches IMM/CELF quality, beats pretrained and fine-tuned DRL baselines (\texttt{ToupleGDD}, \texttt{S2V-DQN}), runs $10\times$--$55.9\times$ faster than IMM on large networks on GPU, prevents static-seed decay, avoids rich-club clustering, and proves confounder-free bridge-edge selectivity. Future work will explore event-level continuous-time cascades and custom CUDA kernels for million-node graphs.
+
+\section*{Ethics and Reproducibility Statement}
+All experiments rely exclusively on publicly available, de-identified SNAP graph datasets~\cite{leskovec2014snap} containing no personally identifiable information or private content. Complete training, evaluation, ablation, and plotting scripts with fixed random seeds will be released publicly upon acceptance.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

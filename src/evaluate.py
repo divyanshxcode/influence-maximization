@@ -17,12 +17,29 @@ import networkx as nx
 import numpy as np
 import torch
 
-from src.baselines import celf_seeds, degree_seeds, pagerank_seeds, random_seeds
-from src.data_loader import load_dynamic_snapshots, load_static_graph
+from src.baselines import (
+    celf_seeds,
+    degree_seeds,
+    imm_seeds,
+    pagerank_seeds,
+    random_seeds,
+    static_freeze_seeds,
+    ubi_seeds,
+)
+from src.data_loader import (
+    assign_constant_cascade_probs,
+    load_dynamic_snapshots,
+    load_static_graph,
+)
 from src.ic_simulator import FastICGraph
 from src.models import (
     GLIEEstimator,
     GLIEGraphTransformer,
+    GNNRanker,
+    align_prev_node_states,
+    gnn_rank_select,
+    graph_to_tensor_data,
+    neural_adaptive_select,
     neural_celf_select,
 )
 
@@ -31,23 +48,29 @@ CKPT_DIR = ROOT_DIR / "checkpoints"
 RESULTS_DIR = ROOT_DIR / "results"
 PLOTS_DIR = RESULTS_DIR / "plots"
 
-METHODS = ["Random", "Degree", "PageRank", "CELF", "GLIE", "GLIE-GT"]
+STATIC_METHODS = ["Random", "Degree", "PageRank", "CELF", "IMM", "GNN-Rank", "GLIE", "GLIE-GT"]
+DYNAMIC_METHODS = ["Random", "Degree", "PageRank", "Static-Freeze", "UBI", "CELF", "IMM", "GNN-Rank", "GLIE", "GLIE-GT"]
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
-def load_trained_models() -> Tuple[GLIEEstimator, GLIEGraphTransformer]:
+def load_trained_models() -> Tuple[GLIEEstimator, GLIEGraphTransformer, GNNRanker]:
     glie = GLIEEstimator(in_dim=6, hidden_dim=64, num_layers=3)
     glie_gt = GLIEGraphTransformer(in_dim=6, hidden_dim=64, num_layers=3, num_heads=4, dropout=0.1)
+    gnn_rank = GNNRanker(in_dim=5, hidden_dim=64, num_layers=3)
 
     glie_path = CKPT_DIR / "glie.pt"
     gt_path = CKPT_DIR / "glie_gt.pt"
+    rank_path = CKPT_DIR / "gnn_rank.pt"
     if not glie_path.exists() or not gt_path.exists():
         raise FileNotFoundError("Checkpoints missing. Run `python -m src.train` first.")
 
     glie.load_state_dict(torch.load(glie_path, map_location=DEVICE, weights_only=True))
     glie_gt.load_state_dict(torch.load(gt_path, map_location=DEVICE, weights_only=True))
+    if rank_path.exists():
+        gnn_rank.load_state_dict(torch.load(rank_path, map_location=DEVICE, weights_only=True))
     glie.to(DEVICE).eval()
     glie_gt.to(DEVICE).eval()
+    gnn_rank.to(DEVICE).eval()
     # Warm up CUDA context so initialization overhead doesn't skew first timing
     if DEVICE.type == "cuda":
         from src.models import GraphTensorData
@@ -63,19 +86,20 @@ def load_trained_models() -> Tuple[GLIEEstimator, GLIEGraphTransformer]:
             _ = glie(dummy, torch.ones((1, 4), device=DEVICE))
             _ = glie_gt(dummy, torch.ones((1, 4), device=DEVICE))
         torch.cuda.synchronize()
-    return glie, glie_gt
+    return glie, glie_gt, gnn_rank
 
 
 def evaluate_static_datasets(
     glie: GLIEEstimator,
     glie_gt: GLIEGraphTransformer,
+    gnn_rank: GNNRanker,
     budgets: List[int] = [5, 10, 15, 20],
-    eval_mc: int = 200,
-    celf_mc: int = 50,
+    eval_mc: int = 400,
+    celf_mc: int = 120,
 ) -> Dict[str, dict]:
-    """Benchmark all 6 methods on static SNAP graphs across budgets k."""
+    """Benchmark all 7 static methods on SNAP graphs across budgets k."""
     static_results: Dict[str, dict] = {}
-    dataset_names = ["ego-Facebook", "Wiki-Vote"]
+    dataset_names = ["ego-Facebook", "Wiki-Vote", "CA-HepTh", "CA-GrQc"]
 
     for ds_name in dataset_names:
         print(f"\n[eval-static] Loading {ds_name} ...")
@@ -85,8 +109,6 @@ def evaluate_static_datasets(
         print(f"[eval-static] {ds_name}: {n_nodes} nodes, {n_edges} directed edges")
 
         max_k = max(budgets)
-        # Run each seed selection method once up to max_k, then evaluate prefixes for incremental speed/fairness
-        # (Except Random/Degree/PageRank/CELF/GLIE/GLIE-GT all produce ranked greedy order!)
         runs: Dict[str, Tuple[List[int], float]] = {}
 
         s_rand, t_rand = random_seeds(G, max_k, seed=42)
@@ -98,18 +120,26 @@ def evaluate_static_datasets(
         s_pr, t_pr = pagerank_seeds(G, max_k)
         runs["PageRank"] = (s_pr, t_pr)
 
-        print(f"[eval-static] Running CELF (mc={celf_mc}, cand_limit=100) on {ds_name} ...")
-        s_celf, t_celf, celf_stats = celf_seeds(G, max_k, mc_sims=celf_mc, seed=42, candidate_limit=100)
+        print(f"[eval-static] Running CELF (mc={celf_mc}, cand_limit=120) on {ds_name} ...")
+        s_celf, t_celf, celf_stats = celf_seeds(G, max_k, mc_sims=celf_mc, seed=42, candidate_limit=120)
         runs["CELF"] = (s_celf, t_celf)
         print(f"  -> CELF took {t_celf:.2f}s ({celf_stats['mc_evaluations']} MC evals)")
 
-        s_glie, t_glie, _ = neural_celf_select(glie, G, max_k, candidate_limit=120, batch_size=8, device=DEVICE)
-        runs["GLIE"] = (s_glie, t_glie)
-        print(f"  -> GLIE took {t_glie:.3f}s")
+        s_imm, t_imm, imm_stats = imm_seeds(G, max_k, eps=0.25, seed=42)
+        runs["IMM"] = (s_imm, t_imm)
+        print(f"  -> IMM took {t_imm:.2f}s ({imm_stats['rr_sets']} RR sets)")
 
-        s_gt, t_gt, _ = neural_celf_select(glie_gt, G, max_k, candidate_limit=120, batch_size=8, device=DEVICE)
+        s_rank, t_rank = gnn_rank_select(gnn_rank, G, max_k, device=DEVICE)
+        runs["GNN-Rank"] = (s_rank, t_rank)
+        print(f"  -> GNN-Rank took {t_rank:.3f}s")
+
+        s_glie, t_glie, _ = neural_adaptive_select(glie, G, max_k, top_m_verify=8, device=str(DEVICE))
+        runs["GLIE"] = (s_glie, t_glie)
+        print(f"  -> GLIE (Adaptive, m=8) took {t_glie:.3f}s")
+
+        s_gt, t_gt, _ = neural_adaptive_select(glie_gt, G, max_k, top_m_verify=8, device=str(DEVICE))
         runs["GLIE-GT"] = (s_gt, t_gt)
-        print(f"  -> GLIE-GT took {t_gt:.3f}s")
+        print(f"  -> GLIE-GT (Adaptive, m=8) took {t_gt:.3f}s")
 
         ds_table: Dict[str, dict] = {
             "num_nodes": n_nodes,
@@ -120,7 +150,7 @@ def evaluate_static_datasets(
             "methods": {},
         }
 
-        for m_name in METHODS:
+        for m_name in STATIC_METHODS:
             full_seeds, full_time = runs[m_name]
             spreads_mean: List[float] = []
             spreads_std: List[float] = []
@@ -134,7 +164,7 @@ def evaluate_static_datasets(
                 "spread_mean": spreads_mean,
                 "spread_std": spreads_std,
             }
-            print(f"  [{m_name:8s}] time={full_time:7.3f}s | spreads({budgets})={spreads_mean}")
+            print(f"  [{m_name:10s}] time={full_time:7.3f}s | spreads({budgets})={spreads_mean}")
 
         static_results[ds_name] = ds_table
 
@@ -151,14 +181,15 @@ def _jaccard(a: set[int], b: set[int]) -> float:
 def evaluate_dynamic_datasets(
     glie: GLIEEstimator,
     glie_gt: GLIEGraphTransformer,
+    gnn_rank: GNNRanker,
     k: int = 15,
     num_snapshots: int = 5,
-    eval_mc: int = 200,
-    celf_mc: int = 50,
+    eval_mc: int = 400,
+    celf_mc: int = 120,
 ) -> Dict[str, dict]:
     """Evaluate all methods across chronological snapshots of dynamic SNAP datasets."""
     dynamic_results: Dict[str, dict] = {}
-    dataset_names = ["CollegeMsg", "email-Eu-core-temporal"]
+    dataset_names = ["CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow"]
 
     for ds_name in dataset_names:
         print(f"\n[eval-dynamic] Loading {ds_name} ({num_snapshots} snapshots) ...")
@@ -170,10 +201,13 @@ def evaluate_dynamic_datasets(
             "snapshots": [],
         }
 
-        # Track previous global seed sets and out-degrees for temporal carry-over
         prev_global_seeds_gt: set[int] = set()
         prev_global_outdeg: Dict[int, float] = {}
-        prev_seeds_by_method: Dict[str, set[int]] = {m: set() for m in METHODS}
+        prev_G_gt: nx.DiGraph | None = None
+        prev_h_gt: torch.Tensor | None = None
+        initial_freeze_gids: List[int] = []
+        prev_ubi_gids: List[int] = []
+        prev_seeds_by_method: Dict[str, set[int]] = {m: set() for m in DYNAMIC_METHODS}
 
         for snap_idx, (label, G) in enumerate(snapshots):
             ic = FastICGraph(G)
@@ -181,7 +215,6 @@ def evaluate_dynamic_datasets(
             e = G.number_of_edges()
             print(f"[eval-dynamic] {ds_name} | {label}")
 
-            # Map previous snapshot global_id stats onto current snapshot node indices
             prev_seed_arr = np.zeros(n, dtype=np.float32)
             prev_deg_arr = np.zeros(n, dtype=np.float32)
             cur_global_outdeg: Dict[int, float] = {}
@@ -193,27 +226,71 @@ def evaluate_dynamic_datasets(
                         prev_seed_arr[local_u] = 1.0
                     prev_deg_arr[local_u] = prev_global_outdeg.get(gid, 0.0)
 
+            aligned_prev_h = (
+                align_prev_node_states(prev_G_gt, prev_h_gt, G, device=DEVICE)
+                if (snap_idx > 0 and prev_G_gt is not None and prev_h_gt is not None)
+                else None
+            )
+
             s_rand, t_rand = random_seeds(G, k, seed=42 + snap_idx)
             s_deg, t_deg = degree_seeds(G, k)
             s_pr, t_pr = pagerank_seeds(G, k)
-            s_celf, t_celf, _ = celf_seeds(G, k, mc_sims=celf_mc, seed=42 + snap_idx, candidate_limit=100)
-            s_glie, t_glie, _ = neural_celf_select(glie, G, k, candidate_limit=120, batch_size=8, device=DEVICE)
-            s_gt, t_gt, _ = neural_celf_select(
+            s_imm, t_imm, _ = imm_seeds(G, k, eps=0.25, seed=42 + snap_idx)
+
+            if snap_idx == 0:
+                s_freeze = list(s_imm)
+                t_freeze = t_imm
+                initial_freeze_gids = [int(G.nodes[u].get("global_id", u)) for u in s_freeze]
+            else:
+                s_freeze, t_freeze = static_freeze_seeds(initial_freeze_gids, G, k)
+
+            s_ubi, t_ubi, _ = ubi_seeds(
+                G,
+                k,
+                prev_global_seeds=prev_ubi_gids if snap_idx > 0 else None,
+                mc_sims=80,
+                candidate_limit=60,
+                max_swaps=10,
+                seed=42 + snap_idx,
+            )
+            prev_ubi_gids = [int(G.nodes[u].get("global_id", u)) for u in s_ubi]
+
+            s_celf, t_celf, _ = celf_seeds(G, k, mc_sims=celf_mc, seed=42 + snap_idx, candidate_limit=120)
+            s_rank, t_rank = gnn_rank_select(gnn_rank, G, k, device=DEVICE)
+            s_glie, t_glie, _ = neural_adaptive_select(glie, G, k, top_m_verify=8, device=str(DEVICE))
+            s_gt, t_gt, _ = neural_adaptive_select(
                 glie_gt,
                 G,
                 k,
                 prev_seed_mask=prev_seed_arr if snap_idx > 0 else None,
                 prev_out_deg=prev_deg_arr if snap_idx > 0 else None,
-                candidate_limit=120,
-                batch_size=8,
+                prev_node_state=aligned_prev_h,
+                top_m_verify=8,
+                device=str(DEVICE),
+            )
+
+            # Extract H_t for carry-over to snapshot t+1
+            gt_data = graph_to_tensor_data(
+                G,
+                prev_seed_mask=prev_seed_arr if snap_idx > 0 else None,
+                prev_out_deg=prev_deg_arr if snap_idx > 0 else None,
+                prev_node_state=aligned_prev_h,
                 device=DEVICE,
             )
+            gt_mask = torch.zeros((1, n), dtype=torch.float32, device=DEVICE)
+            gt_mask[0, s_gt] = 1.0
+            prev_h_gt = glie_gt.extract_node_states(gt_data, gt_mask)
+            prev_G_gt = G
 
             method_runs = {
                 "Random": (s_rand, t_rand),
                 "Degree": (s_deg, t_deg),
                 "PageRank": (s_pr, t_pr),
+                "Static-Freeze": (s_freeze, t_freeze),
+                "UBI": (s_ubi, t_ubi),
                 "CELF": (s_celf, t_celf),
+                "IMM": (s_imm, t_imm),
+                "GNN-Rank": (s_rank, t_rank),
                 "GLIE": (s_glie, t_glie),
                 "GLIE-GT": (s_gt, t_gt),
             }
@@ -225,7 +302,7 @@ def evaluate_dynamic_datasets(
                 "methods": {},
             }
 
-            for m_name in METHODS:
+            for m_name in DYNAMIC_METHODS:
                 seeds_local, runtime = method_runs[m_name]
                 mean_sp, std_sp = ic.estimate_spread_with_std(seeds_local, mc_sims=eval_mc, seed=300 + snap_idx)
                 global_seeds = {int(G.nodes[u].get("global_id", u)) for u in seeds_local}
@@ -238,7 +315,7 @@ def evaluate_dynamic_datasets(
                     "runtime_sec": round(runtime, 4),
                     "seed_retention_jaccard": round(jaccard, 3) if jaccard is not None else None,
                 }
-                print(f"  [{m_name:8s}] spread={mean_sp:6.2f} | time={runtime:6.3f}s")
+                print(f"  [{m_name:13s}] spread={mean_sp:6.2f} | time={runtime:6.3f}s")
 
             prev_global_seeds_gt = {int(G.nodes[u].get("global_id", u)) for u in s_gt}
             prev_global_outdeg = cur_global_outdeg
@@ -270,7 +347,11 @@ def generate_plots(
         "Random": "#8c8c8c",
         "Degree": "#1f77b4",
         "PageRank": "#9467bd",
+        "Static-Freeze": "#7f7f7f",
+        "UBI": "#17becf",
         "CELF": "#2ca02c",
+        "IMM": "#8c564b",
+        "GNN-Rank": "#e377c2",
         "GLIE": "#ff7f0e",
         "GLIE-GT": "#d62728",
     }
@@ -278,10 +359,19 @@ def generate_plots(
         "Random": "x",
         "Degree": "s",
         "PageRank": "^",
+        "Static-Freeze": "v",
+        "UBI": "P",
         "CELF": "D",
+        "IMM": "<",
+        "GNN-Rank": "h",
         "GLIE": "o",
         "GLIE-GT": "*",
     }
+
+    def _save_fig(fig_obj, stem: str) -> None:
+        fig_obj.savefig(PLOTS_DIR / f"{stem}.png", bbox_inches="tight")
+        fig_obj.savefig(PLOTS_DIR / f"{stem}.pdf", bbox_inches="tight")
+        plt.close(fig_obj)
 
     # 1. Training curves
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.0))
@@ -304,97 +394,86 @@ def generate_plots(
     axes[1].grid(alpha=0.25)
     axes[1].legend()
     fig.tight_layout()
-    fig.savefig(PLOTS_DIR / "training_curves.png", bbox_inches="tight")
-    plt.close(fig)
+    _save_fig(fig, "training_curves")
 
     # 2. Static Spread vs k
     ds_list = list(static_results.keys())
-    fig, axes = plt.subplots(1, len(ds_list), figsize=(11.0, 4.3))
+    fig, axes = plt.subplots(1, len(ds_list), figsize=(4.5 * len(ds_list), 4.2))
     if len(ds_list) == 1:
         axes = [axes]
     for ax, ds_name in zip(axes, ds_list):
         ds = static_results[ds_name]
         budgets = ds["budgets"]
-        for m in METHODS:
+        for m in STATIC_METHODS:
             vals = ds["methods"][m]["spread_mean"]
-            lw = 2.4 if m in ("GLIE-GT", "CELF") else 1.7
-            ms = 8 if m == "GLIE-GT" else 5.5
+            lw = 2.4 if m in ("GLIE-GT", "IMM") else 1.6
+            ms = 8 if m == "GLIE-GT" else 5.2
             ax.plot(budgets, vals, label=m, color=colors[m], marker=markers[m], linewidth=lw, markersize=ms)
         ax.set_title(f"{ds_name} ({ds['num_nodes']}N, {ds['num_edges']}E)")
         ax.set_xlabel("Seed Budget (k)")
         ax.set_ylabel("Expected IC Spread (Nodes)")
         ax.set_xticks(budgets)
         ax.grid(alpha=0.25)
-        ax.legend()
+        ax.legend(fontsize=7.5)
     fig.tight_layout()
-    fig.savefig(PLOTS_DIR / "static_spread_comparison.png", bbox_inches="tight")
-    plt.close(fig)
+    _save_fig(fig, "static_spread_comparison")
 
     # 3. Static Runtime Comparison (log scale)
-    fig, ax = plt.subplots(figsize=(8.8, 4.2))
-    x = np.arange(len(METHODS))
-    width = 0.35
+    fig, ax = plt.subplots(figsize=(10.2, 4.4))
+    x = np.arange(len(STATIC_METHODS))
+    width = min(0.20, 0.8 / max(1, len(ds_list)))
     for idx, ds_name in enumerate(ds_list):
-        times = [max(1e-4, static_results[ds_name]["methods"][m]["runtime_sec"]) for m in METHODS]
-        bars = ax.bar(x + (idx - 0.5) * width, times, width, label=ds_name, alpha=0.9)
-        for b, t_val in zip(bars, times):
-            ax.text(
-                b.get_x() + b.get_width() / 2.0,
-                t_val * 1.12,
-                f"{t_val:.2f}s" if t_val >= 0.05 else f"{t_val*1000:.0f}ms",
-                ha="center",
-                va="bottom",
-                fontsize=7.5,
-            )
+        times = [max(1e-4, static_results[ds_name]["methods"][m]["runtime_sec"]) for m in STATIC_METHODS]
+        offset = (idx - (len(ds_list) - 1) / 2.0) * width
+        ax.bar(x + offset, times, width, label=ds_name, alpha=0.9)
     ax.set_yscale("log")
     ax.set_xticks(x)
-    ax.set_xticklabels(METHODS)
+    ax.set_xticklabels(STATIC_METHODS)
     ax.set_ylabel("Execution Time (seconds, log scale)")
     ax.set_title("Runtime Comparison on Static SNAP Graphs (k = 20)")
     ax.grid(axis="y", alpha=0.25)
     ax.legend()
     fig.tight_layout()
-    fig.savefig(PLOTS_DIR / "static_runtime_comparison.png", bbox_inches="tight")
-    plt.close(fig)
+    _save_fig(fig, "static_runtime_comparison")
 
     # 4. Dynamic Snapshots Spread
     dyn_list = list(dynamic_results.keys())
-    fig, axes = plt.subplots(1, len(dyn_list), figsize=(11.2, 4.3))
+    fig, axes = plt.subplots(1, len(dyn_list), figsize=(5.0 * len(dyn_list), 4.3))
     if len(dyn_list) == 1:
         axes = [axes]
     for ax, ds_name in zip(axes, dyn_list):
         snaps = dynamic_results[ds_name]["snapshots"]
         x_lbls = [f"T{i+1}\n({s['num_nodes']}N)" for i, s in enumerate(snaps)]
         xs = np.arange(len(snaps))
-        for m in METHODS:
+        for m in DYNAMIC_METHODS:
             vals = [s["methods"][m]["spread_mean"] for s in snaps]
-            lw = 2.4 if m in ("GLIE-GT", "CELF") else 1.7
-            ms = 8 if m == "GLIE-GT" else 5.5
+            lw = 2.4 if m in ("GLIE-GT", "IMM") else 1.5
+            ms = 8 if m == "GLIE-GT" else 5.0
             ax.plot(xs, vals, label=m, color=colors[m], marker=markers[m], linewidth=lw, markersize=ms)
-        ax.set_title(f"{ds_name} (Dynamic Snapshots, k={dynamic_results[ds_name]['budget_k']})")
+        ax.set_title(f"{ds_name} (k={dynamic_results[ds_name]['budget_k']})")
         ax.set_xlabel("Chronological Snapshot")
         ax.set_ylabel("Expected IC Spread")
         ax.set_xticks(xs)
         ax.set_xticklabels(x_lbls, fontsize=8.5)
         ax.grid(alpha=0.25)
-        ax.legend()
+        ax.legend(fontsize=7.2, ncol=2)
     fig.tight_layout()
-    fig.savefig(PLOTS_DIR / "dynamic_snapshots_spread.png", bbox_inches="tight")
-    plt.close(fig)
+    _save_fig(fig, "dynamic_snapshots_spread")
 
     # 5. Dynamic Avg Runtime & Seed Retention
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.0))
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.2))
     for ds_name in dyn_list:
         snaps = dynamic_results[ds_name]["snapshots"]
-        avg_times = [np.mean([s["methods"][m]["runtime_sec"] for s in snaps]) for m in METHODS]
-        axes[0].plot(METHODS, avg_times, marker="o", lw=2, label=ds_name)
+        avg_times = [np.mean([s["methods"][m]["runtime_sec"] for s in snaps]) for m in DYNAMIC_METHODS]
+        axes[0].plot(DYNAMIC_METHODS, avg_times, marker="o", lw=2, label=ds_name)
     axes[0].set_yscale("log")
     axes[0].set_title("Mean Per-Snapshot Runtime (Log Scale)")
     axes[0].set_ylabel("Seconds")
+    axes[0].tick_params(axis="x", rotation=25)
     axes[0].grid(alpha=0.25)
     axes[0].legend()
 
-    focus_methods = ["Degree", "PageRank", "CELF", "GLIE", "GLIE-GT"]
+    focus_methods = ["Degree", "PageRank", "UBI", "CELF", "IMM", "GNN-Rank", "GLIE", "GLIE-GT"]
     for ds_name in dyn_list:
         snaps = dynamic_results[ds_name]["snapshots"][1:]
         avg_j = [
@@ -405,33 +484,238 @@ def generate_plots(
     axes[1].set_title("Mean Consecutive Snapshot Seed Retention (Jaccard)")
     axes[1].set_ylabel("Jaccard Overlap")
     axes[1].set_ylim(0, 1.0)
+    axes[1].tick_params(axis="x", rotation=20)
     axes[1].grid(alpha=0.25)
     axes[1].legend()
     fig.tight_layout()
-    fig.savefig(PLOTS_DIR / "dynamic_runtime_and_turnover.png", bbox_inches="tight")
-    plt.close(fig)
+    _save_fig(fig, "dynamic_runtime_and_turnover")
 
-    print(f"[plots] Saved 5 plots to {PLOTS_DIR}")
+    print(f"[plots] Saved 5 PNG+PDF plot pairs to {PLOTS_DIR}")
+
+
+def evaluate_constant_ic_datasets(
+    glie: GLIEEstimator,
+    glie_gt: GLIEGraphTransformer,
+    gnn_rank: GNNRanker,
+    p: float = 0.10,
+    k: int = 20,
+    eval_mc: int = 400,
+    celf_mc: int = 120,
+) -> Dict[str, dict]:
+    """Evaluate generalization under Constant-Probability Independent Cascade (p=0.10)."""
+    out: Dict[str, dict] = {}
+    targets = [
+        ("CA-GrQc (Const p=0.10)", assign_constant_cascade_probs(load_static_graph("CA-GrQc"), p=p)),
+        ("CollegeMsg-T1 (Const p=0.10)", assign_constant_cascade_probs(load_dynamic_snapshots("CollegeMsg", num_snapshots=5)[0][1], p=p)),
+    ]
+    for label, G in targets:
+        print(f"\n[eval-const-ic] {label}: {G.number_of_nodes()}N / {G.number_of_edges()}E")
+        ic = FastICGraph(G)
+        s_rand, t_rand = random_seeds(G, k, seed=42)
+        s_deg, t_deg = degree_seeds(G, k)
+        s_pr, t_pr = pagerank_seeds(G, k)
+        s_celf, t_celf, _ = celf_seeds(G, k, mc_sims=celf_mc, seed=42, candidate_limit=120)
+        s_imm, t_imm, _ = imm_seeds(G, k, eps=0.25, seed=42)
+        s_rank, t_rank = gnn_rank_select(gnn_rank, G, k, device=DEVICE)
+        s_glie, t_glie, _ = neural_adaptive_select(glie, G, k, top_m_verify=8, device=str(DEVICE))
+        s_gt, t_gt, _ = neural_adaptive_select(glie_gt, G, k, top_m_verify=8, device=str(DEVICE))
+
+        runs = {
+            "Random": (s_rand, t_rand),
+            "Degree": (s_deg, t_deg),
+            "PageRank": (s_pr, t_pr),
+            "CELF": (s_celf, t_celf),
+            "IMM": (s_imm, t_imm),
+            "GNN-Rank": (s_rank, t_rank),
+            "GLIE": (s_glie, t_glie),
+            "GLIE-GT": (s_gt, t_gt),
+        }
+        ds_res = {"num_nodes": G.number_of_nodes(), "num_edges": G.number_of_edges(), "p": p, "k": k, "methods": {}}
+        for m in STATIC_METHODS:
+            seeds, rt = runs[m]
+            mean_sp, std_sp = ic.estimate_spread_with_std(seeds, mc_sims=eval_mc, seed=99 + k)
+            ds_res["methods"][m] = {
+                "spread_mean": round(mean_sp, 2),
+                "spread_std": round(std_sp, 2),
+                "runtime_sec": round(rt, 4),
+            }
+            print(f"  [{m:10s}] spread={mean_sp:7.2f} ± {std_sp:5.2f} | time={rt:6.3f}s")
+        out[label] = ds_res
+    return out
+
+
+def _verify_5seed(ic: FastICGraph, seeds: List[int], eval_mc: int = 400) -> Tuple[float, float]:
+    """Return (mean_across_5_seeds, std_across_5_seeds) of MC spread estimates."""
+    vals = [ic.estimate_spread(seeds, mc_sims=eval_mc, seed=100 + r) for r in range(5)]
+    return round(float(np.mean(vals)), 2), round(float(np.std(vals)), 2)
+
+
+def _fast_update_neural_and_constant(
+    glie: GLIEEstimator,
+    glie_gt: GLIEGraphTransformer,
+    gnn_rank: GNNRanker,
+    eval_mc: int = 400,
+) -> Tuple[dict, dict, dict]:
+    """
+    Re-evaluate GLIE & GLIE-GT uniformly with top_m_verify=8 across all static &
+    dynamic graphs, attach 5-seed IC verification confidence intervals to all
+    methods, and run the Constant-IC (p=0.10) suite.
+    """
+    static_res = json.loads((RESULTS_DIR / "static_results.json").read_text(encoding="utf-8"))
+    for ds_name, ds in static_res.items():
+        G = load_static_graph(ds_name)
+        ic = FastICGraph(G)
+        budgets = ds["budgets"]
+        max_k = max(budgets)
+
+        s_g, t_g, _ = neural_adaptive_select(glie, G, max_k, top_m_verify=8, device=str(DEVICE))
+        s_gt, t_gt, _ = neural_adaptive_select(glie_gt, G, max_k, top_m_verify=8, device=str(DEVICE))
+        for m_name, full_seeds, full_time in [("GLIE", s_g, t_g), ("GLIE-GT", s_gt, t_gt)]:
+            sp_m, sp_s = [], []
+            for k in budgets:
+                m_val, s_val = ic.estimate_spread_with_std(full_seeds[:k], mc_sims=eval_mc, seed=99 + k)
+                sp_m.append(round(m_val, 2))
+                sp_s.append(round(s_val, 2))
+            ds["methods"][m_name] = {
+                "seeds": full_seeds,
+                "runtime_sec": round(full_time, 4),
+                "spread_mean": sp_m,
+                "spread_std": sp_s,
+            }
+
+        # Add 5-seed CI at max budget k=20 for every method
+        for m_name in STATIC_METHODS:
+            m_info = ds["methods"][m_name]
+            ci_m, ci_s = _verify_5seed(ic, m_info["seeds"][:max_k], eval_mc=eval_mc)
+            m_info["spread_ci_mean_k20"] = ci_m
+            m_info["spread_ci_std_k20"] = ci_s
+            m_info["spread_mean"][-1] = ci_m
+            print(f"[5seed-static | {ds_name}] {m_name:10s}: k=20 -> {ci_m:.2f} ± {ci_s:.2f} (t={m_info['runtime_sec']:.3f}s)")
+
+        ds["methods"] = {m: ds["methods"][m] for m in STATIC_METHODS if m in ds["methods"]}
+
+    dynamic_res = json.loads((RESULTS_DIR / "dynamic_results.json").read_text(encoding="utf-8"))
+    for ds_name, ds in dynamic_res.items():
+        k = ds["budget_k"]
+        snaps = load_dynamic_snapshots(ds_name, num_snapshots=ds["num_snapshots"], cumulative=False)
+        prev_G_gt, prev_h_gt, prev_gids, prev_deg = None, None, set(), {}
+        prev_glie_gids: set[int] = set()
+        prev_gt_gids: set[int] = set()
+
+        for snap_idx, ((_, G), snap_entry) in enumerate(zip(snaps, ds["snapshots"])):
+            ic = FastICGraph(G)
+            n = G.number_of_nodes()
+            prev_seed_arr = np.zeros(n, dtype=np.float32)
+            prev_deg_arr = np.zeros(n, dtype=np.float32)
+            cur_deg = {}
+            for u in range(n):
+                gid = int(G.nodes[u].get("global_id", u))
+                cur_deg[gid] = float(G.out_degree(u))
+                if snap_idx > 0:
+                    if gid in prev_gids:
+                        prev_seed_arr[u] = 1.0
+                    prev_deg_arr[u] = prev_deg.get(gid, 0.0)
+
+            aligned_h = align_prev_node_states(prev_G_gt, prev_h_gt, G, device=DEVICE) if snap_idx > 0 else None
+            s_glie, t_glie, _ = neural_adaptive_select(glie, G, k, top_m_verify=8, device=str(DEVICE))
+            s_gt, t_gt, _ = neural_adaptive_select(
+                glie_gt,
+                G,
+                k,
+                prev_seed_mask=prev_seed_arr if snap_idx > 0 else None,
+                prev_out_deg=prev_deg_arr if snap_idx > 0 else None,
+                prev_node_state=aligned_h,
+                top_m_verify=8,
+                device=str(DEVICE),
+            )
+
+            gt_data = graph_to_tensor_data(
+                G,
+                prev_seed_mask=prev_seed_arr if snap_idx > 0 else None,
+                prev_out_deg=prev_deg_arr if snap_idx > 0 else None,
+                prev_node_state=aligned_h,
+                device=DEVICE,
+            )
+            mask = torch.zeros((1, n), dtype=torch.float32, device=DEVICE)
+            mask[0, s_gt] = 1.0
+            prev_h_gt = glie_gt.extract_node_states(gt_data, mask)
+            prev_G_gt = G
+            prev_gids = {int(G.nodes[u].get("global_id", u)) for u in s_gt}
+            prev_deg = cur_deg
+
+            for m_name, sloc, rt, pgids in [
+                ("GLIE", s_glie, t_glie, prev_glie_gids),
+                ("GLIE-GT", s_gt, t_gt, prev_gt_gids),
+            ]:
+                msp, ssp = ic.estimate_spread_with_std(sloc, mc_sims=eval_mc, seed=300 + snap_idx)
+                gids = {int(G.nodes[u].get("global_id", u)) for u in sloc}
+                jacc = _jaccard(pgids, gids) if snap_idx > 0 else None
+                if m_name == "GLIE":
+                    prev_glie_gids = gids
+                else:
+                    prev_gt_gids = gids
+                snap_entry["methods"][m_name] = {
+                    "spread_mean": round(msp, 2),
+                    "spread_std": round(ssp, 2),
+                    "runtime_sec": round(rt, 4),
+                    "seed_retention_jaccard": round(jacc, 3) if jacc is not None else None,
+                }
+            snap_entry["methods"] = {m: snap_entry["methods"][m] for m in DYNAMIC_METHODS if m in snap_entry["methods"]}
+            print(f"[uniform-m8 | {ds_name} T{snap_idx+1}] GLIE={snap_entry['methods']['GLIE']['spread_mean']} ({snap_entry['methods']['GLIE']['runtime_sec']}s) | GLIE-GT={snap_entry['methods']['GLIE-GT']['spread_mean']} ({snap_entry['methods']['GLIE-GT']['runtime_sec']}s)")
+
+    const_res = evaluate_constant_ic_datasets(glie, glie_gt, gnn_rank, p=0.10, k=20, eval_mc=eval_mc)
+    # Attach 5-seed CI on Constant-IC results too
+    targets = [
+        ("CA-GrQc (Const p=0.10)", assign_constant_cascade_probs(load_static_graph("CA-GrQc"), p=0.10)),
+        ("CollegeMsg-T1 (Const p=0.10)", assign_constant_cascade_probs(load_dynamic_snapshots("CollegeMsg", num_snapshots=5)[0][1], p=0.10)),
+    ]
+    for label, G in targets:
+        ic = FastICGraph(G)
+        runs = {
+            "Random": random_seeds(G, 20, seed=42)[0],
+            "Degree": degree_seeds(G, 20)[0],
+            "PageRank": pagerank_seeds(G, 20)[0],
+            "CELF": celf_seeds(G, 20, mc_sims=120, seed=42, candidate_limit=120)[0],
+            "IMM": imm_seeds(G, 20, eps=0.25, seed=42)[0],
+            "GNN-Rank": gnn_rank_select(gnn_rank, G, 20, device=DEVICE)[0],
+            "GLIE": neural_adaptive_select(glie, G, 20, top_m_verify=8, device=str(DEVICE))[0],
+            "GLIE-GT": neural_adaptive_select(glie_gt, G, 20, top_m_verify=8, device=str(DEVICE))[0],
+        }
+        for m in STATIC_METHODS:
+            ci_m, ci_s = _verify_5seed(ic, runs[m], eval_mc=eval_mc)
+            const_res[label]["methods"][m]["spread_ci_mean"] = ci_m
+            const_res[label]["methods"][m]["spread_ci_std"] = ci_s
+            const_res[label]["methods"][m]["spread_mean"] = ci_m
+            print(f"[5seed-const | {label}] {m:10s}: {ci_m:.2f} ± {ci_s:.2f}")
+
+    return static_res, dynamic_res, const_res
 
 
 def main() -> None:
+    import sys
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    glie, glie_gt = load_trained_models()
+    glie, glie_gt, gnn_rank = load_trained_models()
 
     t0 = time.perf_counter()
-    static_res = evaluate_static_datasets(glie, glie_gt)
+    if "--update-neural-and-constant" in sys.argv:
+        static_res, dynamic_res, const_res = _fast_update_neural_and_constant(glie, glie_gt, gnn_rank)
+    else:
+        static_res = evaluate_static_datasets(glie, glie_gt, gnn_rank)
+        dynamic_res = evaluate_dynamic_datasets(glie, glie_gt, gnn_rank)
+        const_res = evaluate_constant_ic_datasets(glie, glie_gt, gnn_rank)
+
     with open(RESULTS_DIR / "static_results.json", "w", encoding="utf-8") as f:
         json.dump(static_res, f, indent=2)
-
-    dynamic_res = evaluate_dynamic_datasets(glie, glie_gt)
     with open(RESULTS_DIR / "dynamic_results.json", "w", encoding="utf-8") as f:
         json.dump(dynamic_res, f, indent=2)
+    with open(RESULTS_DIR / "constant_ic_results.json", "w", encoding="utf-8") as f:
+        json.dump(const_res, f, indent=2)
 
     with open(RESULTS_DIR / "training_history.json", "r", encoding="utf-8") as f:
         train_hist = json.load(f)
 
     generate_plots(train_hist, static_res, dynamic_res)
-    print(f"\n[evaluate] Completed full evaluation in {time.perf_counter() - t0:.1f}s")
+    print(f"\n[evaluate] Completed evaluation in {time.perf_counter() - t0:.1f}s")
 
 
 if __name__ == "__main__":

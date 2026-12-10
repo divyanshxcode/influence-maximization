@@ -1,0 +1,139 @@
+# GLIE-GT Project & Conference Paper Handover Guide
+
+> **Living Document Rule:** Keep this file (`HANDOVER.md`) updated every time code, checkpoints, benchmarks, figures, or `paper/main.tex` are modified.
+
+- **Project:** Dynamic Influence Maximization in Social Networks using Graph Neural Networks (`GLIE`) and Sparse Graph Transformers (`GLIE-GT`)
+- **Team / Origin:** DTU/CSE/BTP/GP067 — Divyansh Singh, Garvit Gandhi, Kartikey Jindal (Supervisor: Dr. Sanjay Kumar), Delhi Technological University
+- **Last Updated:** 2026-12-11
+- **Current Milestone:** All core benchmarks, 5 research extensions, external PyG baselines, Tesla T4 CUDA runs, and 9-page IEEEtran PDF (`paper/main.pdf`) are complete and verified.
+
+---
+
+## 1. Quick Start for Anyone Taking Over
+
+### Environments Configured on This Mac (`Apple M4, 16 GB RAM`)
+- **Python Virtual Environment:** `.venv_mac/` (Python `3.9.6`, `torch 2.8.0`, `torch_geometric 2.6.1`, `networkx 3.2.1`, `scipy 1.13.1`, `matplotlib 3.9.4`, `pandas 2.3.3`, `streamlit 1.50.0`, `tectonic 0.17.0`). *(Note: `.venv/` is the original Windows venv—leave untouched or exclude via `.gitignore`.)*
+- **Local LaTeX Compiler:** `.venv_mac/bin/tectonic -X compile paper/main.tex` compiles `paper/main.pdf` locally with zero Overfull `\hbox` warnings.
+- **Google Colab CLI & MCP (`Option 2`):**
+  - `uv` (`0.13.13`), `colab` (`google-colab-cli 0.8.1`), and `colab-mcp` (`1.0.1`) live in `/Users/kartikey/.local/bin/`.
+  - Registered in `~/.gemini/config/mcp_config.json` (`colab-mcp`) and installed as plugin `~/.gemini/config/plugins/google-colab/`.
+  - **CRITICAL Colab rule:** Always run `colab stop -s <session>` when done and verify zero lingering VMs via `colab sessions`.
+
+### Common Commands
+```bash
+# 1. Run interactive Streamlit demo
+.venv_mac/bin/streamlit run app.py
+
+# 2. Retrain base models (CPU/GPU)
+.venv_mac/bin/python -m src.train
+
+# 3. Run core static + dynamic + constant-IC benchmarks
+.venv_mac/bin/python -m src.evaluate
+
+# 4. Run ablations, attention interpretability, high-budget k=50, LT, and M-sensitivity
+.venv_mac/bin/python -m src.ablations
+.venv_mac/bin/python -m src.extra_benchmarks
+.venv_mac/bin/python -m src.extra_benchmarks --sensitivity-and-case
+
+# 5. Re-generate extension scaling plot & compile conference PDF
+.venv_mac/bin/python -m src.extensions --plot
+.venv_mac/bin/tectonic -X compile paper/main.tex
+```
+
+---
+
+## 2. How the System Works (Architecture & Core Algorithms)
+
+### Problem Settings
+Given a directed weighted graph $G = (V, E, p)$:
+1. **Weighted Cascade (WC):** $p(u,v) = \operatorname{clip}(1/\deg_{\mathrm{in}}(v), 0.01, 0.50)$.
+2. **Constant-Probability IC:** Uniform $p(u,v) = 0.10$.
+3. **Linear Threshold (LT):** Uniform thresholds $\theta_v \sim \mathcal{U}(0,1)$, incoming weights normalized $\le 1$.
+4. **Dynamic Snapshots ($G_1, \dots, G_5$):** Equal-edge chronological windows over persistent `global_id` node indices, tested both unweighted WC and repeat-interaction frequency-weighted ($p_{\mathrm{freq}}(u,v) = \operatorname{clip}(1 - (1 - p_{\mathrm{WC}})^{c_{uv}}, 0.01, 0.50)$), plus continuous timestamped streams (`TimeRespectingICGraph`).
+
+### Model Architecture (`src/models.py`)
+- **Scale-Invariant 6D Node Features (`compute_node_structural_features`):**
+  $$x_v = \Big[s_v,\; \tfrac{\log(1+w_v^+)}{5},\; \tfrac{\log(1+d_v^+)}{8},\; \tfrac{\log(1+d_v^-)}{8},\; \tfrac{\log(1+r_v^{(2)})}{6},\; c_v^{\mathrm{temp}}\Big]$$
+  prevents feature collapse between 60–300 node training graphs and 36K–76K node SNAP graphs.
+- **Analytical $4$-Hop IC Reachability Mask (`_compute_union_upper_bound`):**
+  Iteratively computes $u_v^{(\ell)} = 1 - (1 - u_v^{(\ell-1)}) \prod_{w \in \mathcal{N}_{\mathrm{in}}(v)} (1 - p(w,v) u_w^{(\ell-1)})$ in log-space (`log1p` + `scatter_add_`).
+  - Guarantees $u_v^{(L)} = 0$ whenever $d_G(S, v) > L=4$ (zero phantom readout bias regardless of $|V|$) and is exact on directed trees (**Proposition 1**).
+  - **PyTorch 2.14+ Compatibility Fix:** Line 167 uses straight-through clamping `u = seed_masks + (seed_masks.clamp(0.0, 1.0) - seed_masks).detach()`. On PyTorch `2.14.1` (Colab), standard `.clamp(0.0, 1.0)` returns `0.0` subgradient at `seed_masks == 0.0`; STE preserves identical forward clipping while keeping gradients identical to PyTorch `2.8.0`.
+- **Sparse Edge-Conditioned Graph Transformer (`GLIEGraphTransformer`, 129,929 params):**
+  - 3 `SparseGraphTransformerLayer` blocks (`hidden_dim=64`, `num_heads=4`, `dropout=0.1`) operating strictly on directed edges + self-loops ($\mathcal{O}(|E|)$).
+  - Edge features `[p(w,v), log(1+p(w,v))]` precompute per-graph attention biases $b_{wv}^{(h)}$ and sigmoid value gates $g_{wv}^{(h)}$ once per graph (`precompute_graph_cache`).
+  - Parallel probability-weighted neighbor sum $\mathbf{A}_{\mathrm{in}}\mathbf{H}^{(\ell-1)}$ fused via learned gate `diff_gate`.
+  - Cross-snapshot temporal carry-over $H_{t-1} \to H_t$ aligned onto active nodes by `global_id` via `align_prev_node_states` (auto-inherits `prev_states.device`).
+- **Block-Greedy Gradient-Guided Selection (`neural_adaptive_select`):**
+  - Runs $\lceil k / b \rceil$ iterations: computes $\mathbf{g} = \nabla_{\mathbf{s}} \hat{\sigma}(\mathbf{s})$ across all $N$ nodes in 1 forward+backward pass, batch-verifies top-$\max(M, b)$ candidates (`M=8`), and commits the top-$b$ nodes ($b=1$ standard; $b \in \{2, 4\}$ block-greedy Pareto speedup).
+- **Baselines Included:** `Random`, `Degree`, `PageRank`, `CELF`, `IMM` (martingale RR), `Static-Freeze`, `UBI`, `GNNRanker` (single-pass GNN, 33,281 params), `GLIEEstimator` (33,537 params), plus external PyG `S2V-DQN` and `ToupleGDD` (both pretrained & WC-finetuned).
+
+---
+
+## 3. Repository Structure & File Inventory
+
+### Core Source (`src/`)
+| File | Purpose |
+| :--- | :--- |
+| `src/data_loader.py` | Downloads & caches 9 SNAP datasets (`ego-Facebook`, `Wiki-Vote`, `CA-HepTh`, `CA-GrQc`, `Email-Enron`, `soc-Epinions1`, `CollegeMsg`, `email-Eu-core-temporal`, `sx-mathoverflow`), creates unweighted/frequency-weighted snapshots, edge streams (`load_temporal_edge_stream`), and synthetic training graphs/sequences. |
+| `src/ic_simulator.py` | `FastICGraph` (CSR IC), `FastLTGraph` (Linear Threshold), and `TimeRespectingICGraph` (chronological timestamp-ordered continuous IC). |
+| `src/baselines.py` | `random_seeds`, `degree_seeds`, `pagerank_seeds`, `celf_seeds`, `imm_seeds`, `static_freeze_seeds`, `ubi_seeds`. |
+| `src/models.py` | `GNNRanker`, `GLIEEstimator`, `GLIEGraphTransformer`, `align_prev_node_states`, `gnn_rank_select`, `neural_celf_select`, `neural_adaptive_select`. |
+| `src/train.py` | Inductive offline training (72 static synthetic graphs + 12 evolving temporal sequences; SmoothL1 + pairwise ranking loss) -> `checkpoints/{glie,glie_gt,gnn_rank}.pt`. |
+| `src/evaluate.py` | Core static, dynamic, and Constant-IC (`p=0.10`) evaluation + plots. Supports `--update-neural-and-constant`. |
+| `src/ablations.py` | Retrains/evaluates `No-Gate`, `No-EdgeFeat`, `Memoryless` vs `Temporal`, `CELF` vs `Adaptive`, and confounder-controlled attention (WC vs Constant-IC). |
+| `src/extra_benchmarks.py` | Seed-set rich-club diversity, high-budget $k=50$, Linear Threshold (`LT`), $M \in \{1,4,8\}$ sensitivity, and `CollegeMsg-T1` cascade case study. |
+| `src/extensions.py` | Conference extensions: `GLIE-GT-HighK` ($k \le 55$ fine-tuning), large-scale `Email-Enron`/`soc-Epinions1`, block-greedy $b \in \{1,2,4\}$ Pareto, 5-seed dynamic CIs, frequency-weighted dynamic, `TimeRespectingICGraph`, and `--plot`. |
+| `src/diagrams.py` | Generates architecture & pipeline diagrams into `paper/figures/`. |
+| `src/build_report.py`, `src/build_ppt.py`, `finalize_deliverables.py` | Build BTP Word report (`BTP_Phase1_Report_GP067.docx`) and slides (`BTP_Phase1_Presentation_GP067.pptx`). |
+
+### External Baselines (`external_baselines/`)
+- `external_baselines/ToupleGDD/` — Shallow clone of `Dtrycode/ToupleGDD` with `torch_scatter.py` pure-PyTorch shim (`scatter_add`, `scatter_mean`, `scatter_max`, `scatter_softmax`).
+- `external_baselines/eval_touplegdd.py` — Evaluates pretrained `s2vdqn.ckpt` & `tripling.ckpt` sequentially ($k=20$, 5-seed WC) -> `results/touplegdd_results.json`.
+- `external_baselines/finetune_touplegdd.py` — Fine-tunes `tripling.ckpt` over 100 Weighted-Cascade RL episodes on CUDA -> `results/touplegdd_finetuned_results.json`.
+
+### Checkpoints, Results, Bundles & Paper
+- **Checkpoints (`checkpoints/`):** `glie.pt` (`135 KB`), `glie_gt.pt` (`530 KB`, primary), `glie_gt_k50.pt` (`532 KB`, high-budget ablation), `gnn_rank.pt` (`135 KB`).
+- **Results (`results/`):** `static_results.json`, `dynamic_results.json`, `constant_ic_results.json`, `ablation_results.json`, `extra_benchmarks.json`, `cuda_gpu_timings.json`, `touplegdd_results.json`, `touplegdd_finetuned_results.json`, `extensions_results.json`, `training_history.json`, plus plots in `results/plots/`.
+- **Paper (`paper/`):**
+  - `paper/main.tex` + `paper/references.bib` (32 BibTeX references) + 12 vector `.pdf` figures in `paper/figures/`.
+  - `paper/main.pdf` (`381 KB`, **9 pages**, compiled with Tectonic, zero `Overfull \hbox` warnings).
+  - `paper/GLIE_GT_Conference_Paper.zip` (`240 KB`, Overleaf-ready source + figures).
+- **Colab Packaging & Repo Config:** `BTP_Colab_Bundle.zip`, `colab_cuda_runner.ipynb`, `.gitignore`, `app.py`.
+
+---
+
+## 4. Key Experimental Results Snapshot (Verified from `results/*.json`)
+
+- **Static WC ($k=20$, 5-seed, Apple M4 CPU vs. Tesla T4 GPU):**
+  - `ego-Facebook`: `IMM` `1199.93 ± 5.79` (`11.25s` CPU); `GLIE` `1192.07 ± 1.62` (`5.26s` CPU / `1.15s` T4); `GLIE-GT` `1186.55 ± 3.44` (`16.48s` CPU / `3.51s` T4 / **`1.66s` at $b=4$** for `1186.24`); `ToupleGDD` `1167.44`; `ToupleGDD-FT` `1183.48`; `S2V-DQN` `1155.36`.
+  - `Wiki-Vote`: `GNN-Rank` `457.18 ± 3.70`; `GLIE-GT` `455.31 ± 2.43` (`15.03s` CPU / `2.53s` T4 / **`456.23` in `0.97s` at $b=4$**); `IMM` `453.37 ± 2.91` (`0.91s`); `ToupleGDD-FT` `444.01`; `S2V-DQN` `126.37`.
+  - `CA-HepTh`: `IMM` `488.05 ± 3.50` (`0.77s`); `GLIE` `484.36`; `GLIE-GT` `476.81 ± 4.08` (`8.76s` CPU / `1.85s` T4 / **`0.68s` at $b=4$**); `ToupleGDD-FT` `409.95`.
+  - `CA-GrQc`: `IMM` `361.45 ± 1.28` (`0.78s`); `GLIE-GT` `354.54 ± 1.49` (`4.41s` CPU / `1.10s` T4 / **`0.43s` at $b=4$**); `GNN-Rank` `284.26`; `ToupleGDD-FT` `346.85`.
+- **Large-Scale SNAP (`Tesla T4`, $k=20$, 5x150 MC):**
+  - `Email-Enron` (`36.7K N / 367.7K E`): `GLIE-GT (b=4)` **`10575.38 ± 46.87`** in **`4.38s`** ($55.9\times$ faster than `IMM 12K RR` at `244.72s`, `11023.99`).
+  - `soc-Epinions1` (`75.9K N / 508.8K E`): `GLIE-GT (b=4)` **`8477.17 ± 41.71`** in **`5.59s`** ($10.0\times$ faster than `IMM 12K RR` at `55.99s`, `8591.86`).
+- **Cross-Regime (`Constant-IC p=0.10`, `LT`, `k=50`):**
+  - `CA-GrQc (Const p=0.10)`: `GLIE-GT` `458.87 ± 1.14` (vs `GNN-Rank` collapse `134.49`).
+  - `CollegeMsg-T1 (LT)`: `GLIE-GT` **`394.06 ± 1.09`** (**#1 overall** in `0.59s`, vs `CELF-LT` `375.48`).
+  - `CA-GrQc (k=50)`: base `GLIE-GT` `599.80` -> `GLIE-GT-HighK` **`615.59 ± 2.72`** (`+15.8` nodes).
+- **Dynamic Temporal ($T_1$--$T_5$, $k=15$):**
+  - **5-seed WC CI:** `CollegeMsg` `GLIE-GT` **`323.80 ± 1.34`** (`0.43s` T4) > `IMM` (`321.85`); `sx-mathoverflow` `1973.47 ± 14.18` (`1.53s` vs `IMM` `7.52s`, $T_5$ `2339.7` > `IMM` `2322.3` vs `Static-Freeze` `1484.04`).
+  - **Frequency-Weighted:** `GLIE-GT` runs $8.1\times$ faster than `IMM` on `CollegeMsg` (`0.47s` vs `3.79s`) and $25.0\times$ faster on `sx-mathoverflow` (`1.43s` vs `35.83s`).
+  - **Time-Respecting Continuous IC:** `Static-T1` leads bursty `CollegeMsg` (`p=0.08`: `835.74` vs `803.61`–`810.09`), while dynamic seeding beats `Static-T1` on hub-shifting `email-Eu-core-temporal` (`p=0.02`: `613.59`–`616.59` vs `610.73`).
+- **Interpretability (`RQ4`):** Confounder-controlled under uniform `Constant-IC (p=0.10)`, `GLIE-GT` assigns **`25.001`** normalized attention to bridges vs **`0.975`** to redundant triangles on `ego-Facebook` (**$25.6\times$**).
+
+---
+
+## 5. Pending Human / Pre-Submission Steps (Where We Left Off)
+1. **Verify Target Conference Page Limit:** `paper/main.pdf` is currently **9 pages**. If submitting to a strict **8-page** CFP, remove 1 figure (e.g., `Fig. 7` ablation bar plot, already tabulated in Table VI) or tighten float placement to fit 8 pages; 9–10 page venues can submit as-is.
+2. **Author Emails & Supervisor Approval:** Replace placeholder `@dtu.ac.in` emails in `paper/main.tex` (lines 28–29), confirm author order, and get sign-off from Dr. Sanjay Kumar.
+3. **Blindness Mode & Similarity Check:** Set `\anonymoustrue` in `paper/main.tex` (line 15) for double-blind venues and run `paper/main.pdf` through DTU Turnitin/iThenticate before uploading `paper/GLIE_GT_Conference_Paper.zip` to Overleaf/submission portal.
+
+---
+
+## 6. Change Log
+- **2026-12-11 (GitHub Sync):** Updated `.gitignore` to ignore `external_baselines/ToupleGDD/` (tracking `external_baselines/eval_touplegdd.py` and `external_baselines/finetune_touplegdd.py`) and prepared the repository for pushing to `https://github.com/divyanshxcode/influence-maximization` (`main`).
+- **2026-12-11:** Completed all 5 research extensions (`Email-Enron`, `soc-Epinions1`, block-greedy $b \in \{1,2,4\}$, `GLIE-GT-HighK`, 5-seed dynamic CIs, frequency-weighted dynamic, `TimeRespectingICGraph`, and `ToupleGDD-FT` RL fine-tuning on Colab T4); fixed PyTorch `2.14+` STE `clamp(0.0, 1.0)` boundary gradient in `src/models.py`; generated `extensions_scaling_pareto.pdf`; updated `paper/main.tex`, compiled 9-page `paper/main.pdf` (zero Overfull `\hbox`), rebuilt `paper/GLIE_GT_Conference_Paper.zip`, and created `HANDOVER.md` + `.agents/rules/keep-handover-updated.md`.
+- **2026-12-10:** Configured Colab CLI/MCP (`uv`, `google-colab-cli`, `colab-mcp`), captured Tesla T4 GPU timings (`cuda_gpu_timings.json`), added pretrained `S2V-DQN`/`ToupleGDD` baselines (`touplegdd_results.json`), installed local `tectonic` PDF build, fixed initial margin overflows, and added `.gitignore` + `BTP_Colab_Bundle.zip`.
+- **2026-12-09–10 (Initial Upgrade):** Upgraded base BTP zip into full conference pipeline (`GLIEGraphTransformer`, `GNNRanker`, `FastLTGraph`, `src/ablations.py`, `src/extra_benchmarks.py`, `paper/main.tex`, `references.bib`, Word report, PPT, and Streamlit app).

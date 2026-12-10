@@ -1,0 +1,130 @@
+{
+  "CA-GrQc (Const p=0.10)": {
+    "num_nodes": 5241,
+    "num_edges": 28968,
+    "p": 0.1,
+    "k": 20,
+    "methods": {
+      "Random": {
+        "spread_mean": 134.94,
+        "spread_std": 92.81,
+        "runtime_sec": 0.0018,
+        "spread_ci_mean": 134.94,
+        "spread_ci_std": 3.89
+      },
+      "Degree": {
+        "spread_mean": 261.47,
+        "spread_std": 44.6,
+        "runtime_sec": 0.0115,
+        "spread_ci_mean": 261.47,
+        "spread_ci_std": 1.36
+      },
+      "PageRank": {
+        "spread_mean": 339.69,
+        "spread_std": 49.56,
+        "runtime_sec": 0.5667,
+        "spread_ci_mean": 339.69,
+        "spread_ci_std": 1.03
+      },
+      "CELF": {
+        "spread_mean": 295.72,
+        "spread_std": 44.16,
+        "runtime_sec": 33.0927,
+        "spread_ci_mean": 295.72,
+        "spread_ci_std": 0.53
+      },
+      "IMM": {
+        "spread_mean": 464.85,
+        "spread_std": 40.62,
+        "runtime_sec": 1.7181,
+        "spread_ci_mean": 464.85,
+        "spread_ci_std": 1.88
+      },
+      "GNN-Rank": {
+        "spread_mean": 134.49,
+        "spread_std": 98.54,
+        "runtime_sec": 0.0446,
+        "spread_ci_mean": 134.49,
+        "spread_ci_std": 2.68
+      },
+      "GLIE": {
+        "spread_mean": 455.72,
+        "spread_std": 39.27,
+        "runtime_sec": 1.0829,
+        "spread_ci_mean": 455.72,
+        "spread_ci_std": 2.02
+      },
+      "GLIE-GT": {
+        "spread_mean": 458.87,
+        "spread_std": 38.39,
+        "runtime_sec": 4.3404,
+        "spread_ci_mean": 458.87,
+        "spread_ci_std": 1.14
+      }
+    }
+  },
+  "CollegeMsg-T1 (Const p=0.10)": {
+    "num_nodes": 792,
+    "num_edges": 4452,
+    "p": 0.1,
+    "k": 20,
+    "methods": {
+      "Random": {
+        "spread_mean": 120.93,
+        "spread_std": 29.82,
+        "runtime_sec": 0.0001,
+        "spread_ci_mean": 120.93,
+        "spread_ci_std": 1.32
+      },
+      "Degree": {
+        "spread_mean": 192.92,
+        "spread_std": 14.5,
+        "runtime_sec": 0.0018,
+        "spread_ci_mean": 192.92,
+        "spread_ci_std": 0.53
+      },
+      "PageRank": {
+        "spread_mean": 188.35,
+        "spread_std": 14.84,
+        "runtime_sec": 0.0027,
+        "spread_ci_mean": 188.35,
+        "spread_ci_std": 0.5
+      },
+      "CELF": {
+        "spread_mean": 198.42,
+        "spread_std": 14.85,
+        "runtime_sec": 14.6239,
+        "spread_ci_mean": 198.42,
+        "spread_ci_std": 0.66
+      },
+      "IMM": {
+        "spread_mean": 208.81,
+        "spread_std": 15.79,
+        "runtime_sec": 0.3014,
+        "spread_ci_mean": 208.81,
+        "spread_ci_std": 0.71
+      },
+      "GNN-Rank": {
+        "spread_mean": 197.46,
+        "spread_std": 14.31,
+        "runtime_sec": 0.0127,
+        "spread_ci_mean": 197.46,
+        "spread_ci_std": 0.43
+      },
+      "GLIE": {
+        "spread_mean": 202.71,
+        "spread_std": 14.86,
+        "runtime_sec": 0.1731,
+        "spread_ci_mean": 202.71,
+        "spread_ci_std": 0.66
+      },
+      "GLIE-GT": {
+        "spread_mean": 206.45,
+        "spread_std": 14.23,
+        "runtime_sec": 0.697,
+        "spread_ci_mean": 206.45,
+        "spread_ci_std": 0.54
+      }
+    }
+  }
+}

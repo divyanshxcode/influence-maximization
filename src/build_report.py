@@ -740,18 +740,18 @@ def build_report() -> Path:
     doc.add_heading("4.2 Benchmark Datasets and Structural Diversity", level=2)
     _add_para(
         doc,
-        "We evaluate our models across four public datasets from the Stanford Network Analysis Project (SNAP) "
-        "covering distinct structural regimes across both static social/voting graphs and temporal messaging/email interactions:"
+        "We evaluate our models across seven public datasets from the Stanford Network Analysis Project (SNAP) "
+        "covering distinct structural regimes across both static social/voting/collaboration graphs and temporal messaging/email/Q&A interactions:"
     )
     _add_bullets(doc, [
         "ego-Facebook (Static, Undirected -> Symmetrized Directed): Social circle graph characterized by dense "
         "ego-communities and high clustering coefficients, creating strong local path redundancy.",
         "Wiki-Vote (Static, Directed): Wikipedia administrator election voting graph featuring asymmetric in/out "
         "degrees and hierarchical endorsement chains.",
-        "CollegeMsg (Dynamic, 5 Chronological Snapshots): Timestamped private message network among university "
-        "students capturing rapid conversational shifts over time.",
-        "email-Eu-core-temporal (Dynamic, 5 Chronological Snapshots): Organizational email interaction log from a "
-        "European research institution exhibiting recurring departmental hubs alongside shifting cross-team edges.",
+        "CA-HepTh & CA-GrQc (Static, Symmetrized Co-authorship): Sparse academic collaboration graphs testing inductive scaling.",
+        "CollegeMsg (Dynamic, 5 Chronological Snapshots): Timestamped private message network among university students.",
+        "email-Eu-core-temporal (Dynamic, 5 Chronological Snapshots): Organizational email log with recurring departmental hubs.",
+        "sx-mathoverflow (Dynamic, 5 Chronological Snapshots): Stack Exchange temporal Q&A interaction network scaling up to 10,044 active nodes.",
     ])
 
     ds_rows = []
@@ -931,16 +931,32 @@ def build_report() -> Path:
         "demonstrating practical feasibility for periodic seed re-selection."
     )
 
-    doc.add_heading("5.4 Qualitative Insights: Attention vs Uniform Aggregation", level=2)
+    doc.add_heading("5.4 Ablations, Constant-IC Generalization & Attention Insights", level=2)
     _add_para(
         doc,
-        "Through the Streamlit cascade explorer, inspecting GLIE-GT's edge attention weights highlights an intuitive "
-        "difference compared to plain message passing. Whereas GLIE propagates fixed edge probabilities equally "
-        "regardless of surrounding cluster density, GLIE-GT's 4-head attention assigns higher relative weight to "
-        "inter-community bridge edges while moderating intra-cluster redundancy. At the same time, because GLIE-GT "
-        "computes multi-head projections over all edges in each layer, its per-pass inference cost is slightly higher "
-        "than vanilla GLIE—representing an explicit accuracy-expressiveness vs runtime trade-off to be explored "
-        "further in Phase-II ablations."
+        "Through the ablation suite (src/ablations.py) and Constant-Probability IC (p=0.10) evaluation, removing the gated "
+        "diffusion skip stream worsens unseen validation MAE from 0.7632 to 1.0918. Under Constant-IC on CA-GrQc, single-pass "
+        "GNN-Rank drops to random-level spread (134.49) whereas GLIE-GT attains 458.87 (within 1.3% of IMM at 464.85 and 7.6x "
+        "faster than CELF). Inspecting learned attention under equal-probability Constant-IC (p=0.10) confirms GLIE-GT still "
+        "assigns 25.001 vs 0.975 degree-normalized attention to inter-community bridge edges over redundant triangle edges on "
+        "ego-Facebook (25.6x) and 1.873 vs 0.840 on CA-HepTh (2.2x), ruling out edge-weight confounding. Moreover, under "
+        "Linear Threshold (LT) diffusion on CollegeMsg-T1, GLIE-GT ranks first overall (394.06 vs 392.64 GLIE and 375.48 CELF-LT), "
+        "and seed-diversity analysis confirms GLIE-GT reduces adjacent-seed pairs to 0.5% on CA-HepTh and CA-GrQc."
+    )
+    _add_figure(
+        doc,
+        PLOTS_DIR / "ablation_comparison.png",
+        "Figure 5.6: Architectural and Selection Ablations (5-Seed Confidence Intervals, k = 20)",
+    )
+    _add_figure(
+        doc,
+        PLOTS_DIR / "attention_interpretability.png",
+        "Figure 5.7: GLIE-GT Learned Edge Attention on Inter-Community Bridges vs. Redundant Triangles",
+    )
+    _add_figure(
+        doc,
+        PLOTS_DIR / "extra_benchmarks.png",
+        "Figure 5.8: High-Budget (k = 50) IC Performance and Zero-Shot Linear Threshold (LT) Generalization",
     )
     doc.add_page_break()
 

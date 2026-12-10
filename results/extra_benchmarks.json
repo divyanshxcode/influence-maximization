@@ -1,0 +1,338 @@
+{
+  "seed_diversity": {
+    "ego-Facebook": {
+      "Degree": {
+        "adj_seed_pairs_pct": 15.79,
+        "mean_seed_dist": 2.826,
+        "jaccard_with_imm": 0.429
+      },
+      "PageRank": {
+        "adj_seed_pairs_pct": 18.42,
+        "mean_seed_dist": 2.858,
+        "jaccard_with_imm": 0.379
+      },
+      "IMM": {
+        "adj_seed_pairs_pct": 11.05,
+        "mean_seed_dist": 2.984,
+        "jaccard_with_imm": 1.0
+      },
+      "GNN-Rank": {
+        "adj_seed_pairs_pct": 16.84,
+        "mean_seed_dist": 2.716,
+        "jaccard_with_imm": 0.429
+      },
+      "GLIE": {
+        "adj_seed_pairs_pct": 14.21,
+        "mean_seed_dist": 2.863,
+        "jaccard_with_imm": 0.429
+      },
+      "GLIE-GT": {
+        "adj_seed_pairs_pct": 16.32,
+        "mean_seed_dist": 2.837,
+        "jaccard_with_imm": 0.429
+      }
+    },
+    "Wiki-Vote": {
+      "Degree": {
+        "adj_seed_pairs_pct": 33.16,
+        "mean_seed_dist": 1.668,
+        "jaccard_with_imm": 0.6
+      },
+      "PageRank": {
+        "adj_seed_pairs_pct": 30.0,
+        "mean_seed_dist": 1.7,
+        "jaccard_with_imm": 0.818
+      },
+      "IMM": {
+        "adj_seed_pairs_pct": 25.79,
+        "mean_seed_dist": 1.742,
+        "jaccard_with_imm": 1.0
+      },
+      "GNN-Rank": {
+        "adj_seed_pairs_pct": 26.84,
+        "mean_seed_dist": 1.732,
+        "jaccard_with_imm": 0.905
+      },
+      "GLIE": {
+        "adj_seed_pairs_pct": 24.21,
+        "mean_seed_dist": 1.758,
+        "jaccard_with_imm": 0.818
+      },
+      "GLIE-GT": {
+        "adj_seed_pairs_pct": 27.89,
+        "mean_seed_dist": 1.721,
+        "jaccard_with_imm": 0.818
+      }
+    },
+    "CA-HepTh": {
+      "Degree": {
+        "adj_seed_pairs_pct": 3.16,
+        "mean_seed_dist": 3.595,
+        "jaccard_with_imm": 0.25
+      },
+      "PageRank": {
+        "adj_seed_pairs_pct": 11.05,
+        "mean_seed_dist": 2.579,
+        "jaccard_with_imm": 0.481
+      },
+      "IMM": {
+        "adj_seed_pairs_pct": 5.79,
+        "mean_seed_dist": 2.726,
+        "jaccard_with_imm": 1.0
+      },
+      "GNN-Rank": {
+        "adj_seed_pairs_pct": 11.58,
+        "mean_seed_dist": 2.5,
+        "jaccard_with_imm": 0.429
+      },
+      "GLIE": {
+        "adj_seed_pairs_pct": 1.58,
+        "mean_seed_dist": 3.032,
+        "jaccard_with_imm": 0.481
+      },
+      "GLIE-GT": {
+        "adj_seed_pairs_pct": 0.53,
+        "mean_seed_dist": 3.105,
+        "jaccard_with_imm": 0.429
+      }
+    },
+    "CA-GrQc": {
+      "Degree": {
+        "adj_seed_pairs_pct": 4.74,
+        "mean_seed_dist": 3.226,
+        "jaccard_with_imm": 0.538
+      },
+      "PageRank": {
+        "adj_seed_pairs_pct": 6.32,
+        "mean_seed_dist": 3.111,
+        "jaccard_with_imm": 0.739
+      },
+      "IMM": {
+        "adj_seed_pairs_pct": 5.26,
+        "mean_seed_dist": 3.016,
+        "jaccard_with_imm": 1.0
+      },
+      "GNN-Rank": {
+        "adj_seed_pairs_pct": 39.47,
+        "mean_seed_dist": 2.268,
+        "jaccard_with_imm": 0.379
+      },
+      "GLIE": {
+        "adj_seed_pairs_pct": 1.05,
+        "mean_seed_dist": 3.295,
+        "jaccard_with_imm": 0.538
+      },
+      "GLIE-GT": {
+        "adj_seed_pairs_pct": 0.53,
+        "mean_seed_dist": 3.332,
+        "jaccard_with_imm": 0.481
+      }
+    }
+  },
+  "high_budget_k50": {
+    "ego-Facebook": {
+      "Random": {
+        "spread_mean": 759.01,
+        "spread_std": 15.2,
+        "runtime_sec": 0.018
+      },
+      "Degree": {
+        "spread_mean": 1360.47,
+        "spread_std": 2.15,
+        "runtime_sec": 0.05
+      },
+      "PageRank": {
+        "spread_mean": 1354.27,
+        "spread_std": 4.75,
+        "runtime_sec": 0.311
+      },
+      "IMM": {
+        "spread_mean": 1382.94,
+        "spread_std": 4.14,
+        "runtime_sec": 15.736
+      },
+      "GNN-Rank": {
+        "spread_mean": 1279.09,
+        "spread_std": 7.94,
+        "runtime_sec": 0.242
+      },
+      "GLIE": {
+        "spread_mean": 1375.57,
+        "spread_std": 5.65,
+        "runtime_sec": 10.544
+      },
+      "GLIE-GT": {
+        "spread_mean": 1369.67,
+        "spread_std": 2.42,
+        "runtime_sec": 32.95
+      }
+    },
+    "CA-GrQc": {
+      "Random": {
+        "spread_mean": 159.03,
+        "spread_std": 0.42,
+        "runtime_sec": 0.0
+      },
+      "Degree": {
+        "spread_mean": 642.29,
+        "spread_std": 1.01,
+        "runtime_sec": 0.012
+      },
+      "PageRank": {
+        "spread_mean": 639.09,
+        "spread_std": 1.14,
+        "runtime_sec": 0.014
+      },
+      "IMM": {
+        "spread_mean": 663.52,
+        "spread_std": 1.35,
+        "runtime_sec": 0.658
+      },
+      "GNN-Rank": {
+        "spread_mean": 563.18,
+        "spread_std": 1.08,
+        "runtime_sec": 0.043
+      },
+      "GLIE": {
+        "spread_mean": 641.42,
+        "spread_std": 1.78,
+        "runtime_sec": 2.539
+      },
+      "GLIE-GT": {
+        "spread_mean": 599.8,
+        "spread_std": 2.56,
+        "runtime_sec": 9.337
+      }
+    }
+  },
+  "linear_threshold": {
+    "CA-GrQc (LT)": {
+      "Random": {
+        "spread_mean": 79.09,
+        "spread_std": 0.89,
+        "runtime_sec": 0.0
+      },
+      "Degree": {
+        "spread_mean": 434.25,
+        "spread_std": 3.42,
+        "runtime_sec": 0.011
+      },
+      "PageRank": {
+        "spread_mean": 458.67,
+        "spread_std": 2.02,
+        "runtime_sec": 0.013
+      },
+      "CELF-LT": {
+        "spread_mean": 400.41,
+        "spread_std": 5.14,
+        "runtime_sec": 12.092
+      },
+      "GNN-Rank": {
+        "spread_mean": 387.67,
+        "spread_std": 1.61,
+        "runtime_sec": 0.042
+      },
+      "GLIE": {
+        "spread_mean": 454.96,
+        "spread_std": 5.45,
+        "runtime_sec": 0.975
+      },
+      "GLIE-GT": {
+        "spread_mean": 454.3,
+        "spread_std": 5.45,
+        "runtime_sec": 3.761
+      }
+    },
+    "CollegeMsg-T1 (LT)": {
+      "Random": {
+        "spread_mean": 90.2,
+        "spread_std": 2.85,
+        "runtime_sec": 0.0
+      },
+      "Degree": {
+        "spread_mean": 378.5,
+        "spread_std": 1.31,
+        "runtime_sec": 0.002
+      },
+      "PageRank": {
+        "spread_mean": 358.46,
+        "spread_std": 1.69,
+        "runtime_sec": 0.002
+      },
+      "CELF-LT": {
+        "spread_mean": 375.48,
+        "spread_std": 1.28,
+        "runtime_sec": 12.874
+      },
+      "GNN-Rank": {
+        "spread_mean": 375.21,
+        "spread_std": 1.21,
+        "runtime_sec": 0.007
+      },
+      "GLIE": {
+        "spread_mean": 392.64,
+        "spread_std": 1.24,
+        "runtime_sec": 0.153
+      },
+      "GLIE-GT": {
+        "spread_mean": 394.06,
+        "spread_std": 1.09,
+        "runtime_sec": 0.589
+      }
+    }
+  },
+  "elapsed_sec": 240.26,
+  "m_sensitivity": {
+    "ego-Facebook": {
+      "M=1": {
+        "spread_mean": 1194.49,
+        "spread_std": 4.62,
+        "runtime_sec": 4.491
+      },
+      "M=4": {
+        "spread_mean": 1196.03,
+        "spread_std": 3.25,
+        "runtime_sec": 7.619
+      },
+      "M=8": {
+        "spread_mean": 1186.55,
+        "spread_std": 3.44,
+        "runtime_sec": 12.274
+      }
+    },
+    "Wiki-Vote": {
+      "M=1": {
+        "spread_mean": 455.07,
+        "spread_std": 2.37,
+        "runtime_sec": 3.216
+      },
+      "M=4": {
+        "spread_mean": 454.8,
+        "spread_std": 3.59,
+        "runtime_sec": 5.296
+      },
+      "M=8": {
+        "spread_mean": 455.31,
+        "spread_std": 2.43,
+        "runtime_sec": 10.924
+      }
+    },
+    "CA-HepTh": {
+      "M=1": {
+        "spread_mean": 445.86,
+        "spread_std": 2.07,
+        "runtime_sec": 2.248
+      },
+      "M=4": {
+        "spread_mean": 466.02,
+        "spread_std": 2.56,
+        "runtime_sec": 4.264
+      },
+      "M=8": {
+        "spread_mean": 476.81,
+        "spread_std": 4.08,
+        "runtime_sec": 7.214
+      }
+    }
+  }
+}

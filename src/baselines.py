@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import heapq
+import math
 import time
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import networkx as nx
 import numpy as np
@@ -49,16 +50,18 @@ def celf_seeds(
     mc_sims: int = 100,
     seed: int = 42,
     candidate_limit: int | None = None,
+    simulator=None,
 ) -> Tuple[List[int], float, Dict[str, int]]:
     """
-    Cost-Effective Lazy Forward (CELF) greedy algorithm using FastICGraph.
+    Cost-Effective Lazy Forward (CELF) greedy algorithm using FastICGraph (or a
+    custom diffusion simulator such as FastLTGraph).
 
     Optionally restricts initial evaluation to top `candidate_limit` nodes by 2-hop
     weighted reachability when graphs are very large, while keeping exact CELF lazy
     heap semantics over the candidate pool.
     """
     t0 = time.perf_counter()
-    ic = FastICGraph(G)
+    ic = simulator if simulator is not None else FastICGraph(G)
     nodes = list(G.nodes())
 
     if candidate_limit is not None and len(nodes) > candidate_limit:
@@ -102,3 +105,215 @@ def celf_seeds(
     elapsed = time.perf_counter() - t0
     stats = {"mc_evaluations": mc_evals, "candidates_considered": len(nodes)}
     return seeds, elapsed, stats
+
+
+def _sample_rr_sets(
+    rev_adj: List[List[Tuple[int, float]]],
+    n: int,
+    count: int,
+    rng: np.random.Generator,
+) -> List[List[int]]:
+    """Sample `count` Reverse Reachable (RR) sets under Independent Cascade."""
+    rr_sets: List[List[int]] = []
+    roots = rng.integers(0, n, size=count)
+    for root in roots:
+        r_int = int(root)
+        visited = {r_int}
+        queue = [r_int]
+        q_idx = 0
+        while q_idx < len(queue):
+            curr = queue[q_idx]
+            q_idx += 1
+            for prev_u, prob in rev_adj[curr]:
+                if prev_u not in visited and rng.random() < prob:
+                    visited.add(prev_u)
+                    queue.append(prev_u)
+        rr_sets.append(queue)
+    return rr_sets
+
+
+def _max_cover_rr(rr_sets: List[List[int]], n: int, k: int) -> Tuple[List[int], float]:
+    """Greedy maximum coverage over RR sets, returning (seeds, covered_fraction)."""
+    node_to_rr: List[List[int]] = [[] for _ in range(n)]
+    for rr_idx, rr in enumerate(rr_sets):
+        for u in rr:
+            node_to_rr[u].append(rr_idx)
+
+    deg = [len(node_to_rr[u]) for u in range(n)]
+    heap: List[Tuple[int, int]] = [(-deg[u], u) for u in range(n) if deg[u] > 0]
+    heapq.heapify(heap)
+
+    covered = [False] * len(rr_sets)
+    seeds: List[int] = []
+    total_covered = 0
+
+    while len(seeds) < min(k, n) and heap:
+        neg_gain, u = heapq.heappop(heap)
+        if deg[u] != -neg_gain:
+            heapq.heappush(heap, (-deg[u], u))
+            continue
+        if deg[u] <= 0:
+            break
+        seeds.append(u)
+        total_covered += deg[u]
+        for rr_idx in node_to_rr[u]:
+            if not covered[rr_idx]:
+                covered[rr_idx] = True
+                for w in rr_sets[rr_idx]:
+                    if w != u:
+                        deg[w] -= 1
+        deg[u] = 0
+
+    if len(seeds) < min(k, n):
+        chosen = set(seeds)
+        for u in range(n):
+            if u not in chosen:
+                seeds.append(u)
+                if len(seeds) >= min(k, n):
+                    break
+
+    frac = float(total_covered) / float(max(1, len(rr_sets)))
+    return seeds, frac
+
+
+def imm_seeds(
+    G: nx.DiGraph,
+    k: int,
+    eps: float = 0.25,
+    ell: float = 1.0,
+    seed: int = 42,
+    max_rr: int = 80000,
+) -> Tuple[List[int], float, Dict[str, int]]:
+    """
+    Influence Maximization via Martingales (IMM; Tang, Shi & Xiao, SIGMOD 2015).
+    Provides a near-linear-time (1 - 1/e - eps) classical gold-standard baseline.
+    """
+    t0 = time.perf_counter()
+    n = G.number_of_nodes()
+    k_eff = min(k, n)
+    rng = np.random.default_rng(seed)
+
+    rev_adj: List[List[Tuple[int, float]]] = [[] for _ in range(n)]
+    for u, v, data in G.edges(data=True):
+        rev_adj[int(v)].append((int(u), float(data.get("weight", 0.1))))
+
+    log_comb = math.lgamma(n + 1) - math.lgamma(k_eff + 1) - math.lgamma(n - k_eff + 1)
+    ell_eff = ell * (1.0 + math.log(2.0) / max(1e-9, math.log(max(2, n))))
+
+    # Phase 1: Martingale estimation of OPT lower bound
+    rr_sets: List[List[int]] = []
+    lb = 1.0
+    eps_p = math.sqrt(2.0) * eps
+    log_n = math.log(max(2, n))
+    lambda_p = ((2.0 + 2.0 / 3.0 * eps_p) * (log_comb + ell_eff * log_n + math.log(max(2.0, math.log2(max(2, n))))) * n) / (eps_p ** 2)
+
+    max_i = max(1, int(math.log2(max(2, n))))
+    for i in range(1, max_i):
+        x = n / (2.0 ** i)
+        theta_i = int(math.ceil(lambda_p / max(1.0, x)))
+        theta_i = min(theta_i, max_rr)
+        if theta_i > len(rr_sets):
+            rr_sets.extend(_sample_rr_sets(rev_adj, n, theta_i - len(rr_sets), rng))
+        _, frac = _max_cover_rr(rr_sets, n, k_eff)
+        if n * frac >= (1.0 + eps_p) * x or theta_i >= max_rr:
+            lb = max(1.0, (n * frac) / (1.0 + eps_p))
+            break
+
+    # Phase 2: Final RR-set count and greedy selection
+    e_const = math.e
+    alpha = math.sqrt(ell_eff * log_n + math.log(2.0))
+    beta = math.sqrt((1.0 - 1.0 / e_const) * (log_comb + ell_eff * log_n + math.log(2.0)))
+    lambda_star = 2.0 * n * (((1.0 - 1.0 / e_const) * alpha + beta) ** 2) / (eps ** 2)
+    theta = int(min(max_rr, math.ceil(lambda_star / max(1.0, lb))))
+    if theta > len(rr_sets):
+        rr_sets.extend(_sample_rr_sets(rev_adj, n, theta - len(rr_sets), rng))
+
+    seeds, _ = _max_cover_rr(rr_sets, n, k_eff)
+    elapsed = time.perf_counter() - t0
+    return seeds, elapsed, {"rr_sets": len(rr_sets)}
+
+
+def static_freeze_seeds(
+    initial_global_seeds: List[int],
+    cur_G: nx.DiGraph,
+    k: int,
+) -> Tuple[List[int], float]:
+    """
+    Carry forward initial T1 seeds via global_id onto cur_G (backfilling departed
+    nodes by weighted out-degree), serving as a non-adaptive static baseline.
+    """
+    t0 = time.perf_counter()
+    gid_to_local = {
+        int(cur_G.nodes[u].get("global_id", u)): int(u)
+        for u in range(cur_G.number_of_nodes())
+    }
+    seeds: List[int] = []
+    seen = set()
+    for gid in initial_global_seeds:
+        lu = gid_to_local.get(int(gid))
+        if lu is not None and lu not in seen:
+            seeds.append(lu)
+            seen.add(lu)
+            if len(seeds) >= k:
+                break
+
+    if len(seeds) < min(k, cur_G.number_of_nodes()):
+        deg_ranked, _ = degree_seeds(cur_G, cur_G.number_of_nodes())
+        for u in deg_ranked:
+            if u not in seen:
+                seeds.append(u)
+                seen.add(u)
+                if len(seeds) >= min(k, cur_G.number_of_nodes()):
+                    break
+    return seeds, time.perf_counter() - t0
+
+
+def ubi_seeds(
+    cur_G: nx.DiGraph,
+    k: int,
+    prev_global_seeds: Optional[List[int]] = None,
+    mc_sims: int = 80,
+    candidate_limit: int = 80,
+    max_swaps: int = 12,
+    seed: int = 42,
+) -> Tuple[List[int], float, Dict[str, int]]:
+    """
+    Snapshot Interchange Baseline (inspired by UBI; Song et al., IEEE TKDE 2017):
+    Initializes from surviving T_{t-1} seeds (or weighted degree at T1) and
+    performs greedy 1-for-1 interchange swaps over top reachability candidates.
+    """
+    t0 = time.perf_counter()
+    ic = FastICGraph(cur_G)
+    if prev_global_seeds:
+        cur_seeds, _ = static_freeze_seeds(prev_global_seeds, cur_G, k)
+    else:
+        cur_seeds, _ = degree_seeds(cur_G, k)
+
+    cur_spread = ic.estimate_spread(cur_seeds, mc_sims=mc_sims, seed=seed)
+    deg_cands, _ = degree_seeds(cur_G, min(candidate_limit, cur_G.number_of_nodes()))
+
+    evals = 1
+    swaps = 0
+    cur_set = set(cur_seeds)
+    for cand in deg_cands:
+        if cand in cur_set or swaps >= max_swaps:
+            continue
+        best_spread = cur_spread
+        best_replace_idx = -1
+        for idx in range(len(cur_seeds)):
+            trial = list(cur_seeds)
+            trial[idx] = cand
+            sp = ic.estimate_spread(trial, mc_sims=mc_sims, seed=seed + evals)
+            evals += 1
+            if sp > best_spread + 0.5:
+                best_spread = sp
+                best_replace_idx = idx
+        if best_replace_idx >= 0:
+            cur_set.remove(cur_seeds[best_replace_idx])
+            cur_seeds[best_replace_idx] = cand
+            cur_set.add(cand)
+            cur_spread = best_spread
+            swaps += 1
+
+    elapsed = time.perf_counter() - t0
+    return cur_seeds, elapsed, {"mc_evaluations": evals, "swaps": swaps}

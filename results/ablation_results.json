@@ -1,0 +1,143 @@
+{
+  "val_mae": {
+    "No-Gate": 1.0918,
+    "No-EdgeFeat": 0.7413
+  },
+  "static_ablation": {
+    "ego-Facebook": {
+      "GLIE (Base)": {
+        "spread_mean": 1192.07,
+        "spread_ci_std": 1.62,
+        "runtime_sec": 3.1036
+      },
+      "GLIE-GT (CELF Select)": {
+        "spread_mean": 1176.02,
+        "spread_ci_std": 5.46,
+        "runtime_sec": 25.6959
+      },
+      "GLIE-GT (No Gate)": {
+        "spread_mean": 1195.51,
+        "spread_ci_std": 3.57,
+        "runtime_sec": 7.4586
+      },
+      "GLIE-GT (No Edge Feat)": {
+        "spread_mean": 1193.01,
+        "spread_ci_std": 3.15,
+        "runtime_sec": 9.9525
+      },
+      "GLIE-GT (Full Adaptive)": {
+        "spread_mean": 1196.03,
+        "spread_ci_std": 3.25,
+        "runtime_sec": 9.8978
+      }
+    },
+    "Wiki-Vote": {
+      "GLIE (Base)": {
+        "spread_mean": 455.39,
+        "spread_ci_std": 3.8,
+        "runtime_sec": 2.0416
+      },
+      "GLIE-GT (CELF Select)": {
+        "spread_mean": 455.77,
+        "spread_ci_std": 1.47,
+        "runtime_sec": 18.292
+      },
+      "GLIE-GT (No Gate)": {
+        "spread_mean": 456.13,
+        "spread_ci_std": 3.49,
+        "runtime_sec": 5.157
+      },
+      "GLIE-GT (No Edge Feat)": {
+        "spread_mean": 455.31,
+        "spread_ci_std": 2.05,
+        "runtime_sec": 7.0953
+      },
+      "GLIE-GT (Full Adaptive)": {
+        "spread_mean": 454.8,
+        "spread_ci_std": 3.59,
+        "runtime_sec": 7.107
+      }
+    }
+  },
+  "dynamic_ablation": {
+    "CollegeMsg": {
+      "memoryless_per_snap": [
+        262.7,
+        325.07,
+        310.78,
+        349.31,
+        368.93
+      ],
+      "temporal_per_snap": [
+        262.7,
+        326.92,
+        309.0,
+        349.01,
+        366.16
+      ],
+      "memoryless_mean": 323.36,
+      "temporal_mean": 322.76
+    },
+    "email-Eu-core-temporal": {
+      "memoryless_per_snap": [
+        245.22,
+        263.3,
+        261.1,
+        270.54,
+        260.47
+      ],
+      "temporal_per_snap": [
+        245.22,
+        260.49,
+        262.36,
+        273.53,
+        262.58
+      ],
+      "memoryless_mean": 260.13,
+      "temporal_mean": 260.84
+    }
+  },
+  "attention_interpretability": {
+    "ego-Facebook (WC)": {
+      "num_bridge_edges": 156,
+      "num_triangle_edges": 176312,
+      "bridge_rel_attn_mean": 8.6339,
+      "triangle_rel_attn_mean": 1.0032,
+      "bridge_prob_mean": 0.2528,
+      "triangle_prob_mean": 0.0239
+    },
+    "Wiki-Vote (WC)": {
+      "num_bridge_edges": 8655,
+      "num_triangle_edges": 95034,
+      "bridge_rel_attn_mean": 0.3538,
+      "triangle_rel_attn_mean": 1.0773,
+      "bridge_prob_mean": 0.0442,
+      "triangle_prob_mean": 0.0215
+    },
+    "CA-HepTh (WC)": {
+      "num_bridge_edges": 7116,
+      "num_triangle_edges": 44830,
+      "bridge_rel_attn_mean": 1.5954,
+      "triangle_rel_attn_mean": 0.9227,
+      "bridge_prob_mean": 0.273,
+      "triangle_prob_mean": 0.1534
+    },
+    "ego-Facebook (Const-0.10)": {
+      "num_bridge_edges": 156,
+      "num_triangle_edges": 176312,
+      "bridge_rel_attn_mean": 25.001,
+      "triangle_rel_attn_mean": 0.9753,
+      "bridge_prob_mean": 0.1,
+      "triangle_prob_mean": 0.1
+    },
+    "CA-HepTh (Const-0.10)": {
+      "num_bridge_edges": 7116,
+      "num_triangle_edges": 44830,
+      "bridge_rel_attn_mean": 1.8732,
+      "triangle_rel_attn_mean": 0.8398,
+      "bridge_prob_mean": 0.1,
+      "triangle_prob_mean": 0.1
+    }
+  },
+  "elapsed_sec": 494.2
+}

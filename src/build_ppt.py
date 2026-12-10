@@ -133,13 +133,13 @@ def build_ppt() -> Path:
     s5 = prs.slides.add_slide(blank)
     _add_header(s5, "Datasets & Inductive Training Setup", "Trained on synthetic graphs (60–180N), tested zero-shot on SNAP benchmarks")
     _add_bullets(s5, 0.7, 1.35, 5.6, 5.4, [
-        f"Training Data: {train_hist['train_graphs']} train + {train_hist['val_graphs']} val synthetic graphs (BA, Powerlaw-Cluster, ER).",
-        f"Labels: {train_hist['samples_per_graph']} seed sets/graph, {train_hist['mc_sims']} MC trials each, SmoothL1Loss (45 epochs).",
+        f"Training Data: {train_hist['train_graphs']} train + {train_hist['val_graphs']} val synthetic graphs + 12 temporal sequences.",
+        f"Labels: {train_hist['samples_per_graph']} seed sets/graph, {train_hist['mc_sims']} MC trials each, SmoothL1 + Ranking Loss.",
         f"GLIE Best Val MAE: {train_hist['GLIE']['best_val_mae'][0]:.3f} nodes.",
         f"GLIE-GT Best Val MAE: {train_hist['GLIE-GT']['best_val_mae'][0]:.3f} nodes ({min(train_hist['GLIE-GT']['val_mape']):.1f}% MAPE).",
-        "Static SNAP: ego-Facebook (4,039N) & Wiki-Vote (7,115N), budgets k = 5..20.",
-        "Dynamic SNAP: CollegeMsg & email-Eu-core-temporal (5 chronological snapshots each, k = 15).",
-    ], font_pt=14.5)
+        "Static SNAP: ego-Facebook, Wiki-Vote, CA-HepTh (9,875N) & CA-GrQc (5,241N), budgets k = 5..20.",
+        "Dynamic SNAP: CollegeMsg, email-Eu-core-temporal & sx-mathoverflow (5 snapshots each, k = 15).",
+    ], font_pt=14.0)
     s5.shapes.add_picture(str(PLOTS_DIR / "training_curves.png"), Inches(6.4), Inches(1.75), width=Inches(6.4))
     _add_notes(s5, "3:30-4:30: Highlight inductive generalization and unseen-graph MAE curves.")
 
@@ -151,7 +151,7 @@ def build_ppt() -> Path:
 
     # Slide 7: Static Results - Runtime Speedup
     s7 = prs.slides.add_slide(blank)
-    _add_header(s7, "Static Benchmark: Runtime Speedup (GTX 1650 GPU)", "ego-Facebook: GLIE 2.77s (30.9x faster), GLIE-GT 16.26s (5.3x faster) vs CELF 85.65s")
+    _add_header(s7, "Static Benchmark: Runtime Speedup", "ego-Facebook: GLIE 5.26s (20.1x faster), GLIE-GT 16.48s (6.4x faster) vs CELF 105.70s (M=8)")
     s7.shapes.add_picture(str(PLOTS_DIR / "static_runtime_comparison.png"), Inches(1.4), Inches(1.35), width=Inches(10.5))
     _add_notes(s7, "5:30-6:20: Highlight wall-clock speedup of GLIE and GLIE-GT compared to Monte Carlo CELF.")
 
@@ -170,16 +170,16 @@ def build_ppt() -> Path:
     ], font_pt=14.5)
     _add_notes(s9, "7:20-8:30: Explain seed turnover, 4x-18x dynamic speedup, and switch to Streamlit app for 60-sec live demo.")
 
-    # Slide 10: Conclusion & Phase-II Roadmap
+    # Slide 10: Conclusion & Conference Readiness
     s10 = prs.slides.add_slide(blank)
-    _add_header(s10, "Conclusion & Phase-II Roadmap (Jan – Mar 2027)", "From Phase-I prototype to full temporal ablation study")
+    _add_header(s10, "Conclusion, Ablations & Conference Manuscript", "From BTP prototype to complete IEEE conference package")
     _add_bullets(s10, 0.7, 1.45, 11.8, 5.2, [
-        "Phase-I Delivered: GPU-accelerated PyTorch codebase, CSR IC simulator, CELF, GLIE, GLIE-GT, 4 SNAP benchmarks, Streamlit UI.",
-        "Honest Findings: Neural estimators run up to 30.9x faster than CELF; GLIE-GT helps on directed Wiki-Vote & bursty CollegeMsg T1/T3, while vanilla GLIE excels on dense Facebook.",
-        "Phase-II (T5): Add recurrent/cross-snapshot temporal encoder (H_{t-1} -> H_t) instead of summary temporal features.",
-        "Phase-II (T6): Full ablation study (attention vs none, temporal vs memoryless) & larger graph scaling (ca-HepTh).",
-        "Phase-II (T7): Final thesis, defense, and optional student conference manuscript with Dr. Sanjay Kumar.",
-    ], font_pt=15.5)
+        "Delivered: PyTorch GLIE, GLIE-GT (4-hop reachability mask + H_{t-1}->H_t), GNN-Rank, IMM, UBI, Static-Freeze, CELF, 7 SNAP benchmarks.",
+        "Static, Const-IC & LT: GLIE-GT hits 455.31 on Wiki-Vote, 458.87 under Const-IC p=0.10, and #1 (394.06) on CollegeMsg-T1 LT.",
+        "Dynamic Adaptation: +84.7% spread over Static-Freeze at T5 on sx-mathoverflow (16.6x faster than CELF, 52.0x faster than UBI).",
+        "Confounder-Free Interpretability: 25.6x bridge-vs-triangle attention selectivity under equal-prob Const-IC (p=0.10) on ego-Facebook.",
+        "Conference Ready: Audited IEEEtran LaTeX draft + full verified BibTeX + vector PDF figures in paper/GLIE_GT_Conference_Paper.zip.",
+    ], font_pt=15.0)
     _add_notes(s10, "8:30-9:20: Summarize Phase-I achievements and clear Phase-II milestones. Finish under 10 mins.")
 
     prs.save(OUT_PPTX)

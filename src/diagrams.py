@@ -55,11 +55,11 @@ def generate_system_pipeline_diagram() -> Path:
         color="#0f172a",
     )
 
-    _draw_box(ax, 0.02, 0.52, 0.17, 0.27, "1. SNAP Data Loader", "Static + Temporal\nSnapshots G1...GT", "#f0fdf4", "#16a34a")
-    _draw_box(ax, 0.23, 0.52, 0.17, 0.27, "2. Graph & Features", "Weighted Cascade p(u,v)\n6-D Node + Temporal", "#eff6ff", "#2563eb")
-    _draw_box(ax, 0.44, 0.52, 0.20, 0.27, "3. Neural Estimator", "GLIE (GNN) vs GLIE-GT\n(Sparse Graph Transf.)", "#fef2f2", "#dc2626")
-    _draw_box(ax, 0.68, 0.52, 0.15, 0.27, "4. Neural CELF", "Lazy-Forward Heap\nBatched Oracle", "#fff7ed", "#ea580c")
-    _draw_box(ax, 0.86, 0.52, 0.12, 0.27, "5. Evaluation", "IC Spread & Speed\nStreamlit UI", "#faf5ff", "#9333ea")
+    _draw_box(ax, 0.02, 0.52, 0.17, 0.27, "1. SNAP Data Loader", "4 Static + 3 Temporal\nSnapshots G1...GT", "#f0fdf4", "#16a34a")
+    _draw_box(ax, 0.23, 0.52, 0.17, 0.27, "2. Scale-Inv. Features", "Weighted Cascade p(u,v)\nLog Structural + H_{t-1}", "#eff6ff", "#2563eb")
+    _draw_box(ax, 0.44, 0.52, 0.20, 0.27, "3. Neural Estimator", "GLIE vs GLIE-GT\n(Sparse GT + 4-Hop UB)", "#fef2f2", "#dc2626")
+    _draw_box(ax, 0.68, 0.52, 0.15, 0.27, "4. Seed Selection", "Gradient Adaptive O(k)\n& Batched Neural CELF", "#fff7ed", "#ea580c")
+    _draw_box(ax, 0.86, 0.52, 0.12, 0.27, "5. Evaluation", "IMM/CELF/UBI\nAblations + UI", "#faf5ff", "#9333ea")
 
     _arrow(ax, 0.195, 0.655, 0.225, 0.655)
     _arrow(ax, 0.405, 0.655, 0.435, 0.655)
@@ -67,8 +67,8 @@ def generate_system_pipeline_diagram() -> Path:
     _arrow(ax, 0.835, 0.655, 0.855, 0.655)
 
     # Bottom inductive training + temporal carry-over track
-    _draw_box(ax, 0.23, 0.11, 0.30, 0.24, "Inductive Training (Offline)", "BA / Powerlaw / ER (60-180N)\n200 MC IC Labels -> SmoothL1", "#f8fafc", "#475569")
-    _draw_box(ax, 0.58, 0.11, 0.28, 0.24, "Temporal Carry-Over (T_t -> T_{t+1})", "Prev Seed Persistence + Degree Delta\nGlobal Node ID Alignment", "#fefce8", "#ca8a04")
+    _draw_box(ax, 0.23, 0.11, 0.30, 0.24, "Inductive Training (Offline)", "72 Static + 12 Temporal Seqs (60-240N)\nSmoothL1 + Pairwise Ranking Loss", "#f8fafc", "#475569")
+    _draw_box(ax, 0.58, 0.11, 0.28, 0.24, "Cross-Snapshot State (T_t -> T_{t+1})", "Gated Hidden State H_{t-1} -> H_t\nGlobal Node ID Alignment", "#fefce8", "#ca8a04")
 
     _arrow(ax, 0.38, 0.355, 0.50, 0.515, color="#475569")
     _arrow(ax, 0.72, 0.355, 0.33, 0.515, color="#ca8a04")
@@ -76,6 +76,7 @@ def generate_system_pipeline_diagram() -> Path:
     out_path = PLOTS_DIR / "system_pipeline_diagram.png"
     fig.tight_layout()
     fig.savefig(out_path, bbox_inches="tight")
+    fig.savefig(PLOTS_DIR / "system_pipeline_diagram.pdf", bbox_inches="tight")
     plt.close(fig)
     return out_path
 
@@ -102,10 +103,10 @@ def generate_architecture_comparison_diagram() -> Path:
     rect_l = patches.FancyBboxPatch((0.02, 0.06), 0.45, 0.80, boxstyle="round,pad=0.015", facecolor="#fff7ed", edgecolor="#f97316", linewidth=1.5)
     ax.add_patch(rect_l)
     ax.text(0.245, 0.82, "Base Paper: GLIE Estimator", ha="center", va="center", fontsize=10.5, fontweight="bold", color="#9a3412")
-    _draw_box(ax, 0.06, 0.63, 0.37, 0.12, "Input: [Seed Mask x_v, Structural Features]", "", "#ffffff", "#fb923c")
+    _draw_box(ax, 0.06, 0.63, 0.37, 0.12, "Input: [Seed Mask, Log Structural Features]", "", "#ffffff", "#fb923c")
     _draw_box(ax, 0.06, 0.43, 0.37, 0.14, "3x Weighted Message Passing", "H^(l+1) = ReLU([H^(l), A_in H^(l)] W^(l))", "#ffffff", "#fb923c")
     _draw_box(ax, 0.06, 0.25, 0.37, 0.12, "Uniform Neighbour Aggregation", "Sums p(u,v) * h_u equally across cycles", "#ffedd5", "#ea580c")
-    _draw_box(ax, 0.06, 0.09, 0.37, 0.11, "Readout: |S| + Sum Sigmoid(MLP([H0, HL]))", "", "#ffffff", "#fb923c")
+    _draw_box(ax, 0.06, 0.09, 0.37, 0.11, "Readout: |S| + Sum u^(4) * Sigmoid(MLP)", "", "#ffffff", "#fb923c")
     _arrow(ax, 0.245, 0.625, 0.245, 0.575, "#ea580c")
     _arrow(ax, 0.245, 0.425, 0.245, 0.375, "#ea580c")
     _arrow(ax, 0.245, 0.245, 0.245, 0.205, "#ea580c")
@@ -114,10 +115,10 @@ def generate_architecture_comparison_diagram() -> Path:
     rect_r = patches.FancyBboxPatch((0.53, 0.06), 0.45, 0.80, boxstyle="round,pad=0.015", facecolor="#fef2f2", edgecolor="#dc2626", linewidth=1.5)
     ax.add_patch(rect_r)
     ax.text(0.755, 0.82, "Proposed: GLIE-GT (Graph Transformer)", ha="center", va="center", fontsize=10.5, fontweight="bold", color="#991b1b")
-    _draw_box(ax, 0.57, 0.63, 0.37, 0.12, "Input: [Seed Mask, Structural + Temporal Delta]", "", "#ffffff", "#ef4444")
-    _draw_box(ax, 0.57, 0.43, 0.37, 0.14, "3x Sparse 4-Head Graph Transformer", "Edge-Conditioned Q-K-V Attn + LayerNorm + FFN", "#ffffff", "#ef4444")
+    _draw_box(ax, 0.57, 0.63, 0.37, 0.12, "Input: [Seed, Log Struct] + Temporal Gate(H_{t-1})", "", "#ffffff", "#ef4444")
+    _draw_box(ax, 0.57, 0.43, 0.37, 0.14, "3x Sparse 4-Head Graph Transformer", "Edge-Bias/Gate Q-K-V Attn + LayerNorm + FFN", "#ffffff", "#ef4444")
     _draw_box(ax, 0.57, 0.25, 0.37, 0.12, "Gated Diffusion Skip Stream", "Gate(H_GT, A_in H) suppresses cycle overlap", "#fee2e2", "#dc2626")
-    _draw_box(ax, 0.57, 0.09, 0.37, 0.11, "Readout: |S| + Sum Sigmoid(MLP([H0, HL]))", "", "#ffffff", "#ef4444")
+    _draw_box(ax, 0.57, 0.09, 0.37, 0.11, "Readout: |S| + Sum u^(4) * Sigmoid(MLP)", "4-Hop Union UB Mask = 0 on unreachable nodes", "#ffffff", "#ef4444")
     _arrow(ax, 0.755, 0.625, 0.755, 0.575, "#dc2626")
     _arrow(ax, 0.755, 0.425, 0.755, 0.375, "#dc2626")
     _arrow(ax, 0.755, 0.245, 0.755, 0.205, "#dc2626")
@@ -125,6 +126,7 @@ def generate_architecture_comparison_diagram() -> Path:
     out_path = PLOTS_DIR / "architecture_comparison.png"
     fig.tight_layout()
     fig.savefig(out_path, bbox_inches="tight")
+    fig.savefig(PLOTS_DIR / "architecture_comparison.pdf", bbox_inches="tight")
     plt.close(fig)
     return out_path
 

@@ -15,9 +15,16 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 SNAP_URLS: Dict[str, str] = {
     "ego-Facebook": "https://snap.stanford.edu/data/facebook_combined.txt.gz",
     "Wiki-Vote": "https://snap.stanford.edu/data/wiki-Vote.txt.gz",
+    "CA-HepTh": "https://snap.stanford.edu/data/ca-HepTh.txt.gz",
+    "CA-GrQc": "https://snap.stanford.edu/data/ca-GrQc.txt.gz",
     "CollegeMsg": "https://snap.stanford.edu/data/CollegeMsg.txt.gz",
     "email-Eu-core-temporal": "https://snap.stanford.edu/data/email-Eu-core-temporal.txt.gz",
+    "sx-mathoverflow": "https://snap.stanford.edu/data/sx-mathoverflow.txt.gz",
+    "Email-Enron": "https://snap.stanford.edu/data/email-Enron.txt.gz",
+    "soc-Epinions1": "https://snap.stanford.edu/data/soc-Epinions1.txt.gz",
 }
+
+UNDIRECTED_STATIC_DATASETS = {"ego-Facebook", "CA-HepTh", "CA-GrQc", "Email-Enron"}
 
 
 def download_snap_dataset(name: str, data_dir: Path = DATA_DIR) -> Path:
@@ -52,6 +59,13 @@ def assign_weighted_cascade_probs(G: nx.DiGraph, min_p: float = 0.01, max_p: flo
     return G
 
 
+def assign_constant_cascade_probs(G: nx.DiGraph, p: float = 0.10) -> nx.DiGraph:
+    """Assign uniform Constant-Probability Independent Cascade edge weights p(u, v) = p."""
+    for u, v in G.edges():
+        G[u][v]["weight"] = float(p)
+    return G
+
+
 def relabel_contiguous(G: nx.DiGraph) -> nx.DiGraph:
     """Relabel graph nodes to contiguous integers 0..N-1 for fast tensor indexing."""
     mapping = {old_id: idx for idx, old_id in enumerate(sorted(G.nodes()))}
@@ -66,7 +80,7 @@ def load_static_graph(
 ) -> nx.DiGraph:
     """Load a static SNAP dataset as a contiguous directed graph with WC probabilities."""
     txt_path = download_snap_dataset(name)
-    is_directed = directed if directed is not None else (name != "ego-Facebook")
+    is_directed = directed if directed is not None else (name not in UNDIRECTED_STATIC_DATASETS)
     G = nx.DiGraph()
 
     with open(txt_path, "r", encoding="utf-8", errors="ignore") as f:
@@ -114,6 +128,7 @@ def load_dynamic_snapshots(
     num_snapshots: int = 5,
     cumulative: bool = False,
     min_nodes_per_snap: int = 50,
+    frequency_weighted: bool = False,
 ) -> List[Tuple[str, nx.DiGraph]]:
     """
     Load a temporal SNAP dataset (CollegeMsg or email-Eu-core-temporal) and split
@@ -162,15 +177,27 @@ def load_dynamic_snapshots(
         G = nx.DiGraph()
         G.add_nodes_from(range(n_total))
         G.add_edges_from(cur_edges)
+        edge_counts: Dict[Tuple[int, int], int] = {}
+        if frequency_weighted:
+            for e in cur_edges:
+                edge_counts[e] = edge_counts.get(e, 0) + 1
         # Remove isolated nodes only if evaluating per-snapshot active subnetwork
         active_nodes = [n for n in G.nodes() if G.degree(n) > 0]
         if len(active_nodes) >= min_nodes_per_snap:
-            # Keep original node IDs in node attribute 'orig_id' for cross-snapshot tracking
+            # Keep original node IDs in node attribute 'global_id' for cross-snapshot tracking
             G_sub = G.subgraph(active_nodes).copy()
             for n in G_sub.nodes():
                 G_sub.nodes[n]["global_id"] = n
-            G_sub = relabel_contiguous(G_sub)
+            mapping = {old_id: idx for idx, old_id in enumerate(sorted(G_sub.nodes()))}
+            G_sub = nx.relabel_nodes(G_sub, mapping, copy=True)
             assign_weighted_cascade_probs(G_sub)
+            if frequency_weighted:
+                inv_map = {new_id: old_id for old_id, new_id in mapping.items()}
+                for u_new, v_new in G_sub.edges():
+                    c_uv = edge_counts.get((inv_map[u_new], inv_map[v_new]), 1)
+                    if c_uv > 1:
+                        p_base = float(G_sub[u_new][v_new]["weight"])
+                        G_sub[u_new][v_new]["weight"] = float(np.clip(1.0 - (1.0 - p_base) ** c_uv, 0.01, 0.5))
             t_start = int(timestamps[idxs[0]])
             t_end = int(timestamps[idxs[-1]])
             label = f"T{idx + 1} ({G_sub.number_of_nodes()}N/{G_sub.number_of_edges()}E)"
@@ -181,6 +208,38 @@ def load_dynamic_snapshots(
     return snapshots
 
 
+def load_temporal_edge_stream(
+    name: str,
+    num_snapshots: int = 5,
+) -> Tuple[int, List[Tuple[int, int, int]], List[Tuple[int, int]]]:
+    """Return (num_global_nodes, sorted_events[(u, v, ts)], snapshot_time_bounds[(t_start, t_end)])."""
+    txt_path = download_snap_dataset(name)
+    edges_with_ts: List[Tuple[int, int, int]] = []
+    all_nodes = set()
+
+    with open(txt_path, "r", encoding="utf-8", errors="ignore") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split()
+            if len(parts) < 3:
+                continue
+            u, v, ts = int(parts[0]), int(parts[1]), int(parts[2])
+            if u == v:
+                continue
+            edges_with_ts.append((u, v, ts))
+            all_nodes.add(u)
+            all_nodes.add(v)
+
+    edges_with_ts.sort(key=lambda x: x[2])
+    node_map = {old_id: idx for idx, old_id in enumerate(sorted(all_nodes))}
+    events = [(node_map[u], node_map[v], ts) for u, v, ts in edges_with_ts]
+    bins = np.array_split(np.arange(len(events)), num_snapshots)
+    bounds = [(int(events[idxs[0]][2]), int(events[idxs[-1]][2])) for idxs in bins if len(idxs) > 0]
+    return len(node_map), events, bounds
+
+
 def generate_synthetic_training_graphs(
     num_graphs: int = 36,
     min_nodes: int = 60,
@@ -188,34 +247,63 @@ def generate_synthetic_training_graphs(
     seed: int = 42,
 ) -> List[nx.DiGraph]:
     """
-    Generate diverse small directed graphs (Barabasi-Albert, Powerlaw Cluster, Erdos-Renyi)
-    for inductive training of GLIE and GLIE-GT, following Panagopoulos et al. (2023).
+    Generate diverse small directed graphs (Barabasi-Albert, Powerlaw Cluster,
+    Directed Scale-Free, and Community-Bridge SBM) for inductive training of
+    GLIE and GLIE-GT.
     """
     rng = np.random.default_rng(seed)
     graphs: List[nx.DiGraph] = []
 
     for i in range(num_graphs):
         n = int(rng.integers(min_nodes, max_nodes + 1))
-        family = i % 3
+        family = i % 4
         if family == 0:
             m = int(rng.integers(2, 5))
             undir = nx.barabasi_albert_graph(n, m, seed=int(seed + i))
         elif family == 1:
             m = int(rng.integers(2, 5))
-            p_tri = float(rng.uniform(0.15, 0.5))
+            p_tri = float(rng.uniform(0.20, 0.55))
             undir = nx.powerlaw_cluster_graph(n, m, p_tri, seed=int(seed + i))
+        elif family == 2:
+            # Asymmetric directed hubs (mirrors Wiki-Vote / messaging out-hubs)
+            G = nx.DiGraph()
+            G.add_nodes_from(range(n))
+            # Create a few strong out-hubs + preferential attachment targets
+            num_hubs = max(3, n // 15)
+            hubs = rng.choice(n, size=num_hubs, replace=False)
+            for h in hubs:
+                deg = int(rng.integers(max(6, n // 10), max(10, n // 3)))
+                targets = rng.choice(n, size=min(deg, n - 1), replace=False)
+                for t in targets:
+                    if t != h:
+                        G.add_edge(int(h), int(t))
+            for u in range(n):
+                if u in hubs:
+                    continue
+                deg = int(rng.integers(1, 5))
+                targets = rng.choice(n, size=min(deg, n - 1), replace=False)
+                for t in targets:
+                    if t != u:
+                        G.add_edge(int(u), int(t))
+            G = relabel_contiguous(G)
+            assign_weighted_cascade_probs(G)
+            graphs.append(G)
+            continue
         else:
-            p_edge = float(rng.uniform(0.03, 0.08))
-            undir = nx.erdos_renyi_graph(n, p_edge, seed=int(seed + i))
+            # Multi-community graph with sparse inter-community bridges
+            c_sizes = [n // 3, n // 3, n - 2 * (n // 3)]
+            p_in = float(rng.uniform(0.08, 0.16))
+            p_out = float(rng.uniform(0.005, 0.02))
+            probs = [[p_in if r == c else p_out for c in range(3)] for r in range(3)]
+            undir = nx.stochastic_block_model(c_sizes, probs, seed=int(seed + i))
 
         G = nx.DiGraph()
         G.add_nodes_from(undir.nodes())
         for u, v in undir.edges():
-            # Orient randomly or bidirectionally to create realistic cascade paths
             r = rng.random()
-            if r < 0.45:
+            if r < 0.40:
                 G.add_edge(u, v)
-            elif r < 0.90:
+            elif r < 0.80:
                 G.add_edge(v, u)
             else:
                 G.add_edge(u, v)
@@ -226,3 +314,54 @@ def generate_synthetic_training_graphs(
         graphs.append(G)
 
     return graphs
+
+
+def generate_synthetic_temporal_sequences(
+    num_sequences: int = 16,
+    num_steps: int = 4,
+    num_nodes: int = 120,
+    seed: int = 123,
+) -> List[List[nx.DiGraph]]:
+    """
+    Generate evolving synthetic directed graph sequences G_1..G_T with persistent
+    `global_id` node attributes, rewiring/churning ~20% of edges per step.
+    """
+    rng = np.random.default_rng(seed)
+    sequences: List[List[nx.DiGraph]] = []
+
+    for s_idx in range(num_sequences):
+        n = int(rng.integers(max(60, num_nodes - 30), num_nodes + 40))
+        m = int(rng.integers(2, 5))
+        base_undir = nx.powerlaw_cluster_graph(n, m, 0.3, seed=int(seed + s_idx))
+        cur_edges = set()
+        for u, v in base_undir.edges():
+            if rng.random() < 0.5:
+                cur_edges.add((int(u), int(v)))
+            else:
+                cur_edges.add((int(v), int(u)))
+
+        seq: List[nx.DiGraph] = []
+        for t in range(num_steps):
+            if t > 0 and cur_edges:
+                edge_list = list(cur_edges)
+                n_drop = max(1, int(0.18 * len(edge_list)))
+                drop_idxs = set(rng.choice(len(edge_list), size=min(n_drop, len(edge_list)), replace=False).tolist())
+                cur_edges = {e for idx, e in enumerate(edge_list) if idx not in drop_idxs}
+                # Add new edges biased toward shifting hubs
+                hubs = rng.choice(n, size=max(3, n // 12), replace=False)
+                for _ in range(n_drop):
+                    u = int(rng.choice(hubs)) if rng.random() < 0.45 else int(rng.integers(0, n))
+                    v = int(rng.integers(0, n))
+                    if u != v:
+                        cur_edges.add((u, v))
+
+            G = nx.DiGraph()
+            G.add_nodes_from(range(n))
+            G.add_edges_from(cur_edges)
+            for node_id in range(n):
+                G.nodes[node_id]["global_id"] = node_id
+            assign_weighted_cascade_probs(G)
+            seq.append(G)
+        sequences.append(seq)
+
+    return sequences

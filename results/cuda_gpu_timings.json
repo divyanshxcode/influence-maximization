@@ -1,0 +1,72 @@
+{
+  "gpu": "Tesla T4",
+  "torch_version": "2.14.1+cu130",
+  "static_wc_k20": {
+    "ego-Facebook": {
+      "GNN-Rank": 0.3366,
+      "GLIE": 1.1518,
+      "GLIE-GT": 3.5135
+    },
+    "Wiki-Vote": {
+      "GNN-Rank": 0.3377,
+      "GLIE": 0.8642,
+      "GLIE-GT": 2.5331
+    },
+    "CA-HepTh": {
+      "GNN-Rank": 0.1478,
+      "GLIE": 0.5384,
+      "GLIE-GT": 1.8539
+    },
+    "CA-GrQc": {
+      "GNN-Rank": 0.0868,
+      "GLIE": 0.3564,
+      "GLIE-GT": 1.0985
+    }
+  },
+  "dynamic_mean_k15": {
+    "CollegeMsg": {
+      "GNN-Rank": 0.0207,
+      "GLIE": 0.1793,
+      "GLIE-GT": 0.4693
+    },
+    "email-Eu-core-temporal": {
+      "GNN-Rank": 0.0226,
+      "GLIE": 0.1634,
+      "GLIE-GT": 0.4386
+    },
+    "sx-mathoverflow": {
+      "GNN-Rank": 0.1662,
+      "GLIE": 0.4569,
+      "GLIE-GT": 1.3554
+    }
+  },
+  "constant_ic_k20": {
+    "CA-GrQc": {
+      "GNN-Rank": 0.0777,
+      "GLIE": 0.3629,
+      "GLIE-GT": 1.1204
+    },
+    "CollegeMsg-T1": {
+      "GNN-Rank": 0.0146,
+      "GLIE": 0.1844,
+      "GLIE-GT": 0.4809
+    }
+  },
+  "m_sensitivity_k20": {
+    "ego-Facebook": {
+      "1": 2.0269,
+      "4": 2.4765,
+      "8": 3.6443
+    },
+    "Wiki-Vote": {
+      "1": 1.1397,
+      "4": 1.7834,
+      "8": 2.7869
+    },
+    "CA-HepTh": {
+      "1": 0.7822,
+      "4": 1.262,
+      "8": 1.9052
+    }
+  }
+}

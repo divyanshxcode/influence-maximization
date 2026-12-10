@@ -96,3 +96,131 @@ class FastICGraph:
         for i in range(mc_sims):
             counts[i], _ = self.simulate_once(seed_list, rng)
         return float(np.mean(counts)), float(np.std(counts))
+
+
+class FastLTGraph:
+    """
+    Fast CSR-based Linear Threshold (LT) Monte Carlo simulator.
+    Each node v samples a threshold theta_v ~ Uniform(0, 1) per trial and activates
+    when incoming active edge weights sum >= theta_v (with weights normalized so sum_in <= 1).
+    """
+
+    def __init__(self, G: nx.DiGraph):
+        self.num_nodes = G.number_of_nodes()
+        # Normalize incoming edge weights per target v so sum_{u->v} w(u,v) <= 1.0
+        in_sum = np.zeros(self.num_nodes, dtype=np.float64)
+        for u, v, data in G.edges(data=True):
+            in_sum[int(v)] += float(data.get("weight", 0.1))
+
+        self.indptr = np.zeros(self.num_nodes + 1, dtype=np.int32)
+        indices_list: List[int] = []
+        weights_list: List[float] = []
+        for u in range(self.num_nodes):
+            nbrs = sorted(G.successors(u)) if G.has_node(u) else []
+            for v in nbrs:
+                w = float(G[u][v].get("weight", 0.1))
+                if in_sum[v] > 1.0:
+                    w /= in_sum[v]
+                indices_list.append(int(v))
+                weights_list.append(w)
+            self.indptr[u + 1] = len(indices_list)
+
+        self.indices = np.array(indices_list, dtype=np.int32)
+        self.weights = np.array(weights_list, dtype=np.float32)
+
+    def simulate_once(self, seeds: Sequence[int], rng: np.random.Generator) -> int:
+        active = np.zeros(self.num_nodes, dtype=bool)
+        valid_seeds = [int(s) for s in seeds if 0 <= int(s) < self.num_nodes]
+        if not valid_seeds:
+            return 0
+
+        thresholds = rng.random(self.num_nodes)
+        acc_weight = np.zeros(self.num_nodes, dtype=np.float32)
+        active[valid_seeds] = True
+        frontier = np.array(valid_seeds, dtype=np.int32)
+
+        while frontier.size > 0:
+            touched: set[int] = set()
+            for u in frontier:
+                start, end = self.indptr[u], self.indptr[u + 1]
+                for idx in range(start, end):
+                    v = int(self.indices[idx])
+                    if not active[v]:
+                        acc_weight[v] += self.weights[idx]
+                        touched.add(v)
+            next_frontier = [v for v in touched if acc_weight[v] >= thresholds[v]]
+            if next_frontier:
+                active[next_frontier] = True
+            frontier = np.array(next_frontier, dtype=np.int32)
+
+        return int(np.sum(active))
+
+    def estimate_spread(self, seeds: Iterable[int], mc_sims: int = 400, seed: int = 42) -> float:
+        seed_list = list(dict.fromkeys(int(s) for s in seeds))
+        if not seed_list:
+            return 0.0
+        rng = np.random.default_rng(seed)
+        total = 0
+        for _ in range(mc_sims):
+            total += self.simulate_once(seed_list, rng)
+        return float(total) / float(mc_sims)
+
+
+class TimeRespectingICGraph:
+    """
+    Time-respecting chronological IC simulator over a sorted event stream (u, v, ts).
+    A node u activated at time t_u can infect v only on future events (u, v, ts) with ts >= t_u.
+    Supports injected seed schedules at snapshot boundaries {injection_time: [global_node_ids]}.
+    """
+
+    def __init__(self, num_nodes: int, events: Sequence[Tuple[int, int, int]], edge_prob: float = 0.15):
+        self.num_nodes = int(num_nodes)
+        self.src = np.array([e[0] for e in events], dtype=np.int32)
+        self.dst = np.array([e[1] for e in events], dtype=np.int32)
+        self.ts = np.array([e[2] for e in events], dtype=np.int64)
+        self.edge_prob = float(edge_prob)
+
+    def estimate_spread(
+        self,
+        schedule: List[Tuple[int, Sequence[int]]],
+        mc_sims: int = 300,
+        seed: int = 42,
+    ) -> Tuple[float, float]:
+        """Return (5-seed/trial mean, std) over `mc_sims` chronological stream passes."""
+        rng = np.random.default_rng(seed)
+        # Pre-sort injections by timestamp
+        ordered_sched = sorted(schedule, key=lambda x: x[0])
+        counts = np.empty(mc_sims, dtype=np.float64)
+        n_events = self.src.shape[0]
+
+        for trial in range(mc_sims):
+            active_time = np.full(self.num_nodes, np.iinfo(np.int64).max, dtype=np.int64)
+            sched_ptr = 0
+            rolls = rng.random(n_events)
+            for idx in range(n_events):
+                t_cur = int(self.ts[idx])
+                while sched_ptr < len(ordered_sched) and ordered_sched[sched_ptr][0] <= t_cur:
+                    t_inj, s_nodes = ordered_sched[sched_ptr]
+                    for s in s_nodes:
+                        si = int(s)
+                        if 0 <= si < self.num_nodes and t_inj < active_time[si]:
+                            active_time[si] = t_inj
+                    sched_ptr += 1
+
+                u = int(self.src[idx])
+                if active_time[u] <= t_cur:
+                    v = int(self.dst[idx])
+                    if active_time[v] > t_cur and rolls[idx] < self.edge_prob:
+                        active_time[v] = t_cur
+
+            while sched_ptr < len(ordered_sched):
+                t_inj, s_nodes = ordered_sched[sched_ptr]
+                for s in s_nodes:
+                    si = int(s)
+                    if 0 <= si < self.num_nodes and t_inj < active_time[si]:
+                        active_time[si] = t_inj
+                sched_ptr += 1
+
+            counts[trial] = float(np.sum(active_time < np.iinfo(np.int64).max))
+
+        return float(np.mean(counts)), float(np.std(counts))

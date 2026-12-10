@@ -16,13 +16,20 @@ import pandas as pd
 import streamlit as st
 import torch
 
-from src.baselines import celf_seeds, degree_seeds, pagerank_seeds, random_seeds
+from src.baselines import (
+    celf_seeds,
+    degree_seeds,
+    imm_seeds,
+    pagerank_seeds,
+    random_seeds,
+)
 from src.data_loader import load_dynamic_snapshots, load_static_graph
 from src.ic_simulator import FastICGraph
 from src.models import (
     GLIEEstimator,
     GLIEGraphTransformer,
     graph_to_tensor_data,
+    neural_adaptive_select,
     neural_celf_select,
 )
 
@@ -33,6 +40,7 @@ PLOTS_DIR = RESULTS_DIR / "plots"
 
 st.set_page_config(
     page_title="Dynamic IM: GLIE vs GLIE-GT",
+    page_icon="🕸️",
     layout="wide",
 )
 
@@ -134,7 +142,7 @@ def main():
     if not ckpts_ok:
         st.warning("Model checkpoints not found in `checkpoints/`. Run `python -m src.train` and `python -m src.evaluate` first.")
 
-    tab1, tab2, tab3 = st.tabs(["Benchmark Results", "Live Interactive Demo", "Architecture & Roadmap"])
+    tab1, tab2, tab3 = st.tabs(["📊 Benchmark Results", "⚡ Live Interactive Demo", "🧠 Architecture & Roadmap"])
 
     with tab1:
         st.subheader("Static & Dynamic Experimental Benchmarks")
@@ -146,17 +154,19 @@ def main():
             static_res = json.loads(static_file.read_text(encoding="utf-8"))
             dynamic_res = json.loads(dynamic_file.read_text(encoding="utf-8"))
 
-            col1, col2 = st.columns(2)
-            for col, ds_name in zip([col1, col2], list(static_res.keys())):
-                ds = static_res[ds_name]
-                rows = []
-                for m, info in ds["methods"].items():
-                    row = {"Method": m, "Runtime (s)": info["runtime_sec"]}
-                    for k_val, sp in zip(ds["budgets"], info["spread_mean"]):
-                        row[f"Spread (k={k_val})"] = sp
-                    rows.append(row)
-                col.markdown(f"**{ds_name}** (`{ds['num_nodes']}` nodes, `{ds['num_edges']}` edges)")
-                col.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+            ds_keys = list(static_res.keys())
+            for row_start in range(0, len(ds_keys), 2):
+                cols = st.columns(2)
+                for col, ds_name in zip(cols, ds_keys[row_start : row_start + 2]):
+                    ds = static_res[ds_name]
+                    rows = []
+                    for m, info in ds["methods"].items():
+                        row = {"Method": m, "Runtime (s)": info["runtime_sec"]}
+                        for k_val, sp in zip(ds["budgets"], info["spread_mean"]):
+                            row[f"Spread (k={k_val})"] = sp
+                        rows.append(row)
+                    col.markdown(f"**{ds_name}** (`{ds['num_nodes']}` nodes, `{ds['num_edges']}` edges)")
+                    col.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
 
             st.markdown("---")
             p_cols = st.columns(2)
@@ -176,18 +186,26 @@ def main():
             for ds_name, ds in dynamic_res.items():
                 st.markdown(f"**{ds_name} — Per-Snapshot Summary (`k = {ds['budget_k']}`)**")
                 rows = []
+                show_methods = [m for m in ["Degree", "PageRank", "Static-Freeze", "UBI", "CELF", "IMM", "GLIE", "GLIE-GT"] if m in ds["snapshots"][0]["methods"]]
                 for snap in ds["snapshots"]:
                     row = {"Snapshot": snap["label"]}
-                    for m in ["Degree", "PageRank", "CELF", "GLIE", "GLIE-GT"]:
-                        row[f"{m} Spread"] = snap["methods"][m]["spread_mean"]
-                    row["CELF Time (s)"] = snap["methods"]["CELF"]["runtime_sec"]
-                    row["GLIE-GT Time (s)"] = snap["methods"]["GLIE-GT"]["runtime_sec"]
+                    for m in show_methods:
+                        row[f"{m}"] = snap["methods"][m]["spread_mean"]
+                    row["CELF (s)"] = snap["methods"]["CELF"]["runtime_sec"]
+                    row["GLIE-GT (s)"] = snap["methods"]["GLIE-GT"]["runtime_sec"]
                     rows.append(row)
                 st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
 
+            if (PLOTS_DIR / "ablation_comparison.png").exists() and (PLOTS_DIR / "attention_interpretability.png").exists():
+                st.markdown("---")
+                st.subheader("Ablation Studies & Edge-Attention Interpretability")
+                a_cols = st.columns(2)
+                a_cols[0].image(str(PLOTS_DIR / "ablation_comparison.png"), use_container_width=True)
+                a_cols[1].image(str(PLOTS_DIR / "attention_interpretability.png"), use_container_width=True)
+
             if hist_file.exists() and (PLOTS_DIR / "training_curves.png").exists():
                 st.markdown("---")
-                st.subheader("Inductive Training Convergence (Small Synthetic Graphs -> Real SNAP Graphs)")
+                st.subheader("Inductive Training Convergence (Small Synthetic Graphs → Real SNAP Graphs)")
                 st.image(str(PLOTS_DIR / "training_curves.png"), use_container_width=True)
         else:
             st.info("No evaluation JSONs found yet. Run `python -m src.evaluate` to populate benchmark results.")
@@ -197,9 +215,29 @@ def main():
         c1, c2, c3, c4 = st.columns(4)
         ds_choice = c1.selectbox(
             "Network Dataset",
-            ["ego-Facebook (Static)", "Wiki-Vote (Static)", "CollegeMsg (Dynamic)", "email-Eu-core-temporal (Dynamic)"],
+            [
+                "ego-Facebook (Static)",
+                "Wiki-Vote (Static)",
+                "CA-HepTh (Static)",
+                "CA-GrQc (Static)",
+                "CollegeMsg (Dynamic)",
+                "email-Eu-core-temporal (Dynamic)",
+                "sx-mathoverflow (Dynamic)",
+            ],
         )
-        method_choice = c2.selectbox("Algorithm", ["GLIE-GT (Proposed)", "GLIE (Base Paper)", "CELF (Greedy MC)", "PageRank", "Degree", "Random"])
+        method_choice = c2.selectbox(
+            "Algorithm",
+            [
+                "GLIE-GT Adaptive (Proposed)",
+                "GLIE-GT CELF",
+                "GLIE Adaptive (Base)",
+                "IMM (RR Martingale)",
+                "CELF (Greedy MC)",
+                "PageRank",
+                "Degree",
+                "Random",
+            ],
+        )
         budget_k = c3.slider("Seed Budget (k)", min_value=5, max_value=25, value=10, step=5)
         mc_trials = c4.slider("Verification MC Sims", min_value=100, max_value=500, value=250, step=50)
 
@@ -215,11 +253,14 @@ def main():
             raw_name = ds_choice.split(" (")[0]
             G = get_static_graph(raw_name)
 
-        if st.button("Run Influence Maximization", type="primary"):
+        if st.button("🚀 Run Influence Maximization", type="primary"):
             with st.spinner(f"Running {method_choice} on {ds_choice}..."):
                 edge_attn_map = None
                 if method_choice.startswith("GLIE-GT"):
-                    seeds, runtime, _ = neural_celf_select(glie_gt, G, budget_k, candidate_limit=120, batch_size=8, device=DEVICE)
+                    if "Adaptive" in method_choice:
+                        seeds, runtime, _ = neural_adaptive_select(glie_gt, G, budget_k, top_m_verify=4, device=str(DEVICE))
+                    else:
+                        seeds, runtime, _ = neural_celf_select(glie_gt, G, budget_k, candidate_limit=120, batch_size=8, device=DEVICE)
                     # Extract learned edge attention weights for visualization
                     g_data = graph_to_tensor_data(G, device=DEVICE)
                     mask = torch.zeros((1, g_data.num_nodes), dtype=torch.float32, device=DEVICE)
@@ -234,9 +275,11 @@ def main():
                         for i in range(len(attn_np))
                     }
                 elif method_choice.startswith("GLIE"):
-                    seeds, runtime, _ = neural_celf_select(glie, G, budget_k, candidate_limit=120, batch_size=8, device=DEVICE)
+                    seeds, runtime, _ = neural_adaptive_select(glie, G, budget_k, top_m_verify=4, device=str(DEVICE))
+                elif method_choice.startswith("IMM"):
+                    seeds, runtime, _ = imm_seeds(G, budget_k, eps=0.25, seed=42)
                 elif method_choice.startswith("CELF"):
-                    seeds, runtime, _ = celf_seeds(G, budget_k, mc_sims=40, candidate_limit=80)
+                    seeds, runtime, _ = celf_seeds(G, budget_k, mc_sims=80, candidate_limit=120)
                 elif method_choice == "PageRank":
                     seeds, runtime = pagerank_seeds(G, budget_k)
                 elif method_choice == "Degree":
@@ -265,14 +308,14 @@ def main():
             1. **Base Paper (GLIE — Panagopoulos et al., ASONAM 2023):**
                - Parameterizes a theoretical multi-hop upper bound of Independent Cascade spread using weighted message passing:
                  $H^{(l+1)} = \\text{ReLU}([H^{(l)}, A_{\\text{in}} H^{(l)}] W^{(l)})$.
-               - Trained inductively on small synthetic graphs (60–180 nodes) and evaluated on larger real SNAP graphs.
+               - Trained inductively on small synthetic graphs (60–240 nodes) and evaluated zero-shot on larger real SNAP graphs.
             2. **Proposed Extension (`GLIE-GT`):**
-               - Replaces blind neighbor summation with **Sparse Multi-Head Graph Transformer Attention** conditioned on edge cascade probabilities $p(u, v)$.
-               - This allows each node to down-weight redundant overlapping cascade paths in dense clusters and prioritize high-leverage bridge neighbors.
-               - Incorporates **temporal snapshot context** (previous snapshot seed persistence & degree-change signals) across chronological snapshots $G_1, G_2, \\dots, G_T$.
-            3. **Phase-2 Roadmap (Jan – Mar 2027):**
-               - Cross-snapshot recurrent/temporal attention encoder ($G_{t-1} \\to G_t$).
-               - Full ablation studies (attention vs no-attention, temporal vs memoryless) and scalability benchmarks on larger SNAP graphs (`ca-HepTh`).
+               - Anchors non-seed readout with an **analytical 4-hop IC union upper bound** $u_v^{(4)}$ so unreachable nodes contribute exactly zero regardless of graph size.
+               - Replaces blind neighbor summation with **Sparse Multi-Head Graph Transformer Attention** conditioned on edge cascade probabilities $p(u, v)$ plus a **Gated Diffusion Skip Stream**.
+               - Propagates aligned cross-snapshot hidden node states $H_{t-1} \\to H_t$ across chronological snapshots $G_1, \\dots, G_T$ and selects seeds via $\\mathcal{O}(k)$ **Gradient-Guided Adaptive Neural Selection**.
+            3. **Conference-Ready Deliverables (`paper/`):**
+               - Expanded benchmarks (`CA-HepTh`, `CA-GrQc`, `sx-mathoverflow`, `IMM`, `Static-Freeze`, `UBI`).
+               - Architectural & dynamic ablations (`src/ablations.py`) and bridge-vs-triangle edge attention interpretability (`8.6x` selectivity on `ego-Facebook`).
             """
         )
 

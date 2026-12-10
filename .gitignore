@@ -1,11 +1,35 @@
-# Python
-__pycache__/
-*.pyc
+# Python / Virtual environments
 .venv/
-.pytest_cache/
+.venv_mac/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
 
-# Data (auto-downloaded by src/data_loader.py from SNAP)
-data/
-
-# OS
+# OS & editor files
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Large SNAP datasets & archives (auto-downloaded by src.data_loader)
+data/*.txt
+data/*.txt.gz
+data/*.gz
+*.zip
+
+# External baseline clones (cloned locally for optional verification)
+external_baselines/ToupleGDD/
+
+# LaTeX build artifacts
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+paper/main.pdf
