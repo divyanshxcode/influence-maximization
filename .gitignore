@@ -4,13 +4,8 @@ __pycache__/
 .venv/
 .pytest_cache/
 
-# Data & outputs (regenerable)
-data/raw/*
-data/processed/*
-output/results/*
-output/figures/*
-!data/raw/.gitkeep
-!output/**/.gitkeep
+# Data (auto-downloaded by src/data_loader.py from SNAP)
+data/
 
 # OS
 .DS_Store

@@ -1,0 +1,444 @@
+{
+  "CollegeMsg": {
+    "budget_k": 15,
+    "num_snapshots": 5,
+    "snapshots": [
+      {
+        "label": "T1 (792N/4452E)",
+        "num_nodes": 792,
+        "num_edges": 4452,
+        "methods": {
+          "Random": {
+            "spread_mean": 52.21,
+            "spread_std": 29.67,
+            "runtime_sec": 0.0003,
+            "seed_retention_jaccard": null
+          },
+          "Degree": {
+            "spread_mean": 259.45,
+            "spread_std": 24.29,
+            "runtime_sec": 0.003,
+            "seed_retention_jaccard": null
+          },
+          "PageRank": {
+            "spread_mean": 233.09,
+            "spread_std": 26.79,
+            "runtime_sec": 0.0061,
+            "seed_retention_jaccard": null
+          },
+          "CELF": {
+            "spread_mean": 234.6,
+            "spread_std": 26.86,
+            "runtime_sec": 6.1001,
+            "seed_retention_jaccard": null
+          },
+          "GLIE": {
+            "spread_mean": 259.86,
+            "spread_std": 24.98,
+            "runtime_sec": 0.4733,
+            "seed_retention_jaccard": null
+          },
+          "GLIE-GT": {
+            "spread_mean": 261.51,
+            "spread_std": 23.81,
+            "runtime_sec": 1.4072,
+            "seed_retention_jaccard": null
+          }
+        }
+      },
+      {
+        "label": "T2 (885N/4877E)",
+        "num_nodes": 885,
+        "num_edges": 4877,
+        "methods": {
+          "Random": {
+            "spread_mean": 61.93,
+            "spread_std": 44.81,
+            "runtime_sec": 0.0002,
+            "seed_retention_jaccard": 0.0
+          },
+          "Degree": {
+            "spread_mean": 322.97,
+            "spread_std": 29.77,
+            "runtime_sec": 0.0035,
+            "seed_retention_jaccard": 0.2
+          },
+          "PageRank": {
+            "spread_mean": 317.43,
+            "spread_std": 31.31,
+            "runtime_sec": 0.0046,
+            "seed_retention_jaccard": 0.2
+          },
+          "CELF": {
+            "spread_mean": 306.62,
+            "spread_std": 30.95,
+            "runtime_sec": 9.9441,
+            "seed_retention_jaccard": 0.2
+          },
+          "GLIE": {
+            "spread_mean": 326.31,
+            "spread_std": 29.84,
+            "runtime_sec": 0.5711,
+            "seed_retention_jaccard": 0.25
+          },
+          "GLIE-GT": {
+            "spread_mean": 320.37,
+            "spread_std": 31.93,
+            "runtime_sec": 1.4912,
+            "seed_retention_jaccard": 0.071
+          }
+        }
+      },
+      {
+        "label": "T3 (948N/4885E)",
+        "num_nodes": 948,
+        "num_edges": 4885,
+        "methods": {
+          "Random": {
+            "spread_mean": 60.62,
+            "spread_std": 39.26,
+            "runtime_sec": 0.0002,
+            "seed_retention_jaccard": 0.0
+          },
+          "Degree": {
+            "spread_mean": 307.29,
+            "spread_std": 30.13,
+            "runtime_sec": 0.0042,
+            "seed_retention_jaccard": 0.2
+          },
+          "PageRank": {
+            "spread_mean": 309.19,
+            "spread_std": 31.76,
+            "runtime_sec": 0.0049,
+            "seed_retention_jaccard": 0.154
+          },
+          "CELF": {
+            "spread_mean": 300.03,
+            "spread_std": 32.73,
+            "runtime_sec": 9.0275,
+            "seed_retention_jaccard": 0.154
+          },
+          "GLIE": {
+            "spread_mean": 305.25,
+            "spread_std": 27.34,
+            "runtime_sec": 0.6425,
+            "seed_retention_jaccard": 0.2
+          },
+          "GLIE-GT": {
+            "spread_mean": 308.8,
+            "spread_std": 30.6,
+            "runtime_sec": 1.7513,
+            "seed_retention_jaccard": 0.111
+          }
+        }
+      },
+      {
+        "label": "T4 (1111N/5139E)",
+        "num_nodes": 1111,
+        "num_edges": 5139,
+        "methods": {
+          "Random": {
+            "spread_mean": 58.51,
+            "spread_std": 48.26,
+            "runtime_sec": 0.0003,
+            "seed_retention_jaccard": 0.0
+          },
+          "Degree": {
+            "spread_mean": 350.29,
+            "spread_std": 40.34,
+            "runtime_sec": 0.0032,
+            "seed_retention_jaccard": 0.2
+          },
+          "PageRank": {
+            "spread_mean": 348.32,
+            "spread_std": 43.7,
+            "runtime_sec": 0.007,
+            "seed_retention_jaccard": 0.304
+          },
+          "CELF": {
+            "spread_mean": 319.92,
+            "spread_std": 44.89,
+            "runtime_sec": 11.3819,
+            "seed_retention_jaccard": 0.111
+          },
+          "GLIE": {
+            "spread_mean": 351.12,
+            "spread_std": 40.3,
+            "runtime_sec": 0.6095,
+            "seed_retention_jaccard": 0.2
+          },
+          "GLIE-GT": {
+            "spread_mean": 349.77,
+            "spread_std": 41.87,
+            "runtime_sec": 1.4623,
+            "seed_retention_jaccard": 0.2
+          }
+        }
+      },
+      {
+        "label": "T5 (1026N/4354E)",
+        "num_nodes": 1026,
+        "num_edges": 4354,
+        "methods": {
+          "Random": {
+            "spread_mean": 47.08,
+            "spread_std": 37.84,
+            "runtime_sec": 0.0011,
+            "seed_retention_jaccard": 0.0
+          },
+          "Degree": {
+            "spread_mean": 364.71,
+            "spread_std": 28.97,
+            "runtime_sec": 0.0027,
+            "seed_retention_jaccard": 0.111
+          },
+          "PageRank": {
+            "spread_mean": 365.94,
+            "spread_std": 28.4,
+            "runtime_sec": 0.0072,
+            "seed_retention_jaccard": 0.111
+          },
+          "CELF": {
+            "spread_mean": 347.04,
+            "spread_std": 30.4,
+            "runtime_sec": 11.229,
+            "seed_retention_jaccard": 0.111
+          },
+          "GLIE": {
+            "spread_mean": 367.89,
+            "spread_std": 30.73,
+            "runtime_sec": 0.4936,
+            "seed_retention_jaccard": 0.071
+          },
+          "GLIE-GT": {
+            "spread_mean": 366.32,
+            "spread_std": 28.95,
+            "runtime_sec": 1.3952,
+            "seed_retention_jaccard": 0.071
+          }
+        }
+      }
+    ]
+  },
+  "email-Eu-core-temporal": {
+    "budget_k": 15,
+    "num_snapshots": 5,
+    "snapshots": [
+      {
+        "label": "T1 (802N/10519E)",
+        "num_nodes": 802,
+        "num_edges": 10519,
+        "methods": {
+          "Random": {
+            "spread_mean": 131.15,
+            "spread_std": 53.27,
+            "runtime_sec": 0.0014,
+            "seed_retention_jaccard": null
+          },
+          "Degree": {
+            "spread_mean": 244.25,
+            "spread_std": 38.18,
+            "runtime_sec": 0.0072,
+            "seed_retention_jaccard": null
+          },
+          "PageRank": {
+            "spread_mean": 242.37,
+            "spread_std": 35.81,
+            "runtime_sec": 0.0134,
+            "seed_retention_jaccard": null
+          },
+          "CELF": {
+            "spread_mean": 214.01,
+            "spread_std": 38.02,
+            "runtime_sec": 7.7064,
+            "seed_retention_jaccard": null
+          },
+          "GLIE": {
+            "spread_mean": 243.65,
+            "spread_std": 34.82,
+            "runtime_sec": 0.5421,
+            "seed_retention_jaccard": null
+          },
+          "GLIE-GT": {
+            "spread_mean": 237.87,
+            "spread_std": 38.36,
+            "runtime_sec": 2.1766,
+            "seed_retention_jaccard": null
+          }
+        }
+      },
+      {
+        "label": "T2 (789N/10118E)",
+        "num_nodes": 789,
+        "num_edges": 10118,
+        "methods": {
+          "Random": {
+            "spread_mean": 67.4,
+            "spread_std": 47.28,
+            "runtime_sec": 0.0002,
+            "seed_retention_jaccard": 0.0
+          },
+          "Degree": {
+            "spread_mean": 262.89,
+            "spread_std": 31.02,
+            "runtime_sec": 0.0057,
+            "seed_retention_jaccard": 0.364
+          },
+          "PageRank": {
+            "spread_mean": 259.43,
+            "spread_std": 31.44,
+            "runtime_sec": 0.0125,
+            "seed_retention_jaccard": 0.364
+          },
+          "CELF": {
+            "spread_mean": 231.24,
+            "spread_std": 40.55,
+            "runtime_sec": 10.1933,
+            "seed_retention_jaccard": 0.304
+          },
+          "GLIE": {
+            "spread_mean": 260.11,
+            "spread_std": 32.18,
+            "runtime_sec": 0.6968,
+            "seed_retention_jaccard": 0.429
+          },
+          "GLIE-GT": {
+            "spread_mean": 249.22,
+            "spread_std": 33.78,
+            "runtime_sec": 2.0808,
+            "seed_retention_jaccard": 0.25
+          }
+        }
+      },
+      {
+        "label": "T3 (789N/10296E)",
+        "num_nodes": 789,
+        "num_edges": 10296,
+        "methods": {
+          "Random": {
+            "spread_mean": 104.29,
+            "spread_std": 51.65,
+            "runtime_sec": 0.0003,
+            "seed_retention_jaccard": 0.0
+          },
+          "Degree": {
+            "spread_mean": 260.75,
+            "spread_std": 35.84,
+            "runtime_sec": 0.0059,
+            "seed_retention_jaccard": 0.364
+          },
+          "PageRank": {
+            "spread_mean": 260.64,
+            "spread_std": 32.49,
+            "runtime_sec": 0.011,
+            "seed_retention_jaccard": 0.5
+          },
+          "CELF": {
+            "spread_mean": 241.28,
+            "spread_std": 37.5,
+            "runtime_sec": 12.5139,
+            "seed_retention_jaccard": 0.2
+          },
+          "GLIE": {
+            "spread_mean": 261.26,
+            "spread_std": 34.15,
+            "runtime_sec": 0.6559,
+            "seed_retention_jaccard": 0.25
+          },
+          "GLIE-GT": {
+            "spread_mean": 254.12,
+            "spread_std": 37.02,
+            "runtime_sec": 2.6883,
+            "seed_retention_jaccard": 0.25
+          }
+        }
+      },
+      {
+        "label": "T4 (846N/10921E)",
+        "num_nodes": 846,
+        "num_edges": 10921,
+        "methods": {
+          "Random": {
+            "spread_mean": 95.06,
+            "spread_std": 54.87,
+            "runtime_sec": 0.0003,
+            "seed_retention_jaccard": 0.0
+          },
+          "Degree": {
+            "spread_mean": 273.41,
+            "spread_std": 37.71,
+            "runtime_sec": 0.0056,
+            "seed_retention_jaccard": 0.364
+          },
+          "PageRank": {
+            "spread_mean": 269.39,
+            "spread_std": 37.85,
+            "runtime_sec": 0.0118,
+            "seed_retention_jaccard": 0.364
+          },
+          "CELF": {
+            "spread_mean": 257.93,
+            "spread_std": 38.14,
+            "runtime_sec": 9.4955,
+            "seed_retention_jaccard": 0.071
+          },
+          "GLIE": {
+            "spread_mean": 278.06,
+            "spread_std": 36.73,
+            "runtime_sec": 0.6542,
+            "seed_retention_jaccard": 0.364
+          },
+          "GLIE-GT": {
+            "spread_mean": 273.93,
+            "spread_std": 40.22,
+            "runtime_sec": 2.4877,
+            "seed_retention_jaccard": 0.364
+          }
+        }
+      },
+      {
+        "label": "T5 (834N/10736E)",
+        "num_nodes": 834,
+        "num_edges": 10736,
+        "methods": {
+          "Random": {
+            "spread_mean": 117.55,
+            "spread_std": 50.95,
+            "runtime_sec": 0.0002,
+            "seed_retention_jaccard": 0.0
+          },
+          "Degree": {
+            "spread_mean": 265.62,
+            "spread_std": 39.22,
+            "runtime_sec": 0.0046,
+            "seed_retention_jaccard": 0.304
+          },
+          "PageRank": {
+            "spread_mean": 259.02,
+            "spread_std": 35.39,
+            "runtime_sec": 0.0127,
+            "seed_retention_jaccard": 0.579
+          },
+          "CELF": {
+            "spread_mean": 243.65,
+            "spread_std": 38.08,
+            "runtime_sec": 11.6607,
+            "seed_retention_jaccard": 0.154
+          },
+          "GLIE": {
+            "spread_mean": 262.83,
+            "spread_std": 35.21,
+            "runtime_sec": 0.7241,
+            "seed_retention_jaccard": 0.364
+          },
+          "GLIE-GT": {
+            "spread_mean": 259.56,
+            "spread_std": 39.61,
+            "runtime_sec": 2.3553,
+            "seed_retention_jaccard": 0.304
+          }
+        }
+      }
+    ]
+  }
+}
