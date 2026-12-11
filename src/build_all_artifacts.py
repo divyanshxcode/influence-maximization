@@ -457,6 +457,66 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     lines_f.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table}"])
     (TABLES_DIR / "tab_fairness_extension.tex").write_text("\n".join(lines_f) + "\n", encoding="utf-8")
 
+    # 8. Optional Three-Changes Table (b=2 zero-retrain at k=5, Tomorrow G_{t+1}, Class-A/B Marginal Contrast)
+    tc_path = RESULTS_DIR / "three_changes_results.json"
+    if tc_path.exists():
+        tc = _load_json(tc_path)
+        ch1 = tc["change1_block_sizes_no_retrain_k5"]
+        ch23 = tc["changes2_and3_tomorrow_and_marginal"]
+        se = ch23["synthetic_verification"]
+        pc = ch23["prospective_snap_b2"]
+        lines_tc = [
+            r"\begin{table*}[t]",
+            r"\centering",
+            r"\caption{Ablation of Three Sequential Improvements: (a) Same-Checkpoint Block Sizes $b \in \{1,2,4\}$ at $k=5$ (5, 3, and 2 Rounds, Zero Retraining); (b) Tomorrow-Target ($G_t \to G_{t+1}$) and Offline Class-A/B Marginal-Gain Training Evaluated at $b=2$, $k=15$.}",
+            r"\label{tab:three_changes}",
+            r"\setlength{\tabcolsep}{3.5pt}",
+            r"\footnotesize",
+            r"\resizebox{\textwidth}{!}{%",
+            r"\begin{tabular}{llccccccc}",
+            r"\toprule",
+            r"\multicolumn{9}{l}{\textit{(a) Change 1 — Same-Checkpoint $b\in\{1,2,4\}$ at $k=5$ (Zero Retraining; Static 2K Paired / Prospective Eq-Events)}} \\",
+            r"Block Size (Rounds) & \texttt{ego-FB} ($k=5$) & Time & \texttt{Wiki-Vote} ($k=5$) & Time & \texttt{CollegeMsg} Prosp & Time & \texttt{sx-math} Prosp & Time \\",
+            r"\midrule",
+        ]
+        for b in (1, 2, 4):
+            bk = f"b={b}"
+            s_fb = ch1["static"]["ego-Facebook"][bk]
+            s_wv = ch1["static"]["Wiki-Vote"][bk]
+            p_cm = ch1["prospective_equal_events"]["CollegeMsg"][bk]
+            p_sx = ch1["prospective_equal_events"]["sx-mathoverflow"][bk]
+            lines_tc.append(
+                f"$b={b}$ ({s_fb['rounds']} rnds) & {s_fb['mean_2k']:.2f} & {s_fb['runtime_sec']:.2f}s & "
+                f"{s_wv['mean_2k']:.2f} & {s_wv['runtime_sec']:.2f}s & "
+                f"{p_cm['mean_future_spread']:.2f} ({p_cm['diff_vs_b1']:+.2f}) & {p_cm['mean_runtime_sec']:.2f}s & "
+                f"{p_sx['mean_future_spread']:.2f} & {p_sx['mean_runtime_sec']:.2f}s \\\\"
+            )
+        lines_tc.extend([
+            r"\midrule",
+            r"\multicolumn{9}{l}{\textit{(b) Changes 2 \& 3 — Next-Period Training \& Class-A/B Contrast Evaluated at $b=2, k=15$ ($\Delta$ vs.\ Same-Graph)}} \\",
+            r"Training Objective & Tom.\ MAE & Class-B Acc & \texttt{CollegeMsg} (Ev) & \texttt{CollegeMsg} (Dur) & \texttt{email-Eu} (Ev) & \texttt{email-Eu} (Dur) & \texttt{sx-math} (Ev) & \texttt{sx-math} (Dur) \\",
+            r"\midrule",
+        ])
+        for mkey, mlbl in [
+            ("GLIE-GT (Same-Graph)", "Same-Graph (Base)"),
+            ("GLIE-GT (Tomorrow)", "+Tomorrow Target"),
+            ("GLIE-GT (Tomorrow+Marginal)", "+Tom.+Marginal"),
+        ]:
+            sv = se[mkey]
+            vals = []
+            for ds in ("CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow"):
+                for md in ("equal_events", "equal_duration"):
+                    e = pc[ds][md]["k=15"][mkey]
+                    if mkey == "GLIE-GT (Same-Graph)":
+                        vals.append(f"{e['mean_future_spread']:.2f}")
+                    else:
+                        vals.append(f"{e['mean_future_spread']:.2f} ({e['diff_vs_same_graph']:+.2f})")
+            lines_tc.append(
+                f"{mlbl} & {sv['tomorrow_val_mae']:.3f} & {sv['contrast_accuracy_pct']:.1f}\% & " + " & ".join(vals) + r" \\"
+            )
+        lines_tc.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
+        (TABLES_DIR / "tab_three_changes.tex").write_text("\n".join(lines_tc) + "\n", encoding="utf-8")
+
 
 # ---------------------------------------------------------------------------
 # Plot Generators (Item 7, 13, 14, 24, 25)
@@ -690,6 +750,44 @@ def generate_all_plots(data: Dict[str, Any]) -> None:
     ax_f2.grid(axis="y", linestyle=":", alpha=0.4)
     fig_f.tight_layout()
     _save_fig(fig_f, "fairness_extension")
+
+    tc_path = RESULTS_DIR / "three_changes_results.json"
+    if tc_path.exists():
+        tc = _load_json(tc_path)
+        pc = tc["changes2_and3_tomorrow_and_marginal"]["prospective_snap_b2"]
+        ch1 = tc["change1_block_sizes_no_retrain_k5"]["prospective_equal_events"]
+        fig_tc, (ax_c1, ax_c23) = plt.subplots(1, 2, figsize=(11.2, 4.1))
+        ds_p = ["CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow"]
+        b_cols = ["#64748b", "#2563eb", "#dc2626"]
+        x1 = np.arange(len(ds_p))
+        for idx, b in enumerate((1, 2, 4)):
+            sp_gain = [ch1[d][f"b={b}"]["speedup_vs_b1"] for d in ds_p]
+            ax_c1.bar(x1 + (idx - 1) * 0.24, sp_gain, width=0.24, color=b_cols[idx], label=f"b={b} ({ch1[ds_p[0]][f'b={b}']['rounds']} rnds)")
+        ax_c1.set_xticks(x1)
+        ax_c1.set_xticklabels(["CollegeMsg", "email-Eu-core", "sx-mathoverflow"], fontsize=8.2)
+        ax_c1.set_ylabel("Speedup vs. b=1 (Zero Retraining)")
+        ax_c1.set_title("Change 1: Same-Checkpoint b in {1,2,4} (k=5 Prospective)", fontweight="bold")
+        ax_c1.legend(fontsize=7.8)
+        ax_c1.grid(axis="y", linestyle=":", alpha=0.4)
+
+        labels_23 = ["CollegeMsg\n(Ev)", "CollegeMsg\n(Dur)", "email-Eu\n(Ev)", "email-Eu\n(Dur)", "sx-math\n(Ev)", "sx-math\n(Dur)"]
+        x2 = np.arange(len(labels_23))
+        d_tom, d_tm = [], []
+        for ds in ds_p:
+            for md in ("equal_events", "equal_duration"):
+                d_tom.append(pc[ds][md]["k=15"]["GLIE-GT (Tomorrow)"]["diff_vs_same_graph"])
+                d_tm.append(pc[ds][md]["k=15"]["GLIE-GT (Tomorrow+Marginal)"]["diff_vs_same_graph"])
+        ax_c23.axhline(0.0, color="#0f172a", linewidth=0.9)
+        ax_c23.bar(x2 - 0.18, d_tom, width=0.36, color="#2563eb", label="+Tomorrow Target")
+        ax_c23.bar(x2 + 0.18, d_tm, width=0.36, color="#16a34a", label="+Tomorrow+Marginal")
+        ax_c23.set_xticks(x2)
+        ax_c23.set_xticklabels(labels_23, fontsize=7.6)
+        ax_c23.set_ylabel("Future Spread Gain vs. Same-Graph (k=15, b=2)")
+        ax_c23.set_title("Changes 2 & 3: Next-Period & Marginal Gain Impact", fontweight="bold")
+        ax_c23.legend(fontsize=7.8)
+        ax_c23.grid(axis="y", linestyle=":", alpha=0.4)
+        fig_tc.tight_layout()
+        _save_fig(fig_tc, "three_changes_comparison")
 
     # Also update training_curves.png/.pdf if GLIE-Orig or multi-seed data exists, else keep existing valid file
     print(f"[artifacts] Generated all vector PDF/PNG figures into {FIGURES_DIR}", flush=True)

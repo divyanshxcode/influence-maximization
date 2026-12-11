@@ -694,9 +694,11 @@ def neural_adaptive_select(
     disallowed = set(range(n)) - allowed_set
     base_mask = torch.zeros((1, n), dtype=torch.float32, device=device)
     neural_evals = 0
+    rounds = 0
     current_spread = 0.0
 
     while len(seeds) < k_eff:
+        rounds += 1
         seed_in = base_mask.clone().detach().requires_grad_(True)
         pred = _run_model(seed_in).sum()
         (gradient,) = torch.autograd.grad(pred, seed_in)
@@ -764,6 +766,7 @@ def neural_adaptive_select(
     elapsed = time.perf_counter() - t0
     info = {
         "neural_evaluations": float(neural_evals),
+        "rounds": float(rounds),
         "predicted_spread": float(current_spread),
         "candidates": float(len(allowed_set)),
         "graph_prep_sec": float(graph_prep_sec),

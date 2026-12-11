@@ -397,8 +397,23 @@ def generate_synthetic_temporal_sequences(
 
     for s_idx in range(num_sequences):
         n = int(rng.integers(max(60, num_nodes - 30), num_nodes + 40))
-        m = int(rng.integers(2, 5))
-        base_undir = nx.powerlaw_cluster_graph(n, m, 0.3, seed=int(seed + s_idx))
+        if s_idx % 2 == 1:
+            # Multi-community SBM (explicit clusters A, B, C) evolving over steps
+            c_sizes = [n // 3, n // 3, n - 2 * (n // 3)]
+            p_in = float(rng.uniform(0.10, 0.18))
+            p_out = float(rng.uniform(0.005, 0.02))
+            probs = [[p_in if r == c else p_out for c in range(3)] for r in range(3)]
+            base_undir = nx.stochastic_block_model(c_sizes, probs, seed=int(seed + s_idx))
+            comm_labels = {}
+            offset = 0
+            for cid, sz in enumerate(c_sizes):
+                for u in range(offset, offset + sz):
+                    comm_labels[u] = cid
+                offset += sz
+        else:
+            m = int(rng.integers(2, 5))
+            base_undir = nx.powerlaw_cluster_graph(n, m, 0.3, seed=int(seed + s_idx))
+            comm_labels = {u: int(u % 3) for u in range(n)}
         cur_edges = set()
         for u, v in base_undir.edges():
             if rng.random() < 0.5:
@@ -426,6 +441,7 @@ def generate_synthetic_temporal_sequences(
             G.add_edges_from(cur_edges)
             for node_id in range(n):
                 G.nodes[node_id]["global_id"] = node_id
+                G.nodes[node_id]["community"] = comm_labels[node_id]
             assign_weighted_cascade_probs(G)
             seq.append(G)
         sequences.append(seq)

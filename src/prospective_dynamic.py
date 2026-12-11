@@ -189,6 +189,7 @@ def select_prospective_seeds(
     prev_obs_graph: Optional[nx.DiGraph] = None,
     prev_node_state: Optional[torch.Tensor] = None,
     celf_mc: int = 150,
+    block_size: int = 1,
 ) -> Tuple[List[int], float, Dict]:
     """
     Strictly causal policy selector returning global_id seeds chosen ONLY from
@@ -262,6 +263,7 @@ def select_prospective_seeds(
             prev_out_deg=prev_deg_arr,
             prev_node_state=aligned_h,
             top_m_verify=8,
+            block_size=block_size,
             device=str(DEVICE),
             eligible_nodes=eligible_locs,
         )

@@ -31,6 +31,10 @@ All dynamic policies observe **only** prefix history $W_1 \dots W_t$ and vertice
   - **Hop Radius:** `30.7%` (`ego-Facebook` WC) and `19.2%` (`CA-GrQc` Const-`0.10`) of real IC activations happen at hop $>4$; a 6-hop gate lifts `ego-Facebook` to `1204.41`, while a 2-hop gate drops `CA-GrQc Const-0.10` by `-28.29` nodes.
   - **Cut-Bridge Validation (`nx.bridges`):** Degree-matched non-leaf cut bridges earn higher attention on `CA-HepTh` (`2.171` vs `1.651`) and `CA-GrQc` (`2.820` vs `1.464`), while `ego-Facebook` has `0` non-leaf cut bridges; muting bridge attention flips `0–1` seeds.
   - **Group Fairness (`email-Eu-core-department-labels`):** `Fair-Maximin` lifts the least-served department activation fraction to **`0.3297`** (halving disparity to **`0.0349`** from `GLIE-GT`'s `0.0639`, total reach `335.06` vs `349.88`).
+  - **Three Sequential Refinements (`results/three_changes_results.json`, `python -m src.three_changes_experiment`):**
+    1. **Block Size $b=2$ at $k=5$ (Zero Retraining):** Cuts rounds $5\to 3$ (`1.59x–1.66x` faster), matching `b=1` spread across static graphs (`934.12` on `ego-Facebook`) and boosting `CollegeMsg` prospective spread (`121.74` vs `114.78`).
+    2. **Tomorrow-Target Training (`G_t -> G_{t+1}`):** Lower held-out next-period MAE (`2.325 -> 2.217`) and prospective `b=2, k=15` gains on `CollegeMsg` (`+5.06` eq-events, `+4.46` eq-duration, `+13.49` at `k=5` eq-duration) and `sx-mathoverflow` (`+8.53` eq-events).
+    3. **Offline Class-A vs Class-B Marginal Contrast:** Lifts held-out cross-cluster preference accuracy (`97.3% -> 98.7%`) and lifts `equal_duration k=15, b=2` prospective reach across all 3 SNAP streams (`+3.36` `CollegeMsg`, `+2.52` `email-Eu-core`, `+2.90` `sx-mathoverflow`) with zero inference simulation overhead.
 
 ---
 

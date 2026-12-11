@@ -12,6 +12,7 @@ from src.baselines import degree_seeds, celf_seeds
 from src.data_loader import _compute_window_bins
 from src.models import GLIEEstimator, GLIEGraphTransformer, align_prev_node_states, neural_adaptive_select
 from src.run_manifest import count_model_parameters, write_run_manifest
+from src.train import build_marginal_contrastive_dataset, build_prospective_tomorrow_dataset
 
 
 class TemporalCorrectnessTests(unittest.TestCase):
@@ -119,3 +120,53 @@ class TemporalCorrectnessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             p = write_run_manifest(Path(tmp), tag="unit_test", config={"k": 15})
             self.assertTrue(p.exists())
+
+    def test_tomorrow_targets_hide_future_from_model_inputs(self):
+        """Model input GraphTensorData must ignore G_{t+1}, while training targets reflect tomorrow G_{t+1}."""
+        G_today = nx.path_graph(12, create_using=nx.DiGraph)
+        for u in range(12):
+            G_today.nodes[u]["global_id"] = u
+        for u, v in G_today.edges():
+            G_today[u][v]["weight"] = 0.25
+
+        G_tom_sparse = G_today.copy()
+        G_tom_dense = nx.DiGraph()
+        G_tom_dense.add_nodes_from(range(12))
+        for u in range(12):
+            G_tom_dense.nodes[u]["global_id"] = u
+            for v in range(12):
+                if u != v:
+                    G_tom_dense.add_edge(u, v, weight=0.5)
+
+        ds_a = build_prospective_tomorrow_dataset([[G_today, G_tom_sparse]], samples_per_step=4, mc_sims=60, seed=11)
+        ds_b = build_prospective_tomorrow_dataset([[G_today, G_tom_dense]], samples_per_step=4, mc_sims=60, seed=11)
+        _, gt_a, _, tgt_a, _ = ds_a[0][0]
+        _, gt_b, _, tgt_b, _ = ds_b[0][0]
+
+        self.assertTrue(torch.allclose(gt_a.static_feats, gt_b.static_feats))
+        self.assertTrue(torch.equal(gt_a.src, gt_b.src))
+        self.assertTrue(torch.equal(gt_a.dst, gt_b.dst))
+        self.assertTrue(float(tgt_b.mean()) > float(tgt_a.mean()))
+
+    def test_marginal_contrast_dataset_prefers_class_b(self):
+        """Offline Class-A vs Class-B contrastive pairs show higher marginal reach for orthogonal Class-B picks."""
+        items = build_marginal_contrastive_dataset(
+            num_graphs=4, min_nodes=60, max_nodes=90, pairs_per_graph=6, mc_sims=120, seed=33
+        )
+        self.assertGreater(len(items), 0)
+        mean_diff = float(np.mean([float((it[5] - it[4]).mean().item()) for it in items]))
+        self.assertGreater(mean_diff, 0.0)
+        for _, m_base, m_a, m_b, _, _, _ in items:
+            self.assertTrue(torch.all(m_a.sum(dim=1) == m_base.sum(dim=1) + 1))
+            self.assertTrue(torch.all(m_b.sum(dim=1) == m_base.sum(dim=1) + 1))
+
+    def test_block_size_2_at_k5_rounds_and_budget(self):
+        """block_size=2 at k=5 commits 5 unique nodes in 3 outer rounds."""
+        G = nx.gnp_random_graph(18, 0.25, seed=7, directed=True)
+        for u, v in G.edges():
+            G[u][v]["weight"] = 0.2
+        gt = GLIEGraphTransformer(in_dim=6, hidden_dim=16, num_layers=2, num_heads=2).eval()
+        seeds, _, info = neural_adaptive_select(gt, G, k=5, top_m_verify=4, block_size=2)
+        self.assertEqual(len(seeds), 5)
+        self.assertEqual(len(set(seeds)), 5)
+        self.assertEqual(int(info["rounds"]), 3)
