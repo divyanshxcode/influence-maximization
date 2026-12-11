@@ -425,9 +425,11 @@ def run_frequency_weighted_and_time_respecting(
                 device=DEVICE,
             )
             mask = torch.zeros((1, n), dtype=torch.float32, device=DEVICE)
-            loc_set = set(s_gt[:k_step])
-            for u in loc_set:
-                mask[0, u] = 1.0
+            glob_to_loc = {gid: u for u, gid in g_to_glob.items()}
+            for gid in gt_picked_gids:
+                lu = glob_to_loc.get(gid)
+                if lu is not None:
+                    mask[0, lu] = 1.0
             prev_h_gt = glie_gt.extract_node_states(gt_data, mask)
             prev_G_gt = G
             prev_gids = set(gt_picked_gids)
@@ -445,14 +447,222 @@ def run_frequency_weighted_and_time_respecting(
     return out
 
 
+def run_multi_seed_stability() -> Dict[str, dict]:
+    """Train GLIE-GT across 3 independent random seeds {42, 123, 999} to quantify initialization variance."""
+    from src.train import build_synthetic_dataset
+
+    print("\n=== [Ext 5] Multi-Seed Training Stability (seeds={42, 123, 999}) on", DEVICE, "===")
+    graphs = generate_synthetic_training_graphs(num_graphs=88, min_nodes=60, max_nodes=240, seed=42)
+    train_data = build_synthetic_dataset(graphs[:72], samples_per_graph=20, mc_sims=200, seed=101)
+    val_data = build_synthetic_dataset(graphs[72:], samples_per_graph=20, mc_sims=200, seed=202)
+    temp_seqs = generate_synthetic_temporal_sequences(num_sequences=12, num_steps=4, num_nodes=120, seed=303)
+    temp_data = build_temporal_sequence_dataset(temp_seqs, samples_per_step=10, mc_sims=200, seed=404)
+
+    train_gpu = [(graph_to_tensor_data(G_raw), m, y) for G_raw, (_, m, y) in zip(graphs[:72], train_data)]
+    # Move existing dataset tensors once onto DEVICE
+    train_gpu = [
+        (graph_to_tensor_data(G_raw, device=DEVICE), m.to(DEVICE), y.to(DEVICE))
+        for G_raw, (_, m, y) in zip(graphs[:72], train_data)
+    ]
+    val_gpu = [
+        (graph_to_tensor_data(G_raw, device=DEVICE), m.to(DEVICE), y.to(DEVICE))
+        for G_raw, (_, m, y) in zip(graphs[72:], val_data)
+    ]
+    temp_gpu = [
+        [(G_t, graph_to_tensor_data(G_t, device=DEVICE), m_t.to(DEVICE), y_t.to(DEVICE), rm_t.to(DEVICE))
+         for G_t, _, m_t, y_t, rm_t in seq]
+        for seq in temp_data
+    ]
+
+    G_fb = load_static_graph("ego-Facebook")
+    G_gr = load_static_graph("CA-GrQc")
+    ic_fb, ic_gr = FastICGraph(G_fb), FastICGraph(G_gr)
+
+    seeds_list = [42, 123, 999]
+    val_maes, fb_spreads, gr_spreads = [], [], []
+    per_seed = {}
+    for tr_seed in seeds_list:
+        torch.manual_seed(tr_seed)
+        m = GLIEGraphTransformer(in_dim=6, hidden_dim=64, num_layers=3, num_heads=4, dropout=0.1).to(DEVICE)
+        hist = train_single_model(f"GLIE-GT-s{tr_seed}", m, train_gpu, val_gpu, temporal_seqs=temp_gpu, epochs=45, lr=2e-3, seed=tr_seed)
+        m.eval()
+        s_fb, _, _ = neural_adaptive_select(m, G_fb, 20, top_m_verify=8, device=str(DEVICE))
+        s_gr, _, _ = neural_adaptive_select(m, G_gr, 20, top_m_verify=8, device=str(DEVICE))
+        fb_m, _ = _verify_5seed(ic_fb, s_fb, eval_mc=400)
+        gr_m, _ = _verify_5seed(ic_gr, s_gr, eval_mc=400)
+        v_mae = hist["best_val_mae"][0]
+        val_maes.append(v_mae)
+        fb_spreads.append(fb_m)
+        gr_spreads.append(gr_m)
+        per_seed[str(tr_seed)] = {"val_mae": v_mae, "ego_Facebook_k20": fb_m, "CA_GrQc_k20": gr_m}
+        print(f"  [Stability s={tr_seed}] val_mae={v_mae:.4f} | FB={fb_m:.2f} | GrQc={gr_m:.2f}", flush=True)
+
+    return {
+        "training_seeds": seeds_list,
+        "per_seed": per_seed,
+        "summary": {
+            "val_mae_mean": round(float(np.mean(val_maes)), 4),
+            "val_mae_std": round(float(np.std(val_maes)), 4),
+            "ego_Facebook_mean": round(float(np.mean(fb_spreads)), 2),
+            "ego_Facebook_std": round(float(np.std(fb_spreads)), 2),
+            "CA_GrQc_mean": round(float(np.mean(gr_spreads)), 2),
+            "CA_GrQc_std": round(float(np.std(gr_spreads)), 2),
+        },
+    }
+
+
+def run_high_mc_statistical_tests() -> Dict[str, dict]:
+    """10,000-MC (10 x 1,000) paired statistical comparison using saved static Table I seed sets."""
+    from scipy.stats import wilcoxon
+
+    print("\n=== [Ext 6] 10,000-MC Verification & Paired Significance Tests ===", flush=True)
+    static_res = json.loads((RESULTS_DIR / "static_results.json").read_text(encoding="utf-8"))
+    out: Dict[str, dict] = {}
+    k = 20
+    eval_list = ["Degree", "CELF", "IMM", "GNN-Rank", "GLIE-CELF", "GLIE", "GLIE-GT", "GLIE-GT-b4"]
+    for ds_name in ["ego-Facebook", "Wiki-Vote", "CA-HepTh", "CA-GrQc"]:
+        G = load_static_graph(ds_name)
+        ic = FastICGraph(G)
+        methods = {
+            m: static_res[ds_name]["methods"][m]["seeds"][:k]
+            for m in eval_list
+            if m in static_res[ds_name]["methods"]
+        }
+        # 10 common-seed blocks x 1,000 trials = 10,000 MC rollouts per method
+        block_vals: Dict[str, List[float]] = {m: [] for m in methods}
+        for r in range(10):
+            for m, sl in methods.items():
+                block_vals[m].append(ic.estimate_spread(sl, mc_sims=1000, seed=1000 + r))
+
+        ds_out: Dict[str, dict] = {}
+        gt_arr = np.array(block_vals["GLIE-GT"])
+        for m, vals in block_vals.items():
+            arr = np.array(vals)
+            p_vs_gt = None
+            if m != "GLIE-GT":
+                try:
+                    _, p_val = wilcoxon(gt_arr, arr)
+                    p_vs_gt = round(float(p_val), 4)
+                except ValueError:
+                    p_vs_gt = 1.0
+            ds_out[m] = {
+                "mean_10k": round(float(np.mean(arr)), 2),
+                "std_10block": round(float(np.std(arr)), 2),
+                "p_wilcoxon_vs_gt_b1": p_vs_gt,
+            }
+            print(f"  [10K-MC | {ds_name:12s}] {m:16s}: {ds_out[m]['mean_10k']:7.2f} ± {ds_out[m]['std_10block']:4.2f} (p={p_vs_gt})", flush=True)
+        out[ds_name] = ds_out
+    return out
+
+
+def run_time_respecting_only(glie: GLIEEstimator, glie_gt: GLIEGraphTransformer) -> Dict[str, dict]:
+    """Re-run continuous TimeRespectingICGraph (with deduplicated H_t seed mask fix) preserving freq-WC T4 results."""
+    print("\n=== [Ext 4c] Fixed Continuous Chronological TimeRespectingICGraph ===", flush=True)
+    out: Dict[str, dict] = {}
+    for ds_name, p_ev in [("CollegeMsg", 0.08), ("email-Eu-core-temporal", 0.02)]:
+        n_glob, events, bounds = load_temporal_edge_stream(ds_name, num_snapshots=5)
+        snaps = load_dynamic_snapshots(ds_name, num_snapshots=5, cumulative=False, frequency_weighted=True)
+        tric = TimeRespectingICGraph(n_glob, events, edge_prob=p_ev)
+
+        k_step = 3
+        k_static = k_step * len(snaps)
+        schedules: Dict[str, List[tuple[int, List[int]]]] = {
+            "Static-T1 (IMM)": [],
+            "Degree (Dyn)": [],
+            "IMM (Dyn)": [],
+            "GLIE (Dyn)": [],
+            "GLIE-GT (Dyn)": [],
+        }
+        chosen_global: Dict[str, set[int]] = {m: set() for m in schedules}
+
+        G0 = snaps[0][1]
+        s0_imm, _, _ = imm_seeds(G0, k_static, eps=0.25, seed=42)
+        schedules["Static-T1 (IMM)"].append((bounds[0][0], [int(G0.nodes[u]["global_id"]) for u in s0_imm]))
+
+        prev_G_gt, prev_h_gt, prev_gids, prev_deg = None, None, set(), {}
+        for snap_idx, ((_, G), (t_start, _)) in enumerate(zip(snaps, bounds)):
+            n = G.number_of_nodes()
+            g_to_glob = {u: int(G.nodes[u]["global_id"]) for u in range(n)}
+            glob_to_loc = {gid: u for u, gid in g_to_glob.items()}
+            prev_seed_arr = np.zeros(n, dtype=np.float32)
+            prev_deg_arr = np.zeros(n, dtype=np.float32)
+            cur_deg = {}
+            for u in range(n):
+                gid = g_to_glob[u]
+                cur_deg[gid] = float(G.out_degree(u))
+                if snap_idx > 0:
+                    if gid in prev_gids:
+                        prev_seed_arr[u] = 1.0
+                    prev_deg_arr[u] = prev_deg.get(gid, 0.0)
+            aligned_h = align_prev_node_states(prev_G_gt, prev_h_gt, G, device=DEVICE) if snap_idx > 0 else None
+
+            def _pick_novel(raw_ranked: List[int], key: str) -> List[int]:
+                out_gids = []
+                for u in raw_ranked:
+                    gid = g_to_glob[int(u)]
+                    if gid not in chosen_global[key]:
+                        out_gids.append(gid)
+                        chosen_global[key].add(gid)
+                        if len(out_gids) == k_step:
+                            break
+                return out_gids
+
+            s_d, _ = degree_seeds(G, k_static)
+            s_i, _, _ = imm_seeds(G, k_static, eps=0.25, seed=42 + snap_idx)
+            s_g, _, _ = neural_adaptive_select(glie, G, k_static, top_m_verify=8, device=str(DEVICE))
+            s_gt, _, _ = neural_adaptive_select(
+                glie_gt,
+                G,
+                k_static,
+                prev_seed_mask=prev_seed_arr if snap_idx > 0 else None,
+                prev_out_deg=prev_deg_arr if snap_idx > 0 else None,
+                prev_node_state=aligned_h,
+                top_m_verify=8,
+                device=str(DEVICE),
+            )
+
+            schedules["Degree (Dyn)"].append((t_start, _pick_novel(s_d, "Degree (Dyn)")))
+            schedules["IMM (Dyn)"].append((t_start, _pick_novel(s_i, "IMM (Dyn)")))
+            schedules["GLIE (Dyn)"].append((t_start, _pick_novel(s_g, "GLIE (Dyn)")))
+            gt_picked_gids = _pick_novel(s_gt, "GLIE-GT (Dyn)")
+            schedules["GLIE-GT (Dyn)"].append((t_start, gt_picked_gids))
+
+            gt_data = graph_to_tensor_data(
+                G,
+                prev_seed_mask=prev_seed_arr if snap_idx > 0 else None,
+                prev_out_deg=prev_deg_arr if snap_idx > 0 else None,
+                prev_node_state=aligned_h,
+                device=DEVICE,
+            )
+            mask = torch.zeros((1, n), dtype=torch.float32, device=DEVICE)
+            for gid in gt_picked_gids:
+                lu = glob_to_loc.get(gid)
+                if lu is not None:
+                    mask[0, lu] = 1.0
+            prev_h_gt = glie_gt.extract_node_states(gt_data, mask)
+            prev_G_gt = G
+            prev_gids = set(gt_picked_gids)
+            prev_deg = cur_deg
+
+        out[ds_name] = {}
+        for m, sched in schedules.items():
+            vals = [tric.estimate_spread(sched, mc_sims=120, seed=500 + r)[0] for r in range(5)]
+            cm = round(float(np.mean(vals)), 2)
+            cs = round(float(np.std(vals)), 2)
+            out[ds_name][m] = {"mean": cm, "std": cs, "edge_prob": p_ev}
+            print(f"  [TimeResp | {ds_name:22s}] {m:15s}: {cm:7.2f} ± {cs:4.2f}", flush=True)
+    return out
+
+
 def main(parts: List[str] | None = None) -> None:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     glie, glie_gt, gnn_rank = load_trained_models()
     selected = set(parts or ["large", "block", "dyn_ci", "temporal"])
     out_path = RESULTS_DIR / "extensions_results.json"
     payload = json.loads(out_path.read_text(encoding="utf-8")) if out_path.exists() else {}
-    payload["device"] = str(DEVICE)
-    payload["gpu"] = torch.cuda.get_device_name(0) if DEVICE.type == "cuda" else "CPU"
+    if DEVICE.type == "cuda":
+        payload["device"] = str(DEVICE)
+        payload["gpu"] = torch.cuda.get_device_name(0)
 
     t0 = time.perf_counter()
     if "k50" in selected:
@@ -469,6 +679,15 @@ def main(parts: List[str] | None = None) -> None:
         out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     if "temporal" in selected:
         payload["temporal_extensions"] = run_frequency_weighted_and_time_respecting(glie, glie_gt, gnn_rank)
+        out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    if "time_respecting" in selected:
+        payload.setdefault("temporal_extensions", {})["time_respecting_continuous"] = run_time_respecting_only(glie, glie_gt)
+        out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    if "stability" in selected:
+        payload["multi_seed_stability"] = run_multi_seed_stability()
+        out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    if "high_mc" in selected:
+        payload["high_mc_10k_stats"] = run_high_mc_statistical_tests()
         out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
     payload["elapsed_sec"] = round(time.perf_counter() - t0, 2)
@@ -537,7 +756,31 @@ def generate_extension_plot() -> None:
 
 if __name__ == "__main__":
     import sys
-    if "--plot" in sys.argv:
+    args = set(sys.argv[1:])
+    if "--plot" in args:
         generate_extension_plot()
+    elif "--all" in args:
+        main(["large", "block", "dyn_ci", "temporal", "stability", "high_mc"])
+        generate_extension_plot()
+    elif args:
+        parts = []
+        if "--k50" in args:
+            parts.append("k50")
+        if "--large" in args:
+            parts.append("large")
+        if "--block" in args:
+            parts.append("block")
+        if "--dyn-ci" in args:
+            parts.append("dyn_ci")
+        if "--temporal" in args:
+            parts.append("temporal")
+        if "--time-respecting" in args:
+            parts.append("time_respecting")
+        if "--stability" in args:
+            parts.append("stability")
+        if "--high-mc" in args:
+            parts.append("high_mc")
+        if parts:
+            main(parts)
     else:
         main()

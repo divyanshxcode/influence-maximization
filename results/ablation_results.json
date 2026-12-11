@@ -1,143 +1,222 @@
 {
   "val_mae": {
-    "No-Gate": 1.0918,
-    "No-EdgeFeat": 0.7413
+    "No-Gate": 1.1947,
+    "No-EdgeFeat": 0.7651
   },
   "static_ablation": {
     "ego-Facebook": {
       "GLIE (Base)": {
         "spread_mean": 1192.07,
         "spread_ci_std": 1.62,
-        "runtime_sec": 3.1036
+        "runtime_sec": 4.8412
       },
       "GLIE-GT (CELF Select)": {
         "spread_mean": 1176.02,
         "spread_ci_std": 5.46,
-        "runtime_sec": 25.6959
+        "runtime_sec": 26.062
       },
       "GLIE-GT (No Gate)": {
-        "spread_mean": 1195.51,
-        "spread_ci_std": 3.57,
-        "runtime_sec": 7.4586
+        "spread_mean": 1188.45,
+        "spread_ci_std": 6.11,
+        "runtime_sec": 11.0493
       },
       "GLIE-GT (No Edge Feat)": {
-        "spread_mean": 1193.01,
-        "spread_ci_std": 3.15,
-        "runtime_sec": 9.9525
+        "spread_mean": 1193.74,
+        "spread_ci_std": 3.61,
+        "runtime_sec": 15.3348
       },
       "GLIE-GT (Full Adaptive)": {
-        "spread_mean": 1196.03,
-        "spread_ci_std": 3.25,
-        "runtime_sec": 9.8978
+        "spread_mean": 1186.55,
+        "spread_ci_std": 3.44,
+        "runtime_sec": 15.4165
       }
     },
     "Wiki-Vote": {
       "GLIE (Base)": {
         "spread_mean": 455.39,
         "spread_ci_std": 3.8,
-        "runtime_sec": 2.0416
+        "runtime_sec": 3.1235
       },
       "GLIE-GT (CELF Select)": {
         "spread_mean": 455.77,
         "spread_ci_std": 1.47,
-        "runtime_sec": 18.292
+        "runtime_sec": 24.9287
       },
       "GLIE-GT (No Gate)": {
-        "spread_mean": 456.13,
-        "spread_ci_std": 3.49,
-        "runtime_sec": 5.157
+        "spread_mean": 455.16,
+        "spread_ci_std": 3.14,
+        "runtime_sec": 12.2287
       },
       "GLIE-GT (No Edge Feat)": {
-        "spread_mean": 455.31,
-        "spread_ci_std": 2.05,
-        "runtime_sec": 7.0953
+        "spread_mean": 453.94,
+        "spread_ci_std": 3.36,
+        "runtime_sec": 14.473
       },
       "GLIE-GT (Full Adaptive)": {
-        "spread_mean": 454.8,
-        "spread_ci_std": 3.59,
-        "runtime_sec": 7.107
+        "spread_mean": 455.31,
+        "spread_ci_std": 2.43,
+        "runtime_sec": 10.8536
       }
     }
   },
   "dynamic_ablation": {
     "CollegeMsg": {
       "memoryless_per_snap": [
-        262.7,
-        325.07,
-        310.78,
-        349.31,
-        368.93
+        262.62,
+        324.0,
+        311.4,
+        348.19,
+        372.68
       ],
       "temporal_per_snap": [
-        262.7,
-        326.92,
-        309.0,
-        349.01,
-        366.16
+        262.62,
+        324.28,
+        310.73,
+        349.82,
+        371.54
       ],
-      "memoryless_mean": 323.36,
-      "temporal_mean": 322.76
+      "memoryless_mean": 323.78,
+      "temporal_mean": 323.8
     },
     "email-Eu-core-temporal": {
       "memoryless_per_snap": [
-        245.22,
-        263.3,
-        261.1,
-        270.54,
-        260.47
+        245.82,
+        264.38,
+        265.14,
+        273.89,
+        264.55
       ],
       "temporal_per_snap": [
-        245.22,
-        260.49,
-        262.36,
-        273.53,
-        262.58
+        245.82,
+        261.34,
+        263.58,
+        274.11,
+        260.78
       ],
-      "memoryless_mean": 260.13,
-      "temporal_mean": 260.84
+      "memoryless_mean": 262.76,
+      "temporal_mean": 261.13
     }
   },
   "attention_interpretability": {
     "ego-Facebook (WC)": {
       "num_bridge_edges": 156,
+      "num_strict_bridges": 6,
       "num_triangle_edges": 176312,
       "bridge_rel_attn_mean": 8.6339,
+      "bridge_rel_attn_median": 1.1435,
+      "bridge_rel_attn_iqr": [
+        0.5,
+        1.9317
+      ],
+      "strict_bridge_rel_attn_mean": 0.361,
+      "strict_bridge_rel_attn_median": 0.1121,
       "triangle_rel_attn_mean": 1.0032,
+      "triangle_rel_attn_median": 0.2471,
       "bridge_prob_mean": 0.2528,
       "triangle_prob_mean": 0.0239
     },
     "Wiki-Vote (WC)": {
       "num_bridge_edges": 8655,
+      "num_strict_bridges": 6360,
       "num_triangle_edges": 95034,
       "bridge_rel_attn_mean": 0.3538,
+      "bridge_rel_attn_median": 0.2353,
+      "bridge_rel_attn_iqr": [
+        0.1102,
+        0.3697
+      ],
+      "strict_bridge_rel_attn_mean": 0.3629,
+      "strict_bridge_rel_attn_median": 0.2271,
       "triangle_rel_attn_mean": 1.0773,
+      "triangle_rel_attn_median": 0.1026,
       "bridge_prob_mean": 0.0442,
       "triangle_prob_mean": 0.0215
     },
     "CA-HepTh (WC)": {
       "num_bridge_edges": 7116,
+      "num_strict_bridges": 3426,
       "num_triangle_edges": 44830,
       "bridge_rel_attn_mean": 1.5954,
+      "bridge_rel_attn_median": 0.5769,
+      "bridge_rel_attn_iqr": [
+        0.2478,
+        1.8599
+      ],
+      "strict_bridge_rel_attn_mean": 1.0139,
+      "strict_bridge_rel_attn_median": 0.3859,
       "triangle_rel_attn_mean": 0.9227,
+      "triangle_rel_attn_median": 0.4799,
       "bridge_prob_mean": 0.273,
       "triangle_prob_mean": 0.1534
     },
     "ego-Facebook (Const-0.10)": {
       "num_bridge_edges": 156,
+      "num_strict_bridges": 6,
       "num_triangle_edges": 176312,
       "bridge_rel_attn_mean": 25.001,
+      "bridge_rel_attn_median": 1.0001,
+      "bridge_rel_attn_iqr": [
+        0.5,
+        41.6583
+      ],
+      "strict_bridge_rel_attn_mean": 0.6763,
+      "strict_bridge_rel_attn_median": 0.0288,
       "triangle_rel_attn_mean": 0.9753,
+      "triangle_rel_attn_median": 0.0,
       "bridge_prob_mean": 0.1,
       "triangle_prob_mean": 0.1
     },
     "CA-HepTh (Const-0.10)": {
       "num_bridge_edges": 7116,
+      "num_strict_bridges": 3426,
       "num_triangle_edges": 44830,
       "bridge_rel_attn_mean": 1.8732,
+      "bridge_rel_attn_median": 1.0325,
+      "bridge_rel_attn_iqr": [
+        0.4043,
+        1.5176
+      ],
+      "strict_bridge_rel_attn_mean": 1.0161,
+      "strict_bridge_rel_attn_median": 0.3754,
       "triangle_rel_attn_mean": 0.8398,
+      "triangle_rel_attn_median": 0.2552,
+      "bridge_prob_mean": 0.1,
+      "triangle_prob_mean": 0.1
+    },
+    "ego-Facebook (Const-0.10-Untrained) [Untrained Null]": {
+      "num_bridge_edges": 156,
+      "num_strict_bridges": 6,
+      "num_triangle_edges": 176312,
+      "bridge_rel_attn_mean": 5.69,
+      "bridge_rel_attn_median": 1.4615,
+      "bridge_rel_attn_iqr": [
+        1.0689,
+        6.2583
+      ],
+      "strict_bridge_rel_attn_mean": 2.0283,
+      "strict_bridge_rel_attn_median": 1.6313,
+      "triangle_rel_attn_mean": 0.9982,
+      "triangle_rel_attn_median": 0.0577,
+      "bridge_prob_mean": 0.1,
+      "triangle_prob_mean": 0.1
+    },
+    "CA-HepTh (Const-0.10-Untrained) [Untrained Null]": {
+      "num_bridge_edges": 7116,
+      "num_strict_bridges": 3426,
+      "num_triangle_edges": 44830,
+      "bridge_rel_attn_mean": 0.9746,
+      "bridge_rel_attn_median": 0.9693,
+      "bridge_rel_attn_iqr": [
+        0.9572,
+        0.9861
+      ],
+      "strict_bridge_rel_attn_mean": 0.9791,
+      "strict_bridge_rel_attn_median": 0.9747,
+      "triangle_rel_attn_mean": 0.9803,
+      "triangle_rel_attn_median": 0.977,
       "bridge_prob_mean": 0.1,
       "triangle_prob_mean": 0.1
     }
   },
-  "elapsed_sec": 494.2
+  "elapsed_sec": 611.01
 }

@@ -23,20 +23,21 @@ This repository implements an end-to-end **inductive Graph Neural Network (`GLIE
 
 | Dataset | $\|V\|$ / $\|E\|$ | `IMM` (CPU) | `GLIE-GT` ($b=1$) | `GLIE-GT` ($b=4$) | `ToupleGDD-FT` | `S2V-DQN` |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `ego-Facebook` | 4,039 / 176,468 | 1199.93 (11.25s) | 1186.55 (3.51s T4 / 16.48s CPU) | **1186.24 (1.66s T4)** | 1183.48 | 1155.36 |
-| `Wiki-Vote` | 7,115 / 103,689 | 453.37 (0.91s) | 455.31 (2.53s T4 / 15.03s CPU) | **456.23 (0.97s T4)** | 444.01 | 126.37 |
-| `CA-HepTh` | 9,877 / 51,946 | 488.05 (0.77s) | 476.81 (1.85s T4 / 8.76s CPU) | **476.68 (0.68s T4)** | 409.95 | — |
-| `CA-GrQc` | 5,242 / 28,968 | 361.45 (0.78s) | 354.54 (1.10s T4 / 4.41s CPU) | **354.53 (0.43s T4)** | 346.85 | — |
-| `Email-Enron` | 36,692 / 367,662 | 11023.99 (244.72s) | — | **10575.38 (4.38s T4, $55.9\times$ faster)** | — | — |
-| `soc-Epinions1` | 75,879 / 508,837 | 8591.86 (55.99s) | — | **8477.17 (5.59s T4, $10.0\times$ faster)** | — | — |
+| `ego-Facebook` | 4,039 / 176,468 | 1199.93 (11.25s) | 1186.55 (3.51s T4 / 13.45s CPU) | **1186.24 (1.66s T4 / 3.42s CPU)** | 1183.48 | 1155.36 |
+| `Wiki-Vote` | 7,115 / 103,689 | 453.37 (0.91s) | 455.31 (2.53s T4 / 8.77s CPU) | **456.23 (0.97s T4 / 2.22s CPU)** | 444.01 | 126.37 |
+| `CA-HepTh` | 9,877 / 51,946 | 488.05 (0.77s) | 476.81 (1.85s T4 / 7.47s CPU) | **475.50 (0.68s T4 / 1.92s CPU)** | 409.95 | — |
+| `CA-GrQc` | 5,242 / 28,968 | 361.45 (0.78s) | 354.54 (1.10s T4 / 3.75s CPU) | **348.50 (0.43s T4 / 0.91s CPU)** | 346.85 | — |
+| `Email-Enron` | 36,692 / 367,662 | 11023.99 (244.72s) | 10567.29 (12.95s T4) | **10575.38 (4.38s T4, $55.9\times$ faster)** | — | — |
+| `soc-Epinions1` | 75,879 / 508,837 | 8591.86 (55.99s) | 8521.65 (23.31s T4) | **8477.17 (5.59s T4, $10.0\times$ faster)** | — | — |
 
-### 2. Cross-Regime, Dynamic Snapshots & Interpretability
-- **Linear Threshold (`CollegeMsg-T1`, `LT`):** `GLIE-GT` ranks **#1 overall** with `394.06 ± 1.09` spread in `0.59s` (beating `CELF-LT` at `375.48`).
-- **Constant-IC (`p = 0.10`, `CA-GrQc`):** `GLIE-GT` achieves `458.87 ± 1.14`, avoiding the ranking collapse of single-pass `GNNRanker` (`134.49`).
+### 2. Cross-Regime, Dynamic Snapshots, Statistical Stability & Interpretability
+- **Selector Isolation & 10,000-MC Paired Wilcoxon Tests:** Separating `GLIE (CELF)` (`495.45` on `CA-HepTh`, `362.76` on `CA-GrQc`) from `GLIE (Adaptive)` shows gradient-guided adaptive search cuts decoding latency by $2.4\times\text{--}4.5\times$ while $3$-seed training stability confirms low initialization variance (`val_mae = 0.7394 ± 0.0111`, `ego-Facebook = 1196.58 ± 2.88`).
+- **Linear Threshold (`CollegeMsg-T1`, `LT`):** `GLIE-GT` ranks **#1 overall** with `394.06 ± 1.09` spread in `0.60s` (beating CRN `CELF-LT` at `370.44`).
+- **Constant-IC (`p = 0.10`, `CA-GrQc`):** `GLIE-GT` achieves `458.87 ± 1.14`, avoiding the ranking collapse of single-pass `GNNRanker` (`134.49`) and outperforming CRN `CELF` (`395.86`).
 - **High-Budget (`k = 50`, `CA-GrQc`):** Fine-tuning on $k \le 55$ (`GLIE-GT-HighK`, `checkpoints/glie_gt_k50.pt`) raises spread from `599.80` to **`615.59 ± 2.72`** (`+15.8` nodes).
 - **Dynamic 5-Snapshot Sequences ($k = 15$, 5-seed WC):** On `CollegeMsg`, `GLIE-GT` reaches **`323.80 ± 1.34`** in `0.43s` T4 (beating `IMM` `321.85`); on `sx-mathoverflow`, `1973.47 ± 14.18` in `1.53s` vs. `IMM` `7.52s` (and `2339.7` vs. `Static-Freeze` `1484.04` at $T_5$). Under repeat-interaction **frequency weighting**, `GLIE-GT` runs $8.1\times$ faster than `IMM` on `CollegeMsg` (`0.47s` vs `3.79s`) and $25.0\times$ faster on `sx-mathoverflow` (`1.43s` vs `35.83s`).
-- **Continuous `TimeRespectingICGraph`:** Validates topology-dependent freshness—`Static-T1` leads bursty `CollegeMsg` (`p=0.08`: `835.74` vs `803.61–810.09`), while dynamic re-seeding outperforms `Static-T1` on hub-shifting `email-Eu-core-temporal` (`p=0.02`: `613.59–616.59` vs `610.73`).
-- **Confounder-Controlled Attention (`RQ4`):** Under uniform `Constant-IC (p=0.10)` on `ego-Facebook`, `GLIE-GT` allocates **`25.6x`** higher normalized attention to structural bridges (`25.001`) than redundant triangles (`0.975`).
+- **Continuous `TimeRespectingICGraph`:** Validates topology-dependent freshness—`Static-T1` leads bursty `CollegeMsg` (`p=0.08`: `835.74` vs `803.61–810.09`), while dynamic re-seeding outperforms `Static-T1` and `IMM (Dyn)` on hub-shifting `email-Eu-core-temporal` (`p=0.02`: `GLIE-GT` **`615.34 ± 1.01`** and `GLIE` **`616.59 ± 0.90`** vs `IMM` `611.81` and `Static-T1` `610.73`).
+- **Controlled Attention Interpretability (`RQ4` + Untrained Null):** Under equal-probability `Constant-IC (p=0.10)` on `CA-HepTh`, an untrained Transformer stays flat (`0.975` bridges vs `0.980` triangles), whereas trained `GLIE-GT` reaches **`4.05x` median** (`1.032` vs `0.255`) and **`2.23x` mean** (`1.873` vs `0.840`) bridge selectivity. *(On `ego-Facebook`, hub-spoke amplification raises even untrained bridge means to `5.690`, explaining the `25.001` raw mean.)*
 
 ---
 
@@ -69,7 +70,7 @@ This repository implements an end-to-end **inductive Graph Neural Network (`GLIE
 │   └── finetune_touplegdd.py            # Fine-tunes ToupleGDD on Weighted-Cascade RL episodes
 ├── results/                             # All JSON benchmark logs and plots/
 └── paper/
-    ├── main.tex                         # IEEEtran conference paper source (9 pages compiled)
+    ├── main.tex                         # IEEEtran conference paper source (8 pages compiled)
     ├── references.bib                   # 32 BibTeX references
     └── figures/                         # Vector PDF and PNG figures
 ```

@@ -81,8 +81,9 @@ def celf_seeds(
     heap: List[Tuple[float, int, int]] = []
     mc_evals = 0
 
-    for idx, u in enumerate(nodes):
-        spread_u = ic.estimate_spread([u], mc_sims=mc_sims, seed=seed + idx)
+    # Use Common Random Numbers (CRN) per greedy step to prevent MC noise from corrupting heap ordering
+    for u in nodes:
+        spread_u = ic.estimate_spread([u], mc_sims=mc_sims, seed=seed)
         mc_evals += 1
         heapq.heappush(heap, (-spread_u, int(u), 0))
 
@@ -97,7 +98,7 @@ def celf_seeds(
             current_spread += -neg_mg
             step += 1
         else:
-            new_spread = ic.estimate_spread(seeds + [u], mc_sims=mc_sims, seed=seed + 10000 + mc_evals)
+            new_spread = ic.estimate_spread(seeds + [u], mc_sims=mc_sims, seed=seed + len(seeds) * 1000)
             mc_evals += 1
             mg = max(0.0, new_spread - current_spread)
             heapq.heappush(heap, (-mg, u, len(seeds)))
@@ -303,7 +304,7 @@ def ubi_seeds(
         for idx in range(len(cur_seeds)):
             trial = list(cur_seeds)
             trial[idx] = cand
-            sp = ic.estimate_spread(trial, mc_sims=mc_sims, seed=seed + evals)
+            sp = ic.estimate_spread(trial, mc_sims=mc_sims, seed=seed + (swaps + 1) * 1000)
             evals += 1
             if sp > best_spread + 0.5:
                 best_spread = sp

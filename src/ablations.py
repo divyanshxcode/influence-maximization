@@ -83,11 +83,11 @@ def run_ablation_suite(eval_mc: int = 400) -> Dict[str, dict]:
         ic = FastICGraph(G)
         variants = {}
 
-        s_g, t_g, _ = neural_adaptive_select(glie, G, 20, top_m_verify=4, device=str(DEVICE))
+        s_g, t_g, _ = neural_adaptive_select(glie, G, 20, top_m_verify=8, device=str(DEVICE))
         s_celf, t_celf, _ = neural_celf_select(gt_full, G, 20, candidate_limit=120, batch_size=8, device=DEVICE)
-        s_ng, t_ng, _ = neural_adaptive_select(gt_no_gate, G, 20, top_m_verify=4, device=str(DEVICE))
-        s_ne, t_ne, _ = neural_adaptive_select(gt_no_edge, G, 20, top_m_verify=4, device=str(DEVICE))
-        s_full, t_full, _ = neural_adaptive_select(gt_full, G, 20, top_m_verify=4, device=str(DEVICE))
+        s_ng, t_ng, _ = neural_adaptive_select(gt_no_gate, G, 20, top_m_verify=8, device=str(DEVICE))
+        s_ne, t_ne, _ = neural_adaptive_select(gt_no_edge, G, 20, top_m_verify=8, device=str(DEVICE))
+        s_full, t_full, _ = neural_adaptive_select(gt_full, G, 20, top_m_verify=8, device=str(DEVICE))
 
         for label, seeds, rt in [
             ("GLIE (Base)", s_g, t_g),
@@ -117,9 +117,10 @@ def run_ablation_suite(eval_mc: int = 400) -> Dict[str, dict]:
             ic = FastICGraph(G)
             n = G.number_of_nodes()
 
-            # Memoryless
-            s_nomem, _, _ = neural_adaptive_select(gt_full, G, 15, top_m_verify=4, device=str(DEVICE))
-            nomem_spreads.append(round(ic.estimate_spread(s_nomem, mc_sims=eval_mc, seed=300 + idx), 2))
+            # Memoryless (5-seed MC)
+            s_nomem, _, _ = neural_adaptive_select(gt_full, G, 15, top_m_verify=8, device=str(DEVICE))
+            nomem_vals = [ic.estimate_spread(s_nomem, mc_sims=eval_mc, seed=300 + idx * 10 + r) for r in range(5)]
+            nomem_spreads.append(round(float(np.mean(nomem_vals)), 2))
 
             # Temporal carry-over
             prev_seed_arr = np.zeros(n, dtype=np.float32)
@@ -141,10 +142,11 @@ def run_ablation_suite(eval_mc: int = 400) -> Dict[str, dict]:
                 prev_seed_mask=prev_seed_arr if idx > 0 else None,
                 prev_out_deg=prev_deg_arr if idx > 0 else None,
                 prev_node_state=aligned_h,
-                top_m_verify=4,
+                top_m_verify=8,
                 device=str(DEVICE),
             )
-            mem_spreads.append(round(ic.estimate_spread(s_mem, mc_sims=eval_mc, seed=300 + idx), 2))
+            mem_vals = [ic.estimate_spread(s_mem, mc_sims=eval_mc, seed=300 + idx * 10 + r) for r in range(5)]
+            mem_spreads.append(round(float(np.mean(mem_vals)), 2))
 
             gt_data = graph_to_tensor_data(
                 G,
@@ -169,30 +171,39 @@ def run_ablation_suite(eval_mc: int = 400) -> Dict[str, dict]:
         print(f"  [dyn-abl | {ds_name}] Memoryless={dynamic_ablation[ds_name]['memoryless_mean']} vs Temporal={dynamic_ablation[ds_name]['temporal_mean']}")
 
     # 3. Edge Attention Interpretability: Inter-community Bridges vs Intra-cluster Triangle Edges
-    #    Tested under BOTH Weighted Cascade (WC) and Constant-IC (p=0.10, equal edge probs!)
+    #    Tested under WC, Constant-IC (p=0.10), strict non-leaf bridges, and Untrained Null control
+    torch.manual_seed(999)
+    gt_untrained = GLIEGraphTransformer(6, 64, 3, 4, 0.1).to(DEVICE).eval()
+
     attn_stats: Dict[str, dict] = {}
-    for regime, ds_list in [("WC", ["ego-Facebook", "Wiki-Vote", "CA-HepTh"]), ("Const-0.10", ["ego-Facebook", "CA-HepTh"])]:
+    configs = [
+        ("WC", ["ego-Facebook", "Wiki-Vote", "CA-HepTh"], gt_full, ""),
+        ("Const-0.10", ["ego-Facebook", "CA-HepTh"], gt_full, ""),
+        ("Const-0.10-Untrained", ["ego-Facebook", "CA-HepTh"], gt_untrained, " [Untrained Null]"),
+    ]
+    for regime, ds_list, model_eval, tag in configs:
         for ds_name in ds_list:
             G = load_static_graph(ds_name)
-            if regime == "Const-0.10":
+            if "Const-0.10" in regime:
                 G = assign_constant_cascade_probs(G, p=0.10)
             undir = G.to_undirected()
             adj_sets = {u: set(undir.neighbors(u)) for u in undir.nodes()}
+            undir_deg = {u: len(adj_sets[u]) for u in undir.nodes()}
             in_deg = np.array([max(1, G.in_degree(v)) for v in range(G.number_of_nodes())], dtype=np.float32)
 
-            seeds, _, _ = neural_adaptive_select(gt_full, G, 15, top_m_verify=8, device=str(DEVICE))
+            seeds, _, _ = neural_adaptive_select(model_eval, G, 15, top_m_verify=8, device=str(DEVICE))
             data = graph_to_tensor_data(G, device=DEVICE)
             mask = torch.zeros((1, G.number_of_nodes()), dtype=torch.float32, device=DEVICE)
             mask[0, seeds] = 1.0
             with torch.no_grad():
-                _, attn = gt_full.forward_with_attention(data, mask)
+                _, attn = model_eval.forward_with_attention(data, mask)
             attn_np = attn.squeeze(0).detach().cpu().numpy()
             src_np = data.src.detach().cpu().numpy()
             dst_np = data.dst.detach().cpu().numpy()
             prob_np = data.edge_prob.detach().cpu().numpy()
 
             rel_attn = attn_np * (in_deg[dst_np] + 1.0)
-            bridge_attn, tri_attn = [], []
+            bridge_attn, strict_bridge_attn, tri_attn = [], [], []
             bridge_prob, tri_prob = [], []
             for i in range(len(src_np)):
                 u, v = int(src_np[i]), int(dst_np[i])
@@ -200,22 +211,34 @@ def run_ablation_suite(eval_mc: int = 400) -> Dict[str, dict]:
                 if common == 0:
                     bridge_attn.append(float(rel_attn[i]))
                     bridge_prob.append(float(prob_np[i]))
+                    if undir_deg[u] >= 2 and undir_deg[v] >= 2:
+                        strict_bridge_attn.append(float(rel_attn[i]))
                 else:
                     tri_attn.append(float(rel_attn[i]))
                     tri_prob.append(float(prob_np[i]))
 
-            key = f"{ds_name} ({regime})"
+            key = f"{ds_name} ({regime}){tag}"
             attn_stats[key] = {
                 "num_bridge_edges": len(bridge_attn),
+                "num_strict_bridges": len(strict_bridge_attn),
                 "num_triangle_edges": len(tri_attn),
                 "bridge_rel_attn_mean": round(float(np.mean(bridge_attn)) if bridge_attn else 0.0, 4),
+                "bridge_rel_attn_median": round(float(np.median(bridge_attn)) if bridge_attn else 0.0, 4),
+                "bridge_rel_attn_iqr": [
+                    round(float(np.percentile(bridge_attn, 25)) if bridge_attn else 0.0, 4),
+                    round(float(np.percentile(bridge_attn, 75)) if bridge_attn else 0.0, 4),
+                ],
+                "strict_bridge_rel_attn_mean": round(float(np.mean(strict_bridge_attn)) if strict_bridge_attn else 0.0, 4),
+                "strict_bridge_rel_attn_median": round(float(np.median(strict_bridge_attn)) if strict_bridge_attn else 0.0, 4),
                 "triangle_rel_attn_mean": round(float(np.mean(tri_attn)) if tri_attn else 0.0, 4),
+                "triangle_rel_attn_median": round(float(np.median(tri_attn)) if tri_attn else 0.0, 4),
                 "bridge_prob_mean": round(float(np.mean(bridge_prob)) if bridge_prob else 0.0, 4),
                 "triangle_prob_mean": round(float(np.mean(tri_prob)) if tri_prob else 0.0, 4),
             }
             print(
                 f"  [attn | {key}] Bridge={attn_stats[key]['bridge_rel_attn_mean']:.3f} "
-                f"vs Triangle={attn_stats[key]['triangle_rel_attn_mean']:.3f}"
+                f"(med={attn_stats[key]['bridge_rel_attn_median']:.3f}, strict={attn_stats[key]['strict_bridge_rel_attn_mean']:.3f}) "
+                f"vs Triangle={attn_stats[key]['triangle_rel_attn_mean']:.3f} (med={attn_stats[key]['triangle_rel_attn_median']:.3f})"
             )
 
     out = {

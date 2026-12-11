@@ -134,7 +134,7 @@
       "Random": {
         "spread_mean": 759.01,
         "spread_std": 15.2,
-        "runtime_sec": 0.018
+        "runtime_sec": 0.015
       },
       "Degree": {
         "spread_mean": 1360.47,
@@ -144,27 +144,27 @@
       "PageRank": {
         "spread_mean": 1354.27,
         "spread_std": 4.75,
-        "runtime_sec": 0.311
+        "runtime_sec": 0.288
       },
       "IMM": {
         "spread_mean": 1382.94,
         "spread_std": 4.14,
-        "runtime_sec": 15.736
+        "runtime_sec": 14.463
       },
       "GNN-Rank": {
         "spread_mean": 1279.09,
         "spread_std": 7.94,
-        "runtime_sec": 0.242
+        "runtime_sec": 0.187
       },
       "GLIE": {
         "spread_mean": 1375.57,
         "spread_std": 5.65,
-        "runtime_sec": 10.544
+        "runtime_sec": 8.69
       },
       "GLIE-GT": {
         "spread_mean": 1369.67,
         "spread_std": 2.42,
-        "runtime_sec": 32.95
+        "runtime_sec": 31.752
       }
     },
     "CA-GrQc": {
@@ -176,17 +176,17 @@
       "Degree": {
         "spread_mean": 642.29,
         "spread_std": 1.01,
-        "runtime_sec": 0.012
+        "runtime_sec": 0.011
       },
       "PageRank": {
         "spread_mean": 639.09,
         "spread_std": 1.14,
-        "runtime_sec": 0.014
+        "runtime_sec": 0.013
       },
       "IMM": {
         "spread_mean": 663.52,
         "spread_std": 1.35,
-        "runtime_sec": 0.658
+        "runtime_sec": 0.654
       },
       "GNN-Rank": {
         "spread_mean": 563.18,
@@ -196,12 +196,12 @@
       "GLIE": {
         "spread_mean": 641.42,
         "spread_std": 1.78,
-        "runtime_sec": 2.539
+        "runtime_sec": 2.311
       },
       "GLIE-GT": {
         "spread_mean": 599.8,
         "spread_std": 2.56,
-        "runtime_sec": 9.337
+        "runtime_sec": 8.924
       }
     }
   },
@@ -215,7 +215,7 @@
       "Degree": {
         "spread_mean": 434.25,
         "spread_std": 3.42,
-        "runtime_sec": 0.011
+        "runtime_sec": 0.012
       },
       "PageRank": {
         "spread_mean": 458.67,
@@ -223,24 +223,24 @@
         "runtime_sec": 0.013
       },
       "CELF-LT": {
-        "spread_mean": 400.41,
-        "spread_std": 5.14,
-        "runtime_sec": 12.092
+        "spread_mean": 427.32,
+        "spread_std": 1.71,
+        "runtime_sec": 51.682
       },
       "GNN-Rank": {
         "spread_mean": 387.67,
         "spread_std": 1.61,
-        "runtime_sec": 0.042
+        "runtime_sec": 0.041
       },
       "GLIE": {
         "spread_mean": 454.96,
         "spread_std": 5.45,
-        "runtime_sec": 0.975
+        "runtime_sec": 0.945
       },
       "GLIE-GT": {
         "spread_mean": 454.3,
         "spread_std": 5.45,
-        "runtime_sec": 3.761
+        "runtime_sec": 3.781
       }
     },
     "CollegeMsg-T1 (LT)": {
@@ -260,9 +260,9 @@
         "runtime_sec": 0.002
       },
       "CELF-LT": {
-        "spread_mean": 375.48,
-        "spread_std": 1.28,
-        "runtime_sec": 12.874
+        "spread_mean": 370.44,
+        "spread_std": 1.14,
+        "runtime_sec": 35.987
       },
       "GNN-Rank": {
         "spread_mean": 375.21,
@@ -272,67 +272,14 @@
       "GLIE": {
         "spread_mean": 392.64,
         "spread_std": 1.24,
-        "runtime_sec": 0.153
+        "runtime_sec": 0.147
       },
       "GLIE-GT": {
         "spread_mean": 394.06,
         "spread_std": 1.09,
-        "runtime_sec": 0.589
+        "runtime_sec": 0.601
       }
     }
   },
-  "elapsed_sec": 240.26,
-  "m_sensitivity": {
-    "ego-Facebook": {
-      "M=1": {
-        "spread_mean": 1194.49,
-        "spread_std": 4.62,
-        "runtime_sec": 4.491
-      },
-      "M=4": {
-        "spread_mean": 1196.03,
-        "spread_std": 3.25,
-        "runtime_sec": 7.619
-      },
-      "M=8": {
-        "spread_mean": 1186.55,
-        "spread_std": 3.44,
-        "runtime_sec": 12.274
-      }
-    },
-    "Wiki-Vote": {
-      "M=1": {
-        "spread_mean": 455.07,
-        "spread_std": 2.37,
-        "runtime_sec": 3.216
-      },
-      "M=4": {
-        "spread_mean": 454.8,
-        "spread_std": 3.59,
-        "runtime_sec": 5.296
-      },
-      "M=8": {
-        "spread_mean": 455.31,
-        "spread_std": 2.43,
-        "runtime_sec": 10.924
-      }
-    },
-    "CA-HepTh": {
-      "M=1": {
-        "spread_mean": 445.86,
-        "spread_std": 2.07,
-        "runtime_sec": 2.248
-      },
-      "M=4": {
-        "spread_mean": 466.02,
-        "spread_std": 2.56,
-        "runtime_sec": 4.264
-      },
-      "M=8": {
-        "spread_mean": 476.81,
-        "spread_std": 4.08,
-        "runtime_sec": 7.214
-      }
-    }
-  }
+  "elapsed_sec": 290.53
 }

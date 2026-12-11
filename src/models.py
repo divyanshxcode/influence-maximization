@@ -425,13 +425,16 @@ class GLIEGraphTransformer(nn.Module):
 
         h = h0
         src_aug, dst_aug, edge_feat = data.get_augmented_edges()
-        if not self.use_edge_feats:
-            edge_feat = torch.zeros_like(edge_feat)
         prob_raw = data.edge_prob.view(1, -1, 1)
 
         last_attn = None
         for idx, gt_layer in enumerate(self.gt_layers):
-            edge_terms = cached_layer_edges[idx] if cached_layer_edges is not None else None
+            if not self.use_edge_feats:
+                zeros_bias = torch.zeros((src_aug.shape[0], gt_layer.num_heads), dtype=edge_feat.dtype, device=edge_feat.device)
+                ones_gate = torch.ones((src_aug.shape[0], gt_layer.num_heads), dtype=edge_feat.dtype, device=edge_feat.device)
+                edge_terms = (zeros_bias, ones_gate)
+            else:
+                edge_terms = cached_layer_edges[idx] if cached_layer_edges is not None else None
             h_gt, last_attn = gt_layer(h, src_aug, dst_aug, edge_feat, cached_edge_terms=edge_terms)
             if self.use_gate:
                 msg = h[:, data.src, :] * prob_raw
@@ -467,9 +470,15 @@ class GLIEGraphTransformer(nn.Module):
         return h.squeeze(0).detach()
 
     def precompute_graph_cache(self, data: GraphTensorData) -> List[Tuple[torch.Tensor, torch.Tensor]]:
-        _, _, edge_feat = data.get_augmented_edges()
+        src_aug, _, edge_feat = data.get_augmented_edges()
         if not self.use_edge_feats:
-            edge_feat = torch.zeros_like(edge_feat)
+            return [
+                (
+                    torch.zeros((src_aug.shape[0], layer.num_heads), dtype=edge_feat.dtype, device=edge_feat.device),
+                    torch.ones((src_aug.shape[0], layer.num_heads), dtype=edge_feat.dtype, device=edge_feat.device),
+                )
+                for layer in self.gt_layers
+            ]
         return [layer.precompute_edge_terms(edge_feat) for layer in self.gt_layers]
 
     def forward(

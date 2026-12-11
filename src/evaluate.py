@@ -95,7 +95,7 @@ def evaluate_static_datasets(
     gnn_rank: GNNRanker,
     budgets: List[int] = [5, 10, 15, 20],
     eval_mc: int = 400,
-    celf_mc: int = 120,
+    celf_mc: int = 200,
 ) -> Dict[str, dict]:
     """Benchmark all 7 static methods on SNAP graphs across budgets k."""
     static_results: Dict[str, dict] = {}
@@ -120,8 +120,8 @@ def evaluate_static_datasets(
         s_pr, t_pr = pagerank_seeds(G, max_k)
         runs["PageRank"] = (s_pr, t_pr)
 
-        print(f"[eval-static] Running CELF (mc={celf_mc}, cand_limit=120) on {ds_name} ...")
-        s_celf, t_celf, celf_stats = celf_seeds(G, max_k, mc_sims=celf_mc, seed=42, candidate_limit=120)
+        print(f"[eval-static] Running CELF (CRN mc={celf_mc}, cand_limit=300) on {ds_name} ...")
+        s_celf, t_celf, celf_stats = celf_seeds(G, max_k, mc_sims=celf_mc, seed=42, candidate_limit=300)
         runs["CELF"] = (s_celf, t_celf)
         print(f"  -> CELF took {t_celf:.2f}s ({celf_stats['mc_evaluations']} MC evals)")
 
@@ -185,7 +185,7 @@ def evaluate_dynamic_datasets(
     k: int = 15,
     num_snapshots: int = 5,
     eval_mc: int = 400,
-    celf_mc: int = 120,
+    celf_mc: int = 200,
 ) -> Dict[str, dict]:
     """Evaluate all methods across chronological snapshots of dynamic SNAP datasets."""
     dynamic_results: Dict[str, dict] = {}
@@ -255,7 +255,7 @@ def evaluate_dynamic_datasets(
             )
             prev_ubi_gids = [int(G.nodes[u].get("global_id", u)) for u in s_ubi]
 
-            s_celf, t_celf, _ = celf_seeds(G, k, mc_sims=celf_mc, seed=42 + snap_idx, candidate_limit=120)
+            s_celf, t_celf, _ = celf_seeds(G, k, mc_sims=celf_mc, seed=42 + snap_idx, candidate_limit=300)
             s_rank, t_rank = gnn_rank_select(gnn_rank, G, k, device=DEVICE)
             s_glie, t_glie, _ = neural_adaptive_select(glie, G, k, top_m_verify=8, device=str(DEVICE))
             s_gt, t_gt, _ = neural_adaptive_select(
@@ -500,7 +500,7 @@ def evaluate_constant_ic_datasets(
     p: float = 0.10,
     k: int = 20,
     eval_mc: int = 400,
-    celf_mc: int = 120,
+    celf_mc: int = 200,
 ) -> Dict[str, dict]:
     """Evaluate generalization under Constant-Probability Independent Cascade (p=0.10)."""
     out: Dict[str, dict] = {}
@@ -514,7 +514,7 @@ def evaluate_constant_ic_datasets(
         s_rand, t_rand = random_seeds(G, k, seed=42)
         s_deg, t_deg = degree_seeds(G, k)
         s_pr, t_pr = pagerank_seeds(G, k)
-        s_celf, t_celf, _ = celf_seeds(G, k, mc_sims=celf_mc, seed=42, candidate_limit=120)
+        s_celf, t_celf, _ = celf_seeds(G, k, mc_sims=celf_mc, seed=42, candidate_limit=200)
         s_imm, t_imm, _ = imm_seeds(G, k, eps=0.25, seed=42)
         s_rank, t_rank = gnn_rank_select(gnn_rank, G, k, device=DEVICE)
         s_glie, t_glie, _ = neural_adaptive_select(glie, G, k, top_m_verify=8, device=str(DEVICE))
@@ -535,6 +535,7 @@ def evaluate_constant_ic_datasets(
             seeds, rt = runs[m]
             mean_sp, std_sp = ic.estimate_spread_with_std(seeds, mc_sims=eval_mc, seed=99 + k)
             ds_res["methods"][m] = {
+                "seeds": seeds,
                 "spread_mean": round(mean_sp, 2),
                 "spread_std": round(std_sp, 2),
                 "runtime_sec": round(rt, 4),
@@ -568,9 +569,18 @@ def _fast_update_neural_and_constant(
         budgets = ds["budgets"]
         max_k = max(budgets)
 
+        s_celf, t_celf, _ = celf_seeds(G, max_k, mc_sims=150, seed=42, candidate_limit=250)
+        s_gcelf, t_gcelf, _ = neural_celf_select(glie, G, max_k, candidate_limit=300, batch_size=8, device=DEVICE)
         s_g, t_g, _ = neural_adaptive_select(glie, G, max_k, top_m_verify=8, device=str(DEVICE))
         s_gt, t_gt, _ = neural_adaptive_select(glie_gt, G, max_k, top_m_verify=8, device=str(DEVICE))
-        for m_name, full_seeds, full_time in [("GLIE", s_g, t_g), ("GLIE-GT", s_gt, t_gt)]:
+        s_gt4, t_gt4, _ = neural_adaptive_select(glie_gt, G, max_k, top_m_verify=8, block_size=4, device=str(DEVICE))
+        for m_name, full_seeds, full_time in [
+            ("CELF", s_celf, t_celf),
+            ("GLIE-CELF", s_gcelf, t_gcelf),
+            ("GLIE", s_g, t_g),
+            ("GLIE-GT", s_gt, t_gt),
+            ("GLIE-GT-b4", s_gt4, t_gt4),
+        ]:
             sp_m, sp_s = [], []
             for k in budgets:
                 m_val, s_val = ic.estimate_spread_with_std(full_seeds[:k], mc_sims=eval_mc, seed=99 + k)
@@ -584,7 +594,7 @@ def _fast_update_neural_and_constant(
             }
 
         # Add 5-seed CI at max budget k=20 for every method
-        for m_name in STATIC_METHODS:
+        for m_name in STATIC_METHODS + ["GLIE-CELF", "GLIE-GT-b4"]:
             m_info = ds["methods"][m_name]
             ci_m, ci_s = _verify_5seed(ic, m_info["seeds"][:max_k], eval_mc=eval_mc)
             m_info["spread_ci_mean_k20"] = ci_m
@@ -592,7 +602,7 @@ def _fast_update_neural_and_constant(
             m_info["spread_mean"][-1] = ci_m
             print(f"[5seed-static | {ds_name}] {m_name:10s}: k=20 -> {ci_m:.2f} ± {ci_s:.2f} (t={m_info['runtime_sec']:.3f}s)")
 
-        ds["methods"] = {m: ds["methods"][m] for m in STATIC_METHODS if m in ds["methods"]}
+        ds["methods"] = {m: ds["methods"][m] for m in STATIC_METHODS + ["GLIE-CELF", "GLIE-GT-b4"] if m in ds["methods"]}
 
     dynamic_res = json.loads((RESULTS_DIR / "dynamic_results.json").read_text(encoding="utf-8"))
     for ds_name, ds in dynamic_res.items():
@@ -663,29 +673,21 @@ def _fast_update_neural_and_constant(
             snap_entry["methods"] = {m: snap_entry["methods"][m] for m in DYNAMIC_METHODS if m in snap_entry["methods"]}
             print(f"[uniform-m8 | {ds_name} T{snap_idx+1}] GLIE={snap_entry['methods']['GLIE']['spread_mean']} ({snap_entry['methods']['GLIE']['runtime_sec']}s) | GLIE-GT={snap_entry['methods']['GLIE-GT']['spread_mean']} ({snap_entry['methods']['GLIE-GT']['runtime_sec']}s)")
 
-    const_res = evaluate_constant_ic_datasets(glie, glie_gt, gnn_rank, p=0.10, k=20, eval_mc=eval_mc)
-    # Attach 5-seed CI on Constant-IC results too
+    const_res = evaluate_constant_ic_datasets(glie, glie_gt, gnn_rank, p=0.10, k=20, eval_mc=eval_mc, celf_mc=100)
+    # Attach 5-seed CI on Constant-IC results using the already-computed seed sets (no duplicate CELF run)
     targets = [
-        ("CA-GrQc (Const p=0.10)", assign_constant_cascade_probs(load_static_graph("CA-GrQc"), p=0.10)),
+        ("CA-GrQc (Const p=0.10)", assign_constant_cascade_probs(load_static_graph("CA-GrQc"), p=p_val))
+        if False else ("CA-GrQc (Const p=0.10)", assign_constant_cascade_probs(load_static_graph("CA-GrQc"), p=0.10)),
         ("CollegeMsg-T1 (Const p=0.10)", assign_constant_cascade_probs(load_dynamic_snapshots("CollegeMsg", num_snapshots=5)[0][1], p=0.10)),
     ]
     for label, G in targets:
         ic = FastICGraph(G)
-        runs = {
-            "Random": random_seeds(G, 20, seed=42)[0],
-            "Degree": degree_seeds(G, 20)[0],
-            "PageRank": pagerank_seeds(G, 20)[0],
-            "CELF": celf_seeds(G, 20, mc_sims=120, seed=42, candidate_limit=120)[0],
-            "IMM": imm_seeds(G, 20, eps=0.25, seed=42)[0],
-            "GNN-Rank": gnn_rank_select(gnn_rank, G, 20, device=DEVICE)[0],
-            "GLIE": neural_adaptive_select(glie, G, 20, top_m_verify=8, device=str(DEVICE))[0],
-            "GLIE-GT": neural_adaptive_select(glie_gt, G, 20, top_m_verify=8, device=str(DEVICE))[0],
-        }
         for m in STATIC_METHODS:
-            ci_m, ci_s = _verify_5seed(ic, runs[m], eval_mc=eval_mc)
-            const_res[label]["methods"][m]["spread_ci_mean"] = ci_m
-            const_res[label]["methods"][m]["spread_ci_std"] = ci_s
-            const_res[label]["methods"][m]["spread_mean"] = ci_m
+            m_info = const_res[label]["methods"][m]
+            ci_m, ci_s = _verify_5seed(ic, m_info["seeds"], eval_mc=eval_mc)
+            m_info["spread_ci_mean"] = ci_m
+            m_info["spread_ci_std"] = ci_s
+            m_info["spread_mean"] = ci_m
             print(f"[5seed-const | {label}] {m:10s}: {ci_m:.2f} ± {ci_s:.2f}")
 
     return static_res, dynamic_res, const_res

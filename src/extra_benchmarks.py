@@ -133,7 +133,7 @@ def run_linear_threshold_benchmark(glie, glie_gt, gnn_rank) -> Dict[str, dict]:
         s_rand, t_rand = random_seeds(G, k, seed=42)
         s_deg, t_deg = degree_seeds(G, k)
         s_pr, t_pr = pagerank_seeds(G, k)
-        s_celf, t_celf, _ = celf_seeds(G, k, mc_sims=120, seed=42, candidate_limit=120, simulator=lt)
+        s_celf, t_celf, _ = celf_seeds(G, k, mc_sims=200, seed=42, candidate_limit=300, simulator=lt)
         s_rank, t_rank = gnn_rank_select(gnn_rank, G, k, device=DEVICE)
         s_glie, t_glie, _ = neural_adaptive_select(glie, G, k, top_m_verify=8, device=str(DEVICE))
         s_gt, t_gt, _ = neural_adaptive_select(glie_gt, G, k, top_m_verify=8, device=str(DEVICE))

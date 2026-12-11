@@ -66,10 +66,10 @@ def main() -> None:
     target_net.load_state_dict(model.state_dict())
     target_net.eval()
 
-    optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=1e-4)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=2e-4, weight_decay=1e-4)
 
     # Synthetic WC graphs for RL fine-tuning
-    train_nx = generate_synthetic_training_graphs(num_graphs=12, min_nodes=60, max_nodes=120, seed=555)
+    train_nx = generate_synthetic_training_graphs(num_graphs=24, min_nodes=60, max_nodes=140, seed=555)
     train_graphs = []
     train_ics = []
     train_embeds = []
@@ -84,13 +84,13 @@ def main() -> None:
         train_ics.append(FastICGraph(G))
         train_embeds.append(emb)
 
-    replay = deque(maxlen=1500)
+    replay = deque(maxlen=3000)
     gamma = 0.99
-    rl_budget = 8
+    rl_budget = 12
     t_ft0 = time.perf_counter()
 
     model.train()
-    for ep in range(1, 101):
+    for ep in range(1, 251):
         g_idx = ep % len(train_graphs)
         ei, ew, n = train_graphs[g_idx]
         ic = train_ics[g_idx]
@@ -98,7 +98,7 @@ def main() -> None:
         state = torch.zeros(n, dtype=torch.float32)
         seeds: List[int] = []
         prev_sp = 0.0
-        eps = max(0.05, 0.45 * (1.0 - ep / 100.0))
+        eps = max(0.05, 0.50 * (1.0 - ep / 250.0))
 
         for _ in range(rl_budget):
             avail = (state == 0).nonzero(as_tuple=False).view(-1)
@@ -113,7 +113,7 @@ def main() -> None:
             next_state = state.clone()
             next_state[action] = 1.0
             seeds.append(action)
-            cur_sp = ic.estimate_spread(seeds, mc_sims=60, seed=100 + ep)
+            cur_sp = ic.estimate_spread(seeds, mc_sims=100, seed=100 + ep)
             reward = (cur_sp - prev_sp) / float(n)
             prev_sp = cur_sp
             done = len(seeds) == rl_budget
@@ -157,7 +157,7 @@ def main() -> None:
             target_net.load_state_dict(model.state_dict())
 
     ft_sec = round(time.perf_counter() - t_ft0, 2)
-    print(f"[ToupleGDD-FT] Completed 100 WC RL episodes in {ft_sec}s")
+    print(f"[ToupleGDD-FT] Completed 250 WC RL episodes in {ft_sec}s")
 
     model.eval()
     out = {"finetune_time_sec": ft_sec, "eval": {}}
@@ -189,13 +189,28 @@ def main() -> None:
             torch.cuda.synchronize()
         rt = round(time.perf_counter() - t0, 4)
 
+        cpu_model = model.to(torch.device("cpu")).eval()
+        t_cpu0 = time.perf_counter()
+        state_cpu = torch.zeros(n, dtype=torch.float32)
+        with torch.no_grad():
+            for _ in range(BUDGET):
+                b_cpu = _make_tripling_batch([(ei, ew, n)], [state_cpu], [emb], device=torch.device("cpu"))
+                q_cpu = cpu_model(b_cpu).squeeze(dim=1)
+                q_cpu[state_cpu > 0.5] = -1e9
+                act_cpu = int(torch.argmax(q_cpu).item())
+                state_cpu[act_cpu] = 1.0
+        cpu_rt = round(time.perf_counter() - t_cpu0, 4)
+        if device.type == "cuda":
+            model.to(device).eval()
+
         vals = [ic.estimate_spread(seeds, mc_sims=EVAL_MC, seed=100 + r) for r in range(5)]
         out["eval"][ds] = {
             "mean_5seed": round(float(np.mean(vals)), 2),
             "std_5seed": round(float(np.std(vals)), 2),
             "runtime_sec": rt,
+            "cpu_runtime_sec": cpu_rt,
         }
-        print(f"  [ToupleGDD-FT | {ds:12s}] {out['eval'][ds]['mean_5seed']:.2f} ± {out['eval'][ds]['std_5seed']:.2f} ({rt:.2f}s)")
+        print(f"  [ToupleGDD-FT | {ds:12s}] {out['eval'][ds]['mean_5seed']:.2f} ± {out['eval'][ds]['std_5seed']:.2f} ({device.type}={rt:.2f}s | CPU={cpu_rt:.2f}s)")
 
     out_path = ROOT_DIR / "results" / "touplegdd_finetuned_results.json"
     out_path.write_text(json.dumps(out, indent=2), encoding="utf-8")

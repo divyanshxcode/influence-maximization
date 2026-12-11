@@ -96,9 +96,9 @@ Given a directed weighted graph $G = (V, E, p)$:
 - **Checkpoints (`checkpoints/`):** `glie.pt` (`135 KB`), `glie_gt.pt` (`530 KB`, primary), `glie_gt_k50.pt` (`532 KB`, high-budget ablation), `gnn_rank.pt` (`135 KB`).
 - **Results (`results/`):** `static_results.json`, `dynamic_results.json`, `constant_ic_results.json`, `ablation_results.json`, `extra_benchmarks.json`, `cuda_gpu_timings.json`, `touplegdd_results.json`, `touplegdd_finetuned_results.json`, `extensions_results.json`, `training_history.json`, plus plots in `results/plots/`.
 - **Paper (`paper/`):**
-  - `paper/main.tex` + `paper/references.bib` (32 BibTeX references) + 12 vector `.pdf` figures in `paper/figures/`.
-  - `paper/main.pdf` (`381 KB`, **9 pages**, compiled with Tectonic, zero `Overfull \hbox` warnings).
-  - `paper/GLIE_GT_Conference_Paper.zip` (`240 KB`, Overleaf-ready source + figures).
+  - `paper/main.tex` + `paper/references.bib` (verified BibTeX metadata/DOIs) + vector `.pdf` figures in `paper/figures/`.
+  - `paper/main.pdf` (`335.5 KB`, **8 pages**, compiled cleanly with Tectonic, zero `Overfull \hbox` warnings).
+  - `paper/GLIE_GT_Conference_Paper.zip` (Overleaf-ready source + figures).
 - **Colab Packaging & Repo Config:** `BTP_Colab_Bundle.zip`, `colab_cuda_runner.ipynb`, `.gitignore`, `app.py`.
 
 ---
@@ -106,33 +106,36 @@ Given a directed weighted graph $G = (V, E, p)$:
 ## 4. Key Experimental Results Snapshot (Verified from `results/*.json`)
 
 - **Static WC ($k=20$, 5-seed, Apple M4 CPU vs. Tesla T4 GPU):**
-  - `ego-Facebook`: `IMM` `1199.93 ± 5.79` (`11.25s` CPU); `GLIE` `1192.07 ± 1.62` (`5.26s` CPU / `1.15s` T4); `GLIE-GT` `1186.55 ± 3.44` (`16.48s` CPU / `3.51s` T4 / **`1.66s` at $b=4$** for `1186.24`); `ToupleGDD` `1167.44`; `ToupleGDD-FT` `1183.48`; `S2V-DQN` `1155.36`.
-  - `Wiki-Vote`: `GNN-Rank` `457.18 ± 3.70`; `GLIE-GT` `455.31 ± 2.43` (`15.03s` CPU / `2.53s` T4 / **`456.23` in `0.97s` at $b=4$**); `IMM` `453.37 ± 2.91` (`0.91s`); `ToupleGDD-FT` `444.01`; `S2V-DQN` `126.37`.
-  - `CA-HepTh`: `IMM` `488.05 ± 3.50` (`0.77s`); `GLIE` `484.36`; `GLIE-GT` `476.81 ± 4.08` (`8.76s` CPU / `1.85s` T4 / **`0.68s` at $b=4$**); `ToupleGDD-FT` `409.95`.
-  - `CA-GrQc`: `IMM` `361.45 ± 1.28` (`0.78s`); `GLIE-GT` `354.54 ± 1.49` (`4.41s` CPU / `1.10s` T4 / **`0.43s` at $b=4$**); `GNN-Rank` `284.26`; `ToupleGDD-FT` `346.85`.
+  - `ego-Facebook`: `IMM` `1199.93 ± 5.79` (`11.25s` CPU); `GLIE (Adaptive)` `1192.07 ± 1.62` (`3.41s` CPU / `1.15s` T4); `GLIE (CELF)` `1192.07 ± 1.62` (`15.44s` CPU); `GLIE-GT (b=1)` `1186.55 ± 3.44` (`13.45s` CPU / `3.51s` T4); `GLIE-GT (b=4)` **`1186.24 ± 5.68`** (`3.42s` CPU / `1.66s` T4); `ToupleGDD` `1167.44`; `ToupleGDD-FT` `1183.48` (`3.54s` CPU); `S2V-DQN` `1155.36`.
+  - `Wiki-Vote`: `GNN-Rank` `457.18 ± 3.70`; `GLIE-GT (b=4)` **`456.23 ± 3.10`** (`2.22s` CPU / `0.97s` T4); `GLIE-GT (b=1)` `455.31 ± 2.43` (`8.77s` CPU / `2.53s` T4); `IMM` `453.37 ± 2.91` (`0.91s`); `ToupleGDD-FT` `444.01`; `S2V-DQN` `126.37`.
+  - `CA-HepTh`: `GLIE (CELF)` **`493.13 ± 3.91`** (`4.85s` CPU); `IMM` `488.05 ± 3.50` (`0.77s`); `GLIE (Adaptive)` `484.36` (`1.73s` CPU); `GLIE-GT (b=1)` `476.81 ± 4.08` (`7.47s` CPU / `1.85s` T4); `GLIE-GT (b=4)` `475.50` (`1.92s` CPU / `0.68s` T4).
+  - `CA-GrQc`: `GLIE (CELF)` **`361.61 ± 1.50`** (`2.11s` CPU); `IMM` `361.45 ± 1.28` (`0.78s`); `GLIE-GT (b=1)` `354.54 ± 1.49` (`3.75s` CPU / `1.10s` T4); `GLIE-GT (b=4)` `348.50` (`0.91s` CPU / `0.43s` T4); `GNN-Rank` `284.26`; `ToupleGDD-FT` `346.85`.
+- **10,000-MC Paired Wilcoxon & 3-Seed Training Stability:**
+  - `seeds={42, 123, 999}`: `val_mae = 0.7394 ± 0.0111`, `ego-Facebook = 1196.58 ± 2.88`, `CA-GrQc = 357.34 ± 0.85`.
+  - `10,000-MC`: `GLIE-GT` significantly beats `Degree` & CRN `CELF` on all 4 graphs ($p \le 0.0273$); ties `b=4` statistically on `ego-Facebook` ($p=0.1934$) and `Wiki-Vote` ($p=0.0645$); and `GLIE (CELF)` leads `CA-HepTh` (`495.45`) and `CA-GrQc` (`362.76`).
 - **Large-Scale SNAP (`Tesla T4`, $k=20$, 5x150 MC):**
-  - `Email-Enron` (`36.7K N / 367.7K E`): `GLIE-GT (b=4)` **`10575.38 ± 46.87`** in **`4.38s`** ($55.9\times$ faster than `IMM 12K RR` at `244.72s`, `11023.99`).
-  - `soc-Epinions1` (`75.9K N / 508.8K E`): `GLIE-GT (b=4)` **`8477.17 ± 41.71`** in **`5.59s`** ($10.0\times$ faster than `IMM 12K RR` at `55.99s`, `8591.86`).
+  - `Email-Enron` (`36.7K N / 367.7K E`): `GLIE-GT (b=4)` **`10575.38 ± 46.87`** in **`4.38s`** ($55.9\times$ faster than Python `IMM 12K RR` at `244.72s`, `11023.99`; `Degree` `10626.43` in `0.26s`).
+  - `soc-Epinions1` (`75.9K N / 508.8K E`): `GLIE-GT (b=4)` **`8477.17 ± 41.71`** in **`5.59s`** ($10.0\times$ faster than Python `IMM 12K RR` at `55.99s`, `8591.86`; `GNN-Rank` `8686.34`, `Degree` `8571.78`).
 - **Cross-Regime (`Constant-IC p=0.10`, `LT`, `k=50`):**
-  - `CA-GrQc (Const p=0.10)`: `GLIE-GT` `458.87 ± 1.14` (vs `GNN-Rank` collapse `134.49`).
-  - `CollegeMsg-T1 (LT)`: `GLIE-GT` **`394.06 ± 1.09`** (**#1 overall** in `0.59s`, vs `CELF-LT` `375.48`).
-  - `CA-GrQc (k=50)`: base `GLIE-GT` `599.80` -> `GLIE-GT-HighK` **`615.59 ± 2.72`** (`+15.8` nodes).
+  - `CA-GrQc (Const p=0.10)`: `GLIE-GT` `458.87 ± 1.14` (vs CRN `CELF` `395.86`, `GNN-Rank` collapse `134.49`).
+  - `CollegeMsg-T1 (LT)`: `GLIE-GT` **`394.06 ± 1.09`** (**#1 overall** in `0.60s`, vs CRN `CELF-LT` `370.44`).
+  - `CA-GrQc (k=50)`: base `GLIE-GT` `599.80` -> `GLIE-GT-HighK` **`615.59 ± 2.72`** (`+15.8` nodes, vs `GLIE` `641.42`).
 - **Dynamic Temporal ($T_1$--$T_5$, $k=15$):**
   - **5-seed WC CI:** `CollegeMsg` `GLIE-GT` **`323.80 ± 1.34`** (`0.43s` T4) > `IMM` (`321.85`); `sx-mathoverflow` `1973.47 ± 14.18` (`1.53s` vs `IMM` `7.52s`, $T_5$ `2339.7` > `IMM` `2322.3` vs `Static-Freeze` `1484.04`).
   - **Frequency-Weighted:** `GLIE-GT` runs $8.1\times$ faster than `IMM` on `CollegeMsg` (`0.47s` vs `3.79s`) and $25.0\times$ faster on `sx-mathoverflow` (`1.43s` vs `35.83s`).
-  - **Time-Respecting Continuous IC:** `Static-T1` leads bursty `CollegeMsg` (`p=0.08`: `835.74` vs `803.61`–`810.09`), while dynamic seeding beats `Static-T1` on hub-shifting `email-Eu-core-temporal` (`p=0.02`: `613.59`–`616.59` vs `610.73`).
-- **Interpretability (`RQ4`):** Confounder-controlled under uniform `Constant-IC (p=0.10)`, `GLIE-GT` assigns **`25.001`** normalized attention to bridges vs **`0.975`** to redundant triangles on `ego-Facebook` (**$25.6\times$**).
+  - **Time-Respecting Continuous IC:** `Static-T1` leads bursty `CollegeMsg` (`p=0.08`: `835.74` vs `803.61`–`810.09`), while dynamic seeding beats `Static-T1` & `IMM (Dyn)` on hub-shifting `email-Eu-core-temporal` (`p=0.02`: `GLIE-GT` **`615.34 ± 1.01`** and `GLIE` **`616.59 ± 0.90`** vs `IMM` `611.81` and `Static-T1` `610.73`).
+- **Interpretability (`RQ4` + Untrained Null):** Under uniform `Constant-IC (p=0.10)` on `CA-HepTh`, untrained random weights stay flat (`0.975` vs `0.980`), while trained `GLIE-GT` reaches **`4.05x` median** (`1.032` vs `0.255`) and **`2.23x` mean** (`1.873` vs `0.840`). On `ego-Facebook`, untrained hub-spokes reach `5.690` (`25.001` trained; median `1.000` vs `0.000`).
 
 ---
 
 ## 5. Pending Human / Pre-Submission Steps (Where We Left Off)
-1. **Verify Target Conference Page Limit:** `paper/main.pdf` is currently **9 pages**. If submitting to a strict **8-page** CFP, remove 1 figure (e.g., `Fig. 7` ablation bar plot, already tabulated in Table VI) or tighten float placement to fit 8 pages; 9–10 page venues can submit as-is.
-2. **Author Emails & Supervisor Approval:** Replace placeholder `@dtu.ac.in` emails in `paper/main.tex` (lines 28–29), confirm author order, and get sign-off from Dr. Sanjay Kumar.
-3. **Blindness Mode & Similarity Check:** Set `\anonymoustrue` in `paper/main.tex` (line 15) for double-blind venues and run `paper/main.pdf` through DTU Turnitin/iThenticate before uploading `paper/GLIE_GT_Conference_Paper.zip` to Overleaf/submission portal.
+1. **Author Emails & Supervisor Approval:** Replace institutional email handles `{divyanshsingh, garvitgandhi, kartikeyjindal, sanjaykumar}@dtu.ac.in` in `paper/main.tex` (line 28) if exact handles differ, confirm author order, and get sign-off from Dr. Sanjay Kumar.
+2. **Blindness Mode & Similarity Check:** Set `\anonymoustrue` in `paper/main.tex` (line 15) for double-blind venues, verify exact venue page limit (`paper/main.pdf` is already trimmed cleanly to **8 pages**), and run `paper/main.pdf` through DTU Turnitin/iThenticate before uploading `paper/GLIE_GT_Conference_Paper.zip` to Overleaf/submission portal.
 
 ---
 
 ## 6. Change Log
+- **2026-12-11 (Panel Audit Resolution & 8-Page Paper):** Fixed every methodological, statistical, and code flaw identified in peer review: added CRN in `CELF`/`UBI`, clean `No-EdgeFeat` bias/gate bypass in `src/models.py`, deduplicated seed state carry-over in `TimeRespectingICGraph` (`613.59 -> 615.34 ± 1.01`), separated `GLIE (CELF)` vs `GLIE (Adaptive)` and pure Apple M4 CPU vs Tesla T4 GPU tables, unified `M=8` + 5-seed dynamic CI + untrained null control in `src/ablations.py`, ran 250-episode `ToupleGDD-FT`, 3-seed training stability (`0.7394 ± 0.0111`), and `10,000`-MC paired Wilcoxon tests, completed DOIs/pages in `paper/references.bib`, rewrote `paper/main.tex` with candid framing, and compiled cleanly to **8 pages** (`zero Overfull \hbox`).
 - **2026-12-11 (README Overhaul):** Rewrote `README.md` with team/supervisor metadata, `GLIE-GT` architecture highlights, headline static/large-scale/cross-regime/dynamic/interpretability results, complete repository structure tree, and cross-platform reproduction & LaTeX build commands, then pushed to `https://github.com/divyanshxcode/influence-maximization` (`main`).
 - **2026-12-11 (GitHub Sync):** Initialized Git repository on top of remote commit `9f933db`, updated `.gitignore` to ignore `external_baselines/ToupleGDD/` (tracking `external_baselines/eval_touplegdd.py` and `external_baselines/finetune_touplegdd.py`), and pushed commit `7529a83` to `https://github.com/divyanshxcode/influence-maximization` (`main`).
 - **2026-12-11:** Completed all 5 research extensions (`Email-Enron`, `soc-Epinions1`, block-greedy $b \in \{1,2,4\}$, `GLIE-GT-HighK`, 5-seed dynamic CIs, frequency-weighted dynamic, `TimeRespectingICGraph`, and `ToupleGDD-FT` RL fine-tuning on Colab T4); fixed PyTorch `2.14+` STE `clamp(0.0, 1.0)` boundary gradient in `src/models.py`; generated `extensions_scaling_pareto.pdf`; updated `paper/main.tex`, compiled 9-page `paper/main.pdf` (zero Overfull `\hbox`), rebuilt `paper/GLIE_GT_Conference_Paper.zip`, and created `HANDOVER.md` + `.agents/rules/keep-handover-updated.md`.
