@@ -19,19 +19,22 @@ import torch
 from src.baselines import (
     celf_seeds,
     degree_seeds,
+    imm_cpp_seeds,
     imm_seeds,
     pagerank_seeds,
     random_seeds,
 )
-from src.data_loader import load_dynamic_snapshots, load_static_graph
-from src.ic_simulator import FastICGraph
+from src.data_loader import assign_constant_cascade_probs, load_dynamic_snapshots, load_static_graph
+from src.ic_simulator import FastICGraph, FastLTGraph
 from src.models import (
     GLIEEstimator,
     GLIEGraphTransformer,
+    GLIEOriginalBaseline,
     graph_to_tensor_data,
     neural_adaptive_select,
     neural_celf_select,
 )
+from src.run_manifest import count_model_parameters, resolve_paper_run_dir, sha256_file
 
 ROOT_DIR = Path(__file__).resolve().parent
 CKPT_DIR = ROOT_DIR / "checkpoints"
@@ -52,15 +55,38 @@ DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 def load_models():
     glie = GLIEEstimator(in_dim=6, hidden_dim=64, num_layers=3)
     glie_gt = GLIEGraphTransformer(in_dim=6, hidden_dim=64, num_layers=3, num_heads=4, dropout=0.1)
+    glie_orig = GLIEOriginalBaseline(in_dim=2, hidden_dim=64, num_layers=3)
     glie_p = CKPT_DIR / "glie.pt"
     gt_p = CKPT_DIR / "glie_gt.pt"
+    orig_p = CKPT_DIR / "glie_orig.pt"
+    meta: Dict[str, Dict] = {}
     if glie_p.exists() and gt_p.exists():
         glie.load_state_dict(torch.load(glie_p, map_location=DEVICE, weights_only=True))
         glie_gt.load_state_dict(torch.load(gt_p, map_location=DEVICE, weights_only=True))
         glie.to(DEVICE).eval()
         glie_gt.to(DEVICE).eval()
-        return glie, glie_gt, True
-    return glie.to(DEVICE), glie_gt.to(DEVICE), False
+        meta["glie"] = {
+            "file": glie_p.name,
+            "params": count_model_parameters(glie)["total"],
+            "sha256": (sha256_file(glie_p) or "")[:10],
+        }
+        meta["glie_gt"] = {
+            "file": gt_p.name,
+            "params": count_model_parameters(glie_gt)["total"],
+            "sha256": (sha256_file(gt_p) or "")[:10],
+        }
+        orig_loaded = False
+        if orig_p.exists():
+            glie_orig.load_state_dict(torch.load(orig_p, map_location=DEVICE, weights_only=True))
+            glie_orig.to(DEVICE).eval()
+            orig_loaded = True
+            meta["glie_orig"] = {
+                "file": orig_p.name,
+                "params": count_model_parameters(glie_orig)["total"],
+                "sha256": (sha256_file(orig_p) or "")[:10],
+            }
+        return glie, glie_gt, (glie_orig if orig_loaded else None), meta, True
+    return glie.to(DEVICE), glie_gt.to(DEVICE), None, meta, False
 
 
 @st.cache_resource
@@ -138,19 +164,86 @@ def main():
     st.title("Dynamic Influence Maximization: GNN (GLIE) & Graph Transformer")
     st.caption("DTU/CSE/BTP/GP067 | Guide: Dr. Sanjay Kumar | Comparative Study on Static & Temporal SNAP Networks")
 
-    glie, glie_gt, ckpts_ok = load_models()
+    glie, glie_gt, glie_orig, ckpt_meta, ckpts_ok = load_models()
     if not ckpts_ok:
-        st.warning("Model checkpoints not found in `checkpoints/`. Run `python -m src.train` and `python -m src.evaluate` first.")
+        st.warning("Model checkpoints not found in `checkpoints/`. Run `python -m src.train` or `python -m src.quick_reproduce` first.")
 
     tab1, tab2, tab3 = st.tabs(["📊 Benchmark Results", "⚡ Live Interactive Demo", "🧠 Architecture & Roadmap"])
 
     with tab1:
-        st.subheader("Static & Dynamic Experimental Benchmarks")
+        st.subheader("Static & Prospective Dynamic Benchmarks")
+        run_dir = resolve_paper_run_dir()
+        matched_file = (run_dir / "matched_benchmarks.json") if run_dir else None
+        prosp_file = (run_dir / "prospective_dynamic.json") if run_dir else None
+        manifest_file = (run_dir / "manifest.json") if run_dir else None
         static_file = RESULTS_DIR / "static_results.json"
         dynamic_file = RESULTS_DIR / "dynamic_results.json"
         hist_file = RESULTS_DIR / "training_history.json"
 
-        if static_file.exists() and dynamic_file.exists():
+        if run_dir and matched_file and matched_file.exists() and prosp_file and prosp_file.exists():
+            manifest = json.loads(manifest_file.read_text(encoding="utf-8")) if (manifest_file and manifest_file.exists()) else {}
+            matched = json.loads(matched_file.read_text(encoding="utf-8"))
+            prosp = json.loads(prosp_file.read_text(encoding="utf-8"))
+            hw = manifest.get("hardware", {})
+            st.info(
+                f"**Provenance: Historical Saved Benchmark Run** `{run_dir.name}` | "
+                f"Git `{str(manifest.get('git', {}).get('commit', ''))[:8]}` | "
+                f"CPU threads: `{matched.get('num_threads', hw.get('torch_num_threads', 1))}` | "
+                f"GLIE-GT `{ckpt_meta.get('glie_gt', {}).get('params', 129929):,}` params (`sha256:{ckpt_meta.get('glie_gt', {}).get('sha256', 'unknown')}`)"
+            )
+
+            st.markdown("### 1. Prospective Dynamic Evaluation (Causal Prefix -> Strictly Future Events)")
+            for ds_name in ["CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow"]:
+                if ds_name not in prosp:
+                    continue
+                st.markdown(f"**{ds_name} — Regime A (`k = 15`/window)**")
+                rows_p = []
+                for mode in ("equal_events", "equal_duration"):
+                    smap = prosp[ds_name][mode]["regime_a_per_window_refresh"]["summary"]
+                    for m_name, st_m in smap.items():
+                        rows_p.append({
+                            "Window Mode": mode,
+                            "Policy": m_name,
+                            "Future Spread": st_m["mean_future_spread"],
+                            "Delta (Mem - Method)": st_m["paired_diff_glie_gt_mem_minus_method"],
+                            "Wilcoxon p": st_m["wilcoxon_p_vs_mem"],
+                            "Inactive %": st_m["mean_inactive_pct"],
+                            "Repeat %": st_m["mean_repeat_pct"],
+                            "Time (s)": st_m["mean_runtime_sec"],
+                        })
+                st.dataframe(pd.DataFrame(rows_p), use_container_width=True, hide_index=True)
+
+            for fname in ["prospective_dynamic_comparison.png", "pareto_latency_vs_spread.png"]:
+                p = PLOTS_DIR / fname
+                if p.exists():
+                    st.image(str(p), use_container_width=True)
+
+            st.markdown("### 2. Matched Single-Thread CPU Static Comparison (10,000 Shared Worlds, `k = 20`)")
+            ds_keys = list(matched["static_paired_10k"].keys())
+            for row_start in range(0, len(ds_keys), 2):
+                cols = st.columns(2)
+                for col, ds_name in zip(cols, ds_keys[row_start : row_start + 2]):
+                    ds = matched["static_paired_10k"][ds_name]
+                    rows = []
+                    for m, info in ds["methods"].items():
+                        rows.append({
+                            "Method": m,
+                            "10K-MC Spread": info["mean_10k"],
+                            "Delta vs CELF": info["diff_vs_celf"],
+                            "Prep (s)": info["graph_prep_sec"],
+                            "Selection (s)": info["selection_sec"],
+                            "Total (s)": info["total_sec"],
+                        })
+                    col.markdown(f"**{ds_name}** (`{ds['num_nodes']}` nodes, `{ds['num_edges']}` directed edges)")
+                    col.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+
+            f_cols = st.columns(2)
+            for idx, fname in enumerate(["hop_cutoff_comparison.png", "fairness_extension.png"]):
+                p = PLOTS_DIR / fname
+                if p.exists():
+                    f_cols[idx].image(str(p), use_container_width=True)
+        elif static_file.exists() and dynamic_file.exists():
+            st.info("**Provenance: Legacy Static/Dynamic Benchmark JSONs**")
             static_res = json.loads(static_file.read_text(encoding="utf-8"))
             dynamic_res = json.loads(dynamic_file.read_text(encoding="utf-8"))
 
@@ -208,11 +301,17 @@ def main():
                 st.subheader("Inductive Training Convergence (Small Synthetic Graphs → Real SNAP Graphs)")
                 st.image(str(PLOTS_DIR / "training_curves.png"), use_container_width=True)
         else:
-            st.info("No evaluation JSONs found yet. Run `python -m src.evaluate` to populate benchmark results.")
+            st.info("No evaluation JSONs found yet. Run `python -m src.quick_reproduce` or `python -m src.run_full_benchmark`.")
 
     with tab2:
-        st.subheader("Live Seed Selection & Independent Cascade Simulation")
-        c1, c2, c3, c4 = st.columns(4)
+        st.subheader("Live Seed Selection & Diffusion Simulation")
+        if ckpts_ok:
+            st.caption(
+                f"Active Checkpoints — `GLIE-GT`: {ckpt_meta['glie_gt']['params']:,} params "
+                f"(`sha256:{ckpt_meta['glie_gt']['sha256']}`) | `GLIE-Adapted`: {ckpt_meta['glie']['params']:,} params "
+                f"(`sha256:{ckpt_meta['glie']['sha256']}`)"
+            )
+        c1, c2, c3, c4, c5 = st.columns(5)
         ds_choice = c1.selectbox(
             "Network Dataset",
             [
@@ -231,15 +330,26 @@ def main():
                 "GLIE-GT Adaptive (Proposed)",
                 "GLIE-GT CELF",
                 "GLIE Adaptive (Base)",
-                "IMM (RR Martingale)",
-                "CELF (Greedy MC)",
+                "GLIE-Orig (CELF)",
+                "IMM (C++ -O3)",
+                "IMM (Python)",
+                "CELF (Fixed-World)",
                 "PageRank",
                 "Degree",
                 "Random",
             ],
         )
-        budget_k = c3.slider("Seed Budget (k)", min_value=5, max_value=25, value=10, step=5)
-        mc_trials = c4.slider("Verification MC Sims", min_value=100, max_value=500, value=250, step=50)
+        diff_mode = c3.selectbox(
+            "Diffusion Model",
+            [
+                "Weighted Cascade (IC)",
+                "Constant-IC (p=0.10)",
+                "Linear Threshold (LT)",
+            ],
+        )
+        budget_k = c4.slider("Seed Budget (k)", min_value=5, max_value=50, value=20, step=5)
+        block_size = c5.selectbox("GLIE-GT Block Size (b)", [1, 2, 4], index=0)
+        mc_trials = st.slider("Verification Live-Edge Trials", min_value=100, max_value=1000, value=250, step=50)
 
         snap_idx = 0
         if "Dynamic" in ds_choice:
@@ -248,20 +358,34 @@ def main():
             snap_labels = [lbl for lbl, _ in snaps]
             chosen_lbl = st.selectbox("Select Chronological Snapshot", snap_labels)
             snap_idx = snap_labels.index(chosen_lbl)
-            G = snaps[snap_idx][1]
+            base_G = snaps[snap_idx][1]
         else:
             raw_name = ds_choice.split(" (")[0]
-            G = get_static_graph(raw_name)
+            base_G = get_static_graph(raw_name)
+
+        G = assign_constant_cascade_probs(base_G.copy(), p=0.10) if diff_mode == "Constant-IC (p=0.10)" else base_G
+        sim = FastLTGraph(G) if diff_mode == "Linear Threshold (LT)" else FastICGraph(G)
 
         if st.button("🚀 Run Influence Maximization", type="primary"):
-            with st.spinner(f"Running {method_choice} on {ds_choice}..."):
+            if method_choice.startswith("GLIE") and not ckpts_ok:
+                st.error("Train or restore neural checkpoints to run this method.")
+                return
+            with st.spinner(f"Live computing {method_choice} on {ds_choice} ({diff_mode})..."):
                 edge_attn_map = None
+                prep_sec = 0.0
+                sel_sec = 0.0
+                used_ckpt = "Classical / Non-Neural"
                 if method_choice.startswith("GLIE-GT"):
+                    used_ckpt = f"{ckpt_meta['glie_gt']['file']} ({ckpt_meta['glie_gt']['params']:,} params, sha256:{ckpt_meta['glie_gt']['sha256']})"
                     if "Adaptive" in method_choice:
-                        seeds, runtime, _ = neural_adaptive_select(glie_gt, G, budget_k, top_m_verify=4, device=str(DEVICE))
+                        seeds, runtime, ninfo = neural_adaptive_select(
+                            glie_gt, G, budget_k, top_m_verify=8, block_size=int(block_size), device=str(DEVICE)
+                        )
+                        prep_sec = float(ninfo.get("graph_prep_sec", 0.0))
+                        sel_sec = float(ninfo.get("selection_sec", runtime))
                     else:
-                        seeds, runtime, _ = neural_celf_select(glie_gt, G, budget_k, candidate_limit=120, batch_size=8, device=DEVICE)
-                    # Extract learned edge attention weights for visualization
+                        seeds, runtime, _ = neural_celf_select(glie_gt, G, budget_k, candidate_limit=200, batch_size=8, device=DEVICE)
+                        sel_sec = runtime
                     g_data = graph_to_tensor_data(G, device=DEVICE)
                     mask = torch.zeros((1, g_data.num_nodes), dtype=torch.float32, device=DEVICE)
                     mask[0, seeds] = 1.0
@@ -274,27 +398,50 @@ def main():
                         (int(src_cpu[i]), int(dst_cpu[i])): float(attn_np[i])
                         for i in range(len(attn_np))
                     }
+                elif method_choice == "GLIE-Orig (CELF)":
+                    if glie_orig is None:
+                        st.error("checkpoints/glie_orig.pt not found.")
+                        return
+                    used_ckpt = f"{ckpt_meta['glie_orig']['file']} ({ckpt_meta['glie_orig']['params']:,} params, sha256:{ckpt_meta['glie_orig']['sha256']})"
+                    seeds, runtime, _ = neural_celf_select(glie_orig, G, budget_k, candidate_limit=200, batch_size=8, device=DEVICE)
+                    sel_sec = runtime
                 elif method_choice.startswith("GLIE"):
-                    seeds, runtime, _ = neural_adaptive_select(glie, G, budget_k, top_m_verify=4, device=str(DEVICE))
-                elif method_choice.startswith("IMM"):
+                    used_ckpt = f"{ckpt_meta['glie']['file']} ({ckpt_meta['glie']['params']:,} params, sha256:{ckpt_meta['glie']['sha256']})"
+                    seeds, runtime, ninfo = neural_adaptive_select(glie, G, budget_k, top_m_verify=8, device=str(DEVICE))
+                    prep_sec = float(ninfo.get("graph_prep_sec", 0.0))
+                    sel_sec = float(ninfo.get("selection_sec", runtime))
+                elif method_choice == "IMM (C++ -O3)":
+                    seeds, runtime, _ = imm_cpp_seeds(G, budget_k, eps=0.25, seed=42)
+                    sel_sec = runtime
+                elif method_choice == "IMM (Python)":
                     seeds, runtime, _ = imm_seeds(G, budget_k, eps=0.25, seed=42)
+                    sel_sec = runtime
                 elif method_choice.startswith("CELF"):
-                    seeds, runtime, _ = celf_seeds(G, budget_k, mc_sims=80, candidate_limit=120)
+                    seeds, runtime, _ = celf_seeds(G, budget_k, mc_sims=100, seed=42, candidate_limit=250, simulator=sim)
+                    sel_sec = runtime
                 elif method_choice == "PageRank":
                     seeds, runtime = pagerank_seeds(G, budget_k)
+                    sel_sec = runtime
                 elif method_choice == "Degree":
                     seeds, runtime = degree_seeds(G, budget_k)
+                    sel_sec = runtime
                 else:
                     seeds, runtime = random_seeds(G, budget_k)
+                    sel_sec = runtime
 
-                ic = FastICGraph(G)
-                mean_sp, std_sp = ic.estimate_spread_with_std(seeds, mc_sims=mc_trials, seed=42)
-                _, sample_waves = ic.simulate_once(seeds, np.random.default_rng(7))
+                mean_sp, std_sp = sim.estimate_spread_with_std(seeds, mc_sims=mc_trials, seed=42)
+                if isinstance(sim, FastICGraph):
+                    _, sample_waves = sim.simulate_once(seeds, np.random.default_rng(7))
+                else:
+                    sample_waves = [seeds]
 
+            st.success(
+                f"**Provenance: Live Computed** | Checkpoint: `{used_ckpt}` | Diffusion: `{diff_mode}` | Budget: `k={budget_k}` | Block: `b={block_size}`"
+            )
             m1, m2, m3, m4 = st.columns(4)
             m1.metric("Graph Size", f"{G.number_of_nodes()}N / {G.number_of_edges()}E")
             m2.metric("Expected Spread", f"{mean_sp:.2f} ± {std_sp:.1f}")
-            m3.metric("Selection Time", f"{runtime:.3f} s")
+            m3.metric("Total Time (Prep+Sel)", f"{runtime:.3f} s ({prep_sec:.2f}+{sel_sec:.2f})")
             m4.metric("Selected Seeds", f"{len(seeds)} nodes")
 
             st.write("**Top Selected Seed Node IDs:**", seeds)
@@ -302,20 +449,21 @@ def main():
             st.pyplot(fig, use_container_width=True)
 
     with tab3:
+        gt_p = ckpt_meta.get("glie_gt", {}).get("params", 129929)
+        gl_p = ckpt_meta.get("glie", {}).get("params", 33537)
+        or_p = ckpt_meta.get("glie_orig", {}).get("params", 29057)
         st.subheader("How GLIE-GT Extends GLIE for Dynamic Influence Maximization")
         st.markdown(
-            """
-            1. **Base Paper (GLIE — Panagopoulos et al., ASONAM 2023):**
-               - Parameterizes a theoretical multi-hop upper bound of Independent Cascade spread using weighted message passing:
-                 $H^{(l+1)} = \\text{ReLU}([H^{(l)}, A_{\\text{in}} H^{(l)}] W^{(l)})$.
-               - Trained inductively on small synthetic graphs (60–240 nodes) and evaluated zero-shot on larger real SNAP graphs.
-            2. **Proposed Extension (`GLIE-GT`):**
-               - Anchors non-seed readout with an **analytical 4-hop IC union upper bound** $u_v^{(4)}$ so unreachable nodes contribute exactly zero regardless of graph size.
-               - Replaces blind neighbor summation with **Sparse Multi-Head Graph Transformer Attention** conditioned on edge cascade probabilities $p(u, v)$ plus a **Gated Diffusion Skip Stream**.
-               - Propagates aligned cross-snapshot hidden node states $H_{t-1} \\to H_t$ across chronological snapshots $G_1, \\dots, G_T$ and selects seeds via $\\mathcal{O}(k)$ **Gradient-Guided Adaptive Neural Selection**.
-            3. **Conference-Ready Deliverables (`paper/`):**
-               - Expanded benchmarks (`CA-HepTh`, `CA-GrQc`, `sx-mathoverflow`, `IMM`, `Static-Freeze`, `UBI`).
-               - Architectural & dynamic ablations (`src/ablations.py`) and bridge-vs-triangle edge attention interpretability (`8.6x` selectivity on `ego-Facebook`).
+            f"""
+            1. **Base Models (`GLIE-Orig` {or_p:,} params & `GLIE-Adapted` {gl_p:,} params):**
+               - Parameterizes an inductive multi-hop upper bound on synthetic graphs (60–240 nodes) and evaluates zero-shot on SNAP graphs.
+            2. **Proposed Extension (`GLIE-GT`, {gt_p:,} verified parameters):**
+               - Anchors non-seed readout with an **analytical 4-hop IC union upper bound** $u_v^{{(4)}}$ (Proposition 1: zero contribution beyond 4 hops).
+               - Replaces neighbor summation with **Sparse Multi-Head Graph Transformer Attention** conditioned on $p(u, v)$ plus a **Gated Diffusion Skip Stream**.
+               - Supports tunable **block-greedy selection** ($b \\in \\{{1, 2, 4\\}}$) trading latency against marginal submodular overlap, and **strictly causal prospective temporal carry-over** ($H_{{t-1}} \\to H_t$).
+            3. **Trustworthy Experimental Suite (`src/run_full_benchmark.py` & `src/build_all_artifacts.py`):**
+               - **Prospective Causal Evaluation** (Regimes A & B, equal-event vs equal-duration binning, post-decision inactivity tracking, Static-Freeze / Degree / Fixed-World CELF controls).
+               - **Matched 1-Thread CPU Comparisons** alongside compiled `C++17 (-O3)` IMM, 3-seed multi-checkpoint variance, causal cut-bridge perturbation (`nx.bridges`), and `email-Eu-core` department fairness (`Fair-Maximin`).
             """
         )
 

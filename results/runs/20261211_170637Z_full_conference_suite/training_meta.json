@@ -1,0 +1,24 @@
+{
+  "offline_times": {
+    "GLIE": 22.99,
+    "GLIE-GT": 161.58
+  },
+  "extra_ckpts": {
+    "GLIE-Orig": {
+      "train_sec": 18.18,
+      "best_val_mae": 0.761
+    },
+    "GLIE-GT-s42": {
+      "train_sec": 140.62,
+      "best_val_mae": 0.7773
+    },
+    "GLIE-GT-s123": {
+      "train_sec": 130.63,
+      "best_val_mae": 0.7643
+    },
+    "GLIE-GT-s999": {
+      "train_sec": 131.48,
+      "best_val_mae": 0.7678
+    }
+  }
+}

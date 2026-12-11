@@ -1,0 +1,25 @@
+\begin{table}[t]
+\centering
+\caption{Causal Cut-Bridge Validation ($p=0.10$) and Case-Study Win/Loss Dissection Against Fixed-World CELF.}
+\label{tab:causal_bridge_winloss}
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\multicolumn{6}{l}{\textit{(a) True Cut-Bridges (\texttt{nx.bridges}, $\min\deg\ge 2$), Degree-Matched Controls, and Attention Muting}} \\
+Graph & Cut Br. & Deg-Match Ctrl & Orig Spread & Muted Bridge (Flips) & Muted Ctrl (Flips) \\
+\midrule
+\texttt{CA-HepTh} & 2.171 & 1.651 & 878.88 & 879.02 (1) & 876.95 (1) \\
+\texttt{CA-GrQc} & 2.820 & 1.464 & 458.37 & 458.37 (0) & 458.09 (1) \\
+\texttt{ego-Facebook} & 0.000 & 0.000 & 3059.79 & 3059.79 (0) & 3059.79 (0) \\
+\midrule
+\multicolumn{6}{l}{\textit{(b) Win (\texttt{CA-GrQc} Const-0.1) \& Loss (\texttt{CollegeMsg-T1} LT) Dissection vs.\ CELF}} \\
+Case (Overlap) & Method & 1-Hop Nbrs & Out-W Sum & Cascade Ov\,\% & Hop 1 / Hop 2--4 / Hop $\ge 5$ \\
+\midrule
+CA-GrQc Const (J=0.11) & FW-CELF & 508 & 67.4 & 77.5\% & 63.2 / 257.9 / 0.0 \\
+ & GLIE-GT & 644 & 72.4 & 64.5\% & 71.2 / 283.2 / 0.0 \\
+CollegeMsg LT (J=0.60) & FW-CELF & 453 & 178.0 & 18.2\% & -- / -- / -- \\
+ & GLIE-GT & 485 & 195.4 & 25.2\% & -- / -- / -- \\
+\bottomrule
+\end{tabular}}
+\end{table}

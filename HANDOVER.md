@@ -4,8 +4,9 @@
 
 - **Project:** Dynamic Influence Maximization in Social Networks using Graph Neural Networks (`GLIE`) and Sparse Graph Transformers (`GLIE-GT`)
 - **Team / Origin:** DTU/CSE/BTP/GP067 — Divyansh Singh, Garvit Gandhi, Kartikey Jindal (Supervisor: Dr. Sanjay Kumar), Delhi Technological University
-- **Last Updated:** 2026-12-11
-- **Current Milestone:** All core benchmarks, 5 research extensions, external PyG baselines, Tesla T4 CUDA runs, and 9-page IEEEtran PDF (`paper/main.pdf`) are complete and verified.
+- **Last Updated:** 2026-12-12
+- **Active Immutable Paper Run (`results/PAPER_RUN_ID.txt`):** `20261211_170637Z_full_conference_suite`
+- **Current Milestone:** All 25 experimental, architectural, causal-prospective, diagnostic, fairness, single-source generation, unit test (`8/8` passing), report/slide, and 10-page IEEEtran PDF (`paper/main.pdf`, compiled cleanly with Tectonic, zero `Overfull \hbox` warnings) tasks are complete and verified.
 
 ---
 
@@ -21,23 +22,23 @@
 
 ### Common Commands
 ```bash
-# 1. Run interactive Streamlit demo
+# 1. Run all unit tests (diffusion + strict prospective temporal causality + manifest invariants)
+.venv_mac/bin/python -m unittest discover -s tests -v
+
+# 2. Quick (<2 min) smoke benchmark without touching PAPER_RUN_ID.txt
+.venv_mac/bin/python -m src.quick_reproduce
+
+# 3. Regenerate ALL LaTeX tables, vector PDF/PNG figures, Word report, PPTX slides & demo_summary.json
+.venv_mac/bin/python -m src.build_all_artifacts
+
+# 4. Run full end-to-end immutable conference suite (creates results/runs/<run_id>/)
+.venv_mac/bin/python -m src.run_full_benchmark
+
+# 5. Launch interactive Streamlit demo (displays live vs historical provenance, WC/Const-IC/LT, block size b in {1,2,4})
 .venv_mac/bin/streamlit run app.py
 
-# 2. Retrain base models (CPU/GPU)
-.venv_mac/bin/python -m src.train
-
-# 3. Run core static + dynamic + constant-IC benchmarks
-.venv_mac/bin/python -m src.evaluate
-
-# 4. Run ablations, attention interpretability, high-budget k=50, LT, and M-sensitivity
-.venv_mac/bin/python -m src.ablations
-.venv_mac/bin/python -m src.extra_benchmarks
-.venv_mac/bin/python -m src.extra_benchmarks --sensitivity-and-case
-
-# 5. Re-generate extension scaling plot & compile conference PDF
-.venv_mac/bin/python -m src.extensions --plot
-.venv_mac/bin/tectonic -X compile paper/main.tex
+# 6. Compile conference PDF cleanly via Tectonic
+cd paper && ../.venv_mac/bin/tectonic -X compile main.tex
 ```
 
 ---
@@ -95,11 +96,15 @@ Given a directed weighted graph $G = (V, E, p)$:
 ### Checkpoints, Results, Bundles & Paper
 - **Checkpoints (`checkpoints/`):** `glie.pt` (`135 KB`), `glie_gt.pt` (`530 KB`, primary), `glie_gt_k50.pt` (`532 KB`, high-budget ablation), `gnn_rank.pt` (`135 KB`).
 - **Results (`results/`):** `static_results.json`, `dynamic_results.json`, `constant_ic_results.json`, `ablation_results.json`, `extra_benchmarks.json`, `cuda_gpu_timings.json`, `touplegdd_results.json`, `touplegdd_finetuned_results.json`, `extensions_results.json`, `training_history.json`, plus plots in `results/plots/`.
+- **Model Suite & Parameter Inventory (`collect_checkpoint_inventory`):** `GLIEOriginalBaseline` (`glie_orig.pt`, **27,073** params, 2D features, unmasked ReLU propagation via CELF), `GNNRanker` (`gnn_rank.pt`, **33,473** params), `GLIEEstimator` (`glie.pt`, **33,537** params), and `GLIEGraphTransformer` (`glie_gt.pt`, **129,929** params; `s42/s123/s999` multi-seed checkpoints; `h2/h4/h6` hop-radius checkpoints; `glie_gt_k50.pt`). Classical baselines include `Degree`, `PageRank`, fixed-world `CELF` (`src/live_edges.py`), Python `IMM`, native compiled `C++17 (-O3)` `IMM` (`src/cpp_imm/imm_solver.cpp`), `Static-Freeze`, `UBI`, plus external `S2V-DQN` / `ToupleGDD`.
+- **Group 1–5 Conference Pipeline Modules (`src/`):**
+  - `src/prospective_dynamic.py`: Prefix-only ($W_1 \dots W_t$) selection evaluated strictly on unseen future interactions ($> t_{\mathrm{cut}}$) under both `equal_events` and `equal_duration` binning, Regime A ($k=15$/window) & Regime B ($K=15$ cumulative staged), post-decision inactivity %, and `H_{t-1}` memory reset ablation.
+  - `src/convincing_benchmarks.py`: Matched 1-thread CPU benchmarks (`torch.set_num_threads(1)`), graph prep vs selection timing, peak RSS, 3-seed training variance, and $k \in \{5,20,50\} \times b \in \{1,2,4\}$ Pareto matrix.
+  - `src/model_diagnostics.py`: Hop-cutoff empirical mass (`>4` hops) + 2/4/6-hop gate comparison, within-block redundancy & 2-stage rescoring (`rescore_block=True`), `nx.bridges` cut-bridge degree-matched causal muting, win/loss dissection, and `email-Eu-core-department-labels` `Fair-Maximin` extension.
+  - `src/run_manifest.py`, `src/run_full_benchmark.py`, `src/build_all_artifacts.py`, `src/quick_reproduce.py`, `tests/test_temporal_correctness.py`: Immutable run tracking, single-source LaTeX/figure/report/PPTX/UI generation, quick <2 min reproduction, and 8-test automated verification.
 - **Paper (`paper/`):**
-  - `paper/main.tex` + `paper/references.bib` (verified BibTeX metadata/DOIs) + vector `.pdf` figures in `paper/figures/`.
-  - `paper/main.pdf` (`335.5 KB`, **8 pages**, compiled cleanly with Tectonic, zero `Overfull \hbox` warnings).
-  - `paper/GLIE_GT_Conference_Paper.zip` (Overleaf-ready source + figures).
-- **Colab Packaging & Repo Config:** `BTP_Colab_Bundle.zip`, `colab_cuda_runner.ipynb`, `.gitignore`, `app.py`.
+  - `paper/main.tex`, `paper/generated_tables.tex`, `paper/tables/*.tex`, `paper/references.bib`, vector `.pdf`/`.png` figures in `paper/figures/` (including `pareto_latency_vs_spread.pdf`, `prospective_dynamic_comparison.pdf`, `hop_cutoff_comparison.pdf`, `fairness_extension.pdf`).
+  - `paper/main.pdf` (`303.0 KB`, **10 pages**, compiled cleanly with Tectonic, zero `Overfull \hbox`, zero undefined citations/references) and `paper/GLIE_GT_Conference_Paper.zip` (`2.8 MB`).
 
 ---
 
@@ -135,6 +140,7 @@ Given a directed weighted graph $G = (V, E, p)$:
 ---
 
 ## 6. Change Log
+- **2026-12-12 (Full 25-Item Conference Upgrade & Immutable Run `20261211_170637Z_full_conference_suite`):** Implemented and executed all 25 improvements across 5 groups: (1) Strictly causal prospective evaluation (`src/prospective_dynamic.py`) under both `equal_events` and `equal_duration` windows, Regimes A & B, known-node eligibility, inactivity % tracking, and `H_{t-1}` memory reset ablation; (2) Matched 1-thread M4 CPU comparisons against fixed-world CELF, compiled `C++17 (-O3)` IMM (`src/cpp_imm/imm_solver.cpp`), `GLIE-Orig` (27,073 params), 3-seed training variance (`{42,123,999}`: `0.42–1.42` std < `1.76–3.05` within-MC std), prep/sel/peak memory breakdown, and $k\in\{5,20,50\}\times b\in\{1,2,4\}$ Pareto matrix; (3) Empirical beyond-4-hop IC mass + 2/4/6-hop gate comparison, `b=4` intra-block rescoring (`1188.32 -> 1191.08` on `ego-Facebook`), true `nx.bridges` degree-matched causal muting, `CA-GrQc Const-0.10` / `CollegeMsg-T1 LT` dissection, and `email-Eu-core` department `Fair-Maximin` extension (`least_served=0.3297`, `disparity=0.0349`); (4) Single-source `src/build_all_artifacts.py` generating `paper/generated_tables.tex`, `paper/tables/*.tex`, refreshed plots/report (`129,929` params verified)/slides/`results/demo_summary.json`, Streamlit provenance badges, `<2 min` `src/quick_reproduce.py`, and `8/8` passing `unittest` checks; (5) Updated `paper/main.tex` (10 pages, zero `Overfull \hbox`), rebuilt `paper/GLIE_GT_Conference_Paper.zip`, updated `README.md` & `HANDOVER.md`, and pushed to GitHub.
 - **2026-12-11 (Panel Audit Resolution & 8-Page Paper):** Fixed every methodological, statistical, and code flaw identified in peer review: added CRN in `CELF`/`UBI`, clean `No-EdgeFeat` bias/gate bypass in `src/models.py`, deduplicated seed state carry-over in `TimeRespectingICGraph` (`613.59 -> 615.34 ± 1.01`), separated `GLIE (CELF)` vs `GLIE (Adaptive)` and pure Apple M4 CPU vs Tesla T4 GPU tables, unified `M=8` + 5-seed dynamic CI + untrained null control in `src/ablations.py`, ran 250-episode `ToupleGDD-FT`, 3-seed training stability (`0.7394 ± 0.0111`), and `10,000`-MC paired Wilcoxon tests, completed DOIs/pages in `paper/references.bib`, rewrote `paper/main.tex` with candid framing, and compiled cleanly to **8 pages** (`zero Overfull \hbox`).
 - **2026-12-11 (README Overhaul):** Rewrote `README.md` with team/supervisor metadata, `GLIE-GT` architecture highlights, headline static/large-scale/cross-regime/dynamic/interpretability results, complete repository structure tree, and cross-platform reproduction & LaTeX build commands, then pushed to `https://github.com/divyanshxcode/influence-maximization` (`main`).
 - **2026-12-11 (GitHub Sync):** Initialized Git repository on top of remote commit `9f933db`, updated `.gitignore` to ignore `external_baselines/ToupleGDD/` (tracking `external_baselines/eval_touplegdd.py` and `external_baselines/finetune_touplegdd.py`), and pushed commit `7529a83` to `https://github.com/divyanshxcode/influence-maximization` (`main`).

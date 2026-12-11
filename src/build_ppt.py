@@ -7,11 +7,14 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any, Dict, Optional
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
+
+from src.run_manifest import resolve_paper_run_dir
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT_DIR / "results"
@@ -62,8 +65,21 @@ def _add_notes(slide, notes: str) -> None:
     slide.notes_slide.notes_text_frame.text = notes
 
 
+def _load_opt(path: Path) -> Optional[Dict[str, Any]]:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
 def build_ppt() -> Path:
     train_hist = json.loads((RESULTS_DIR / "training_history.json").read_text(encoding="utf-8"))
+    run_dir = resolve_paper_run_dir()
+    manifest = _load_opt(run_dir / "manifest.json") if run_dir else None
+    matched = _load_opt(run_dir / "matched_benchmarks.json") if run_dir else None
+    prosp = _load_opt(run_dir / "prospective_dynamic.json") if run_dir else None
+    fair = _load_opt(run_dir / "fairness_extension.json") if run_dir else None
+    cbridge = _load_opt(run_dir / "causal_bridge_validation.json") if run_dir else None
+    ckpts = (manifest or {}).get("checkpoints", {})
+    gt_params = ckpts.get("glie_gt.pt", {}).get("params", train_hist.get("glie_gt_params", 129929))
+    glie_params = ckpts.get("glie.pt", {}).get("params", train_hist.get("glie_params", 33537))
 
     prs = Presentation()
     prs.slide_width = Inches(13.333)
@@ -131,56 +147,101 @@ def build_ppt() -> Path:
 
     # Slide 5: Experimental Setup & Datasets
     s5 = prs.slides.add_slide(blank)
-    _add_header(s5, "Datasets & Inductive Training Setup", "Trained on synthetic graphs (60–180N), tested zero-shot on SNAP benchmarks")
+    _add_header(s5, "Datasets & Inductive Training Setup", "Trained on synthetic graphs (60–240N), tested zero-shot on 9 SNAP networks")
     _add_bullets(s5, 0.7, 1.35, 5.6, 5.4, [
-        f"Training Data: {train_hist['train_graphs']} train + {train_hist['val_graphs']} val synthetic graphs + 12 temporal sequences.",
+        f"Training Data: {train_hist['train_graphs']} train + {train_hist['val_graphs']} val synthetic graphs + 12 evolving sequences.",
         f"Labels: {train_hist['samples_per_graph']} seed sets/graph, {train_hist['mc_sims']} MC trials each, SmoothL1 + Ranking Loss.",
-        f"GLIE Best Val MAE: {train_hist['GLIE']['best_val_mae'][0]:.3f} nodes.",
-        f"GLIE-GT Best Val MAE: {train_hist['GLIE-GT']['best_val_mae'][0]:.3f} nodes ({min(train_hist['GLIE-GT']['val_mape']):.1f}% MAPE).",
-        "Static SNAP: ego-Facebook, Wiki-Vote, CA-HepTh (9,875N) & CA-GrQc (5,241N), budgets k = 5..20.",
-        "Dynamic SNAP: CollegeMsg, email-Eu-core-temporal & sx-mathoverflow (5 snapshots each, k = 15).",
-    ], font_pt=14.0)
+        f"Model Sizes: GLIE ({glie_params:,} params) | GLIE-GT ({gt_params:,} params, 4-hop finite support gate).",
+        f"Val MAE: GLIE {train_hist['GLIE']['best_val_mae'][0]:.3f} nodes | GLIE-GT {train_hist['GLIE-GT']['best_val_mae'][0]:.3f} nodes ({min(train_hist['GLIE-GT']['val_mape']):.1f}% MAPE).",
+        "Static & Fairness SNAP: ego-Facebook, Wiki-Vote, CA-HepTh, CA-GrQc, email-Eu-core-department-labels.",
+        "Prospective Dynamic SNAP: CollegeMsg, email-Eu-core-temporal & sx-mathoverflow (strictly causal prefix->future splits).",
+    ], font_pt=13.5)
     s5.shapes.add_picture(str(PLOTS_DIR / "training_curves.png"), Inches(6.4), Inches(1.75), width=Inches(6.4))
-    _add_notes(s5, "3:30-4:30: Highlight inductive generalization and unseen-graph MAE curves.")
+    _add_notes(s5, "3:30-4:30: Highlight inductive generalization, exact verified parameter counts, and unseen-graph MAE curves.")
 
-    # Slide 6: Static Results - Spread
+    # Slide 6: Static Pareto & Matched CPU Comparison
     s6 = prs.slides.add_slide(blank)
-    _add_header(s6, "Static Benchmark: Influence Spread vs Seed Budget", "ego-Facebook and Wiki-Vote (200 MC verification runs)")
-    s6.shapes.add_picture(str(PLOTS_DIR / "static_spread_comparison.png"), Inches(0.65), Inches(1.4), width=Inches(12.0))
-    _add_notes(s6, "4:30-5:30: Compare Random/Degree/PageRank vs CELF vs GLIE vs GLIE-GT across k=5..20 honestly.")
+    if matched and (PLOTS_DIR / "pareto_latency_vs_spread.png").exists():
+        fb_m = matched["static_paired_10k"]["ego-Facebook"]["methods"]
+        sub6 = (
+            f"10K Shared Worlds (1-Thread M4 CPU): ego-FB GLIE-GT b=1->{fb_m['GLIE-GT (b=1)']['mean_10k']:.2f} ({fb_m['GLIE-GT (b=1)']['selection_sec']:.2f}s) "
+            f"to b=4->{fb_m['GLIE-GT (b=4)']['mean_10k']:.2f} ({fb_m['GLIE-GT (b=4)']['selection_sec']:.2f}s); FW-CELF {fb_m['CELF (Fixed-World)']['mean_10k']:.2f}"
+        )
+        _add_header(s6, "Matched Static Pareto Trade-Off (Spread vs. Time)", sub6)
+        s6.shapes.add_picture(str(PLOTS_DIR / "pareto_latency_vs_spread.png"), Inches(1.1), Inches(1.3), width=Inches(11.1))
+    else:
+        _add_header(s6, "Static Benchmark: Influence Spread vs Seed Budget", "10,000 Shared Live-Edge Worlds & Fixed-World CELF Baseline")
+        s6.shapes.add_picture(str(PLOTS_DIR / "static_spread_comparison.png"), Inches(0.65), Inches(1.4), width=Inches(12.0))
+    _add_notes(s6, "4:30-5:30: Compare Fixed-World CELF, C++ IMM, GLIE, and GLIE-GT block sizes b=1..4 on matched 1-thread CPU.")
 
-    # Slide 7: Static Results - Runtime Speedup
+    # Slide 7: Static Runtime Breakdown & Cross-Regime Robustness
     s7 = prs.slides.add_slide(blank)
-    _add_header(s7, "Static Benchmark: Runtime Speedup", "ego-Facebook: GLIE 5.26s (20.1x faster), GLIE-GT 16.48s (6.4x faster) vs CELF 105.70s (M=8)")
-    s7.shapes.add_picture(str(PLOTS_DIR / "static_runtime_comparison.png"), Inches(1.4), Inches(1.35), width=Inches(10.5))
-    _add_notes(s7, "5:30-6:20: Highlight wall-clock speedup of GLIE and GLIE-GT compared to Monte Carlo CELF.")
+    if matched:
+        ca_c = matched["cross_regime_paired_2k"]["CA-GrQc (Constant-IC)"]
+        sub7 = (
+            f"Matched 1-Thread Prep+Selection Latency | Cross-Regime CA-GrQc Const p=0.10: "
+            f"GLIE-GT {ca_c['GLIE-GT (b=1)']['mean_2k']:.2f} vs FW-CELF {ca_c['CELF (Fixed-World)']['mean_2k']:.2f}"
+        )
+    else:
+        sub7 = "Matched 1-Thread M4 CPU Prep + Selection Latency (Fixed-World CELF Included)"
+    _add_header(s7, "Deployment Latency & Cross-Regime Robustness", sub7)
+    s7.shapes.add_picture(str(PLOTS_DIR / "static_runtime_comparison.png"), Inches(1.3), Inches(1.35), width=Inches(10.6))
+    _add_notes(s7, "5:30-6:20: Explain prep vs selection time honestly: C++ IMM wins raw 1-thread CPU speed while GLIE-GT shines on Constant-IC & block tuning.")
 
-    # Slide 8: Dynamic Snapshots Results
+    # Slide 8: Prospective Dynamic Evaluation (Centerpiece)
     s8 = prs.slides.add_slide(blank)
-    _add_header(s8, "Dynamic Snapshots: CollegeMsg & email-Eu-core-temporal", "Per-snapshot spread adaptation over chronological windows T1–T5 (k = 15)")
-    s8.shapes.add_picture(str(PLOTS_DIR / "dynamic_snapshots_spread.png"), Inches(0.6), Inches(1.4), width=Inches(12.1))
-    _add_notes(s8, "6:20-7:20: Show how network spread fluctuates across time snapshots T1..T5 and how neural models beat/match CELF.")
+    _add_header(
+        s8,
+        "Main Contribution: Strictly Causal Prospective Dynamic IM",
+        "Prefix W_1..W_t selection scored strictly on unseen future interactions > t_cut (Equal-Events vs Equal-Duration)",
+    )
+    img8 = PLOTS_DIR / ("prospective_dynamic_comparison.png" if (PLOTS_DIR / "prospective_dynamic_comparison.png").exists() else "dynamic_snapshots_spread.png")
+    s8.shapes.add_picture(str(img8), Inches(0.55), Inches(1.4), width=Inches(12.2))
+    _add_notes(s8, "6:20-7:20: Highlight prospective Regime A/B evaluation, Static-Freeze decay & inactivity cost, and H_{t-1} ablation.")
 
-    # Slide 9: Dynamic Runtime & Seed Retention + Live Demo Note
+    # Slide 9: Prospective Telemetry, Post-Decision Inactivity & Live Demo
     s9 = prs.slides.add_slide(blank)
-    _add_header(s9, "Dynamic Runtime, Seed Turnover & Live Streamlit Demo", "Low Jaccard seed retention proves static seeds go stale across time windows")
+    _add_header(
+        s9,
+        "Prospective Latency, Node Inactivity & Live Demo Provenance",
+        "Tracking post-decision node churn alongside real-time Streamlit checkpoint provenance",
+    )
     s9.shapes.add_picture(str(PLOTS_DIR / "dynamic_runtime_and_turnover.png"), Inches(0.6), Inches(1.35), width=Inches(12.0))
     _add_bullets(s9, 0.7, 5.95, 11.8, 1.1, [
-        "Live Demo (Streamlit): Interactive seed selection, 2-hop cascade graph, and GLIE-GT edge-attention visualization.",
-    ], font_pt=14.5)
-    _add_notes(s9, "7:20-8:30: Explain seed turnover, 4x-18x dynamic speedup, and switch to Streamlit app for 60-sec live demo.")
+        f"Live Demo (Streamlit): Displays active checkpoint ({gt_params:,} params, SHA-256), Diffusion selector (WC/Const-IC/LT), and Live vs Historical provenance.",
+    ], font_pt=14.0)
+    _add_notes(s9, "7:20-8:30: Explain post-decision inactivity cost across datasets and launch the live Streamlit UI.")
 
-    # Slide 10: Conclusion & Conference Readiness
+    # Slide 10: Conclusion & Verified Conference Package
     s10 = prs.slides.add_slide(blank)
-    _add_header(s10, "Conclusion, Ablations & Conference Manuscript", "From BTP prototype to complete IEEE conference package")
-    _add_bullets(s10, 0.7, 1.45, 11.8, 5.2, [
-        "Delivered: PyTorch GLIE, GLIE-GT (4-hop reachability mask + H_{t-1}->H_t), GNN-Rank, IMM, UBI, Static-Freeze, CELF, 7 SNAP benchmarks.",
-        "Static, Const-IC & LT: GLIE-GT hits 455.31 on Wiki-Vote, 458.87 under Const-IC p=0.10, and #1 (394.06) on CollegeMsg-T1 LT.",
-        "Dynamic Adaptation: +84.7% spread over Static-Freeze at T5 on sx-mathoverflow (16.6x faster than CELF, 52.0x faster than UBI).",
-        "Confounder-Free Interpretability: 25.6x bridge-vs-triangle attention selectivity under equal-prob Const-IC (p=0.10) on ego-Facebook.",
-        "Conference Ready: Audited IEEEtran LaTeX draft + full verified BibTeX + vector PDF figures in paper/GLIE_GT_Conference_Paper.zip.",
-    ], font_pt=15.0)
-    _add_notes(s10, "8:30-9:20: Summarize Phase-I achievements and clear Phase-II milestones. Finish under 10 mins.")
+    b10 = [
+        f"Verified Checkpoints: GLIE ({glie_params:,} params) & GLIE-GT ({gt_params:,} params) across 3 training seeds plus Panagopoulos-style GLIE-Orig.",
+        "Prospective Evaluation: Causal prefix-to-future Regimes A & B with equal-event vs equal-duration sensitivity and Static-Freeze / CELF / Degree controls.",
+    ]
+    if matched:
+        fb_m = matched["static_paired_10k"]["ego-Facebook"]["methods"]
+        ca_c = matched["cross_regime_paired_2k"]["CA-GrQc (Constant-IC)"]
+        b10.append(
+            f"Headline Pareto & Cross-Regime: ego-FB b=1->4 cuts selection {fb_m['GLIE-GT (b=1)']['selection_sec']:.2f}s->{fb_m['GLIE-GT (b=4)']['selection_sec']:.2f}s "
+            f"({fb_m['GLIE-GT (b=1)']['mean_10k']:.2f} vs {fb_m['GLIE-GT (b=4)']['mean_10k']:.2f}); "
+            f"CA-GrQc Const-0.10 GLIE-GT {ca_c['GLIE-GT (b=1)']['mean_2k']:.2f} vs FW-CELF {ca_c['CELF (Fixed-World)']['mean_2k']:.2f}."
+        )
+    if cbridge and "CA-HepTh" in cbridge:
+        cb = cbridge["CA-HepTh"]
+        b10.append(
+            f"Causal Cut-Bridge Validation: Non-leaf cut bridges on CA-HepTh receive {cb['deg_matched_cut_mean']:.3f} vs {cb['deg_matched_nonbridge_mean']:.3f} degree-matched control attention."
+        )
+    if fair:
+        fm = fair["methods"]
+        b10.append(
+            f"SNAP Fairness Extension (email-Eu-core): Fair-Maximin lifts least-served dept activation to "
+            f"{fm['Fair-Maximin']['least_served_group_fraction']:.3f} vs {fm['CELF (Fixed-World)']['least_served_group_fraction']:.3f} (FW-CELF)."
+        )
+    b10.append(f"Single-Source Artifacts: Immutable run {run_dir.name if run_dir else 'legacy'} generates all LaTeX tables, figures, report & slides.")
+
+    _add_header(s10, "Conclusion, Verified Evidence & Conference Readiness", "Every claim generated directly from immutable run artifacts")
+    _add_bullets(s10, 0.7, 1.45, 11.8, 5.2, b10, font_pt=14.0)
+    _add_notes(s10, "8:30-9:20: Summarize strictly verified contributions, honest CPU/GPU limits, and reproducibility guarantees.")
 
     prs.save(OUT_PPTX)
     return OUT_PPTX

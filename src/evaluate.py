@@ -61,13 +61,12 @@ def load_trained_models() -> Tuple[GLIEEstimator, GLIEGraphTransformer, GNNRanke
     glie_path = CKPT_DIR / "glie.pt"
     gt_path = CKPT_DIR / "glie_gt.pt"
     rank_path = CKPT_DIR / "gnn_rank.pt"
-    if not glie_path.exists() or not gt_path.exists():
+    if not all(path.is_file() for path in (glie_path, gt_path, rank_path)):
         raise FileNotFoundError("Checkpoints missing. Run `python -m src.train` first.")
 
     glie.load_state_dict(torch.load(glie_path, map_location=DEVICE, weights_only=True))
     glie_gt.load_state_dict(torch.load(gt_path, map_location=DEVICE, weights_only=True))
-    if rank_path.exists():
-        gnn_rank.load_state_dict(torch.load(rank_path, map_location=DEVICE, weights_only=True))
+    gnn_rank.load_state_dict(torch.load(rank_path, map_location=DEVICE, weights_only=True))
     glie.to(DEVICE).eval()
     glie_gt.to(DEVICE).eval()
     gnn_rank.to(DEVICE).eval()
@@ -313,6 +312,7 @@ def evaluate_dynamic_datasets(
                     "spread_mean": round(mean_sp, 2),
                     "spread_std": round(std_sp, 2),
                     "runtime_sec": round(runtime, 4),
+                    "global_seeds": sorted(global_seeds),
                     "seed_retention_jaccard": round(jaccard, 3) if jaccard is not None else None,
                 }
                 print(f"  [{m_name:13s}] spread={mean_sp:6.2f} | time={runtime:6.3f}s")
@@ -668,6 +668,7 @@ def _fast_update_neural_and_constant(
                     "spread_mean": round(msp, 2),
                     "spread_std": round(ssp, 2),
                     "runtime_sec": round(rt, 4),
+                    "global_seeds": sorted(gids),
                     "seed_retention_jaccard": round(jacc, 3) if jacc is not None else None,
                 }
             snap_entry["methods"] = {m: snap_entry["methods"][m] for m in DYNAMIC_METHODS if m in snap_entry["methods"]}
@@ -676,8 +677,7 @@ def _fast_update_neural_and_constant(
     const_res = evaluate_constant_ic_datasets(glie, glie_gt, gnn_rank, p=0.10, k=20, eval_mc=eval_mc, celf_mc=100)
     # Attach 5-seed CI on Constant-IC results using the already-computed seed sets (no duplicate CELF run)
     targets = [
-        ("CA-GrQc (Const p=0.10)", assign_constant_cascade_probs(load_static_graph("CA-GrQc"), p=p_val))
-        if False else ("CA-GrQc (Const p=0.10)", assign_constant_cascade_probs(load_static_graph("CA-GrQc"), p=0.10)),
+        ("CA-GrQc (Const p=0.10)", assign_constant_cascade_probs(load_static_graph("CA-GrQc"), p=0.10)),
         ("CollegeMsg-T1 (Const p=0.10)", assign_constant_cascade_probs(load_dynamic_snapshots("CollegeMsg", num_snapshots=5)[0][1], p=0.10)),
     ]
     for label, G in targets:

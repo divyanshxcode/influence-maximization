@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\caption{Fair Outreach Extension on \texttt{email-Eu-core} with True SNAP Department Labels ($k=20$, 18 Departments of Size $\ge 20$).}
+\label{tab:fairness_ext}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Method & Total Reach & Mean Dept Frac & Least-Served Dept & Max--Min Disparity \\
+\midrule
+Degree & 348.80 & 0.3524 & 0.3197 & 0.0606 \\
+CELF (Fixed-World) & 349.58 & 0.3525 & 0.3212 & 0.0576 \\
+GLIE-GT & 349.88 & 0.3503 & 0.3207 & 0.0639 \\
+Fair-Maximin & 335.06 & 0.3453 & \textbf{0.3297} & 0.0349 \\
+\bottomrule
+\end{tabular}}
+\end{table}

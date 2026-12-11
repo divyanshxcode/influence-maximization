@@ -1,0 +1,188 @@
+{
+  "ego-Facebook": {
+    "k=5": {
+      "b=1": {
+        "mean_2k": 932.71,
+        "std_5block": 4.69,
+        "diff_vs_b1": 0.0,
+        "runtime_sec": 8.9843
+      },
+      "b=2": {
+        "mean_2k": 932.71,
+        "std_5block": 4.69,
+        "diff_vs_b1": 0.0,
+        "runtime_sec": 5.083
+      },
+      "b=4": {
+        "mean_2k": 932.71,
+        "std_5block": 4.69,
+        "diff_vs_b1": 0.0,
+        "runtime_sec": 3.434
+      }
+    },
+    "k=20": {
+      "b=1": {
+        "mean_2k": 1187.36,
+        "std_5block": 2.56,
+        "diff_vs_b1": 0.0,
+        "runtime_sec": 31.7542
+      },
+      "b=2": {
+        "mean_2k": 1175.52,
+        "std_5block": 2.28,
+        "diff_vs_b1": -11.83,
+        "runtime_sec": 15.8681
+      },
+      "b=4": {
+        "mean_2k": 1187.6,
+        "std_5block": 2.22,
+        "diff_vs_b1": 0.24,
+        "runtime_sec": 8.088
+      }
+    },
+    "k=50": {
+      "b=1": {
+        "mean_2k": 1366.34,
+        "std_5block": 2.7,
+        "diff_vs_b1": 0.0,
+        "runtime_sec": 79.5714
+      },
+      "b=2": {
+        "mean_2k": 1364.46,
+        "std_5block": 2.67,
+        "diff_vs_b1": -1.88,
+        "runtime_sec": 39.3101
+      },
+      "b=4": {
+        "mean_2k": 1365.95,
+        "std_5block": 2.92,
+        "diff_vs_b1": -0.39,
+        "runtime_sec": 20.9938
+      }
+    }
+  },
+  "Wiki-Vote": {
+    "k=5": {
+      "b=1": {
+        "mean_2k": 207.6,
+        "std_5block": 1.62,
+        "diff_vs_b1": 0.0,
+        "runtime_sec": 5.4596
+      },
+      "b=2": {
+        "mean_2k": 207.6,
+        "std_5block": 1.62,
+        "diff_vs_b1": 0.0,
+        "runtime_sec": 3.37
+      },
+      "b=4": {
+        "mean_2k": 207.6,
+        "std_5block": 1.62,
+        "diff_vs_b1": 0.0,
+        "runtime_sec": 2.3364
+      }
+    },
+    "k=20": {
+      "b=1": {
+        "mean_2k": 454.28,
+        "std_5block": 2.71,
+        "diff_vs_b1": 0.0,
+        "runtime_sec": 21.2562
+      },
+      "b=2": {
+        "mean_2k": 455.64,
+        "std_5block": 2.55,
+        "diff_vs_b1": 1.35,
+        "runtime_sec": 10.691
+      },
+      "b=4": {
+        "mean_2k": 455.64,
+        "std_5block": 2.55,
+        "diff_vs_b1": 1.35,
+        "runtime_sec": 6.1205
+      }
+    },
+    "k=50": {
+      "b=1": {
+        "mean_2k": 696.26,
+        "std_5block": 1.54,
+        "diff_vs_b1": 0.0,
+        "runtime_sec": 52.8728
+      },
+      "b=2": {
+        "mean_2k": 696.51,
+        "std_5block": 1.73,
+        "diff_vs_b1": 0.26,
+        "runtime_sec": 26.4326
+      },
+      "b=4": {
+        "mean_2k": 694.83,
+        "std_5block": 1.55,
+        "diff_vs_b1": -1.43,
+        "runtime_sec": 13.9535
+      }
+    }
+  },
+  "CA-GrQc": {
+    "k=5": {
+      "b=1": {
+        "mean_2k": 123.13,
+        "std_5block": 1.75,
+        "diff_vs_b1": 0.0,
+        "runtime_sec": 2.1201
+      },
+      "b=2": {
+        "mean_2k": 122.18,
+        "std_5block": 0.73,
+        "diff_vs_b1": -0.95,
+        "runtime_sec": 1.2519
+      },
+      "b=4": {
+        "mean_2k": 122.13,
+        "std_5block": 1.09,
+        "diff_vs_b1": -1.0,
+        "runtime_sec": 0.8718
+      }
+    },
+    "k=20": {
+      "b=1": {
+        "mean_2k": 355.34,
+        "std_5block": 1.52,
+        "diff_vs_b1": 0.0,
+        "runtime_sec": 7.8772
+      },
+      "b=2": {
+        "mean_2k": 346.84,
+        "std_5block": 1.86,
+        "diff_vs_b1": -8.5,
+        "runtime_sec": 4.0147
+      },
+      "b=4": {
+        "mean_2k": 347.81,
+        "std_5block": 2.03,
+        "diff_vs_b1": -7.54,
+        "runtime_sec": 2.0295
+      }
+    },
+    "k=50": {
+      "b=1": {
+        "mean_2k": 598.23,
+        "std_5block": 3.6,
+        "diff_vs_b1": 0.0,
+        "runtime_sec": 19.6736
+      },
+      "b=2": {
+        "mean_2k": 606.02,
+        "std_5block": 3.66,
+        "diff_vs_b1": 7.78,
+        "runtime_sec": 9.8964
+      },
+      "b=4": {
+        "mean_2k": 609.51,
+        "std_5block": 2.77,
+        "diff_vs_b1": 11.28,
+        "runtime_sec": 5.1629
+      }
+    }
+  }
+}

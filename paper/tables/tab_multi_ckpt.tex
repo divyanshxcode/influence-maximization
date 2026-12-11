@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\caption{Training-Seed Variability Across 3 Independent Checkpoints ($\{42,123,999\}$) vs.\ Within-Cascade Monte Carlo Uncertainty ($k=20$, 2,000 Paired Trials).}
+\label{tab:multi_ckpt}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+Task & Across-Ckpt Mean $\pm$ Std & Within-MC Std & Min--Max Ckpt \\
+\midrule
+ego-Facebook WC k=20 & $1191.56 \pm 1.30$ & 3.05 & 1189.73--1192.48 \\
+Wiki-Vote WC k=20 & $453.46 \pm 0.42$ & 2.38 & 453.08--454.05 \\
+CA-GrQc WC k=20 & $357.59 \pm 1.42$ & 2.10 & 356.25--359.55 \\
+CA-GrQc Const-0.10 k=20 & $456.60 \pm 0.82$ & 1.76 & 455.69--457.68 \\
+CollegeMsg-T1 LT k=20 & $393.88 \pm 1.20$ & 2.35 & 392.50--395.42 \\
+\bottomrule
+\end{tabular}}
+\end{table}

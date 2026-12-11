@@ -32,7 +32,7 @@ class FastICGraph:
     ) -> Tuple[int, List[List[int]]]:
         """Run one Independent Cascade simulation, returning total activated count and wave layers."""
         active = np.zeros(self.num_nodes, dtype=bool)
-        valid_seeds = [int(s) for s in seeds if 0 <= int(s) < self.num_nodes]
+        valid_seeds = list(dict.fromkeys(int(s) for s in seeds if 0 <= int(s) < self.num_nodes))
         if not valid_seeds:
             return 0, []
 
@@ -130,7 +130,7 @@ class FastLTGraph:
 
     def simulate_once(self, seeds: Sequence[int], rng: np.random.Generator) -> int:
         active = np.zeros(self.num_nodes, dtype=bool)
-        valid_seeds = [int(s) for s in seeds if 0 <= int(s) < self.num_nodes]
+        valid_seeds = list(dict.fromkeys(int(s) for s in seeds if 0 <= int(s) < self.num_nodes))
         if not valid_seeds:
             return 0
 

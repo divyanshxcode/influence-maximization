@@ -8,10 +8,9 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict
 
 import matplotlib.pyplot as plt
-import networkx as nx
 import numpy as np
 import torch
 
@@ -59,10 +58,10 @@ def run_ablation_suite(eval_mc: int = 400) -> Dict[str, dict]:
     # Build the exact synthetic training split to train No-Gate & No-Edge-Feat ablations fairly
     print("[ablation] Preparing synthetic training split for architectural ablations...")
     graphs = generate_synthetic_training_graphs(num_graphs=88, min_nodes=60, max_nodes=240, seed=42)
-    train_data = build_synthetic_dataset(graphs[:72], samples_per_graph=20, mc_sims=200, seed=101)
-    val_data = build_synthetic_dataset(graphs[72:], samples_per_graph=20, mc_sims=200, seed=202)
+    train_data = build_synthetic_dataset(graphs[:72], samples_per_graph=20, mc_sims=200, seed=101, device=DEVICE)
+    val_data = build_synthetic_dataset(graphs[72:], samples_per_graph=20, mc_sims=200, seed=202, device=DEVICE)
     temp_seqs = generate_synthetic_temporal_sequences(num_sequences=12, num_steps=4, num_nodes=120, seed=303)
-    temp_train_data = build_temporal_sequence_dataset(temp_seqs, samples_per_step=10, mc_sims=200, seed=404)
+    temp_train_data = build_temporal_sequence_dataset(temp_seqs, samples_per_step=10, mc_sims=200, seed=404, device=DEVICE)
 
     gt_no_gate = GLIEGraphTransformer(6, 64, 3, 4, 0.1, use_gate=False, use_edge_feats=True).to(DEVICE)
     gt_no_edge = GLIEGraphTransformer(6, 64, 3, 4, 0.1, use_gate=True, use_edge_feats=False).to(DEVICE)

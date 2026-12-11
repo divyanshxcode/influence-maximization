@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{Gate Radius Comparison ($H_{\mathrm{gate}} \in \{2,4,6\}$) and Block-4 Rescoring Diagnostic. Top: 2/4/6-hop gates under identical training; Bottom: within-block cascade overlap and 2-stage rescoring ($\Delta$ vs.\ parallel $b=4$).}
+\label{tab:diagnostics_hop_block}
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Hop Gate & Val MAE & \texttt{ego-FB} ($k=20$) & \texttt{CA-GrQc} ($k=20$) & \texttt{CA-GrQc} Const-$0.1$ \\
+\midrule
+2-hop Gate & 3.652 & 1196.14 & 353.60 & 429.17 \\
+4-hop Gate & 0.759 & 1194.34 & 353.56 & 457.46 \\
+6-hop Gate & 0.728 & 1204.41 & 354.28 & 456.08 \\
+\midrule
+Block Mode & Dataset & $b=1$ Spread & $b=4$ Parallel (Ov\,\%) & $b=4$ Rescore ($\Delta b_4$, Ov\,\%) \\
+\midrule
+Rescore & CA-GrQc (k=20) & 354.72 & 348.37 (1.9\%) & 348.37 (+0.00, 1.9\%) \\
+Rescore & CA-GrQc (k=50) & 600.52 & 613.93 (1.1\%) & 613.93 (+0.00, 1.1\%) \\
+Rescore & ego-Facebook (k=20) & 1188.24 & 1188.32 (6.0\%) & 1191.08 (+2.76, 5.7\%) \\
+\bottomrule
+\end{tabular}}
+\end{table}

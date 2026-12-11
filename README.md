@@ -3,126 +3,88 @@
 **DTU/CSE/BTP/GP067** — Divyansh Singh, Garvit Gandhi, Kartikey Jindal  
 **Supervisor:** Dr. Sanjay Kumar, Department of Computer Science & Engineering, Delhi Technological University (DTU)
 
-This repository implements an end-to-end **inductive Graph Neural Network (`GLIE`) and Sparse Edge-Conditioned Graph Transformer (`GLIE-GT`)** framework for **Static and Dynamic Influence Maximization (IM)** under **Weighted Cascade (WC)**, **Constant-Probability Independent Cascade (`p = 0.10`)**, **Linear Threshold (`LT`)**, **Frequency-Weighted Dynamic Snapshots**, and **Continuous Time-Respecting Cascades**, accompanied by a conference paper (`paper/main.tex`), pretrained checkpoints, verified CPU/CUDA benchmark logs, and a Streamlit interactive demo (`app.py`).
+This repository implements an inductive **Graph Neural Network (`GLIE`) and Sparse Edge-Conditioned Graph Transformer (`GLIE-GT`)** framework with **strictly causal prospective dynamic evaluation**, matched single-thread CPU and compiled `C++17 (-O3)` IMM baselines, fixed-world CELF verification, mechanistic hop/bridge diagnostics, and a group-fair outreach extension on SNAP department labels.
+
+> **Single-Source Reproducibility (`PAPER_RUN_ID`):** Every reported number, LaTeX table (`paper/tables/*.tex`), macro (`paper/generated_tables.tex`), figure (`paper/figures/`), Word report, PowerPoint deck, and Streamlit provenance summary (`results/demo_summary.json`) is generated automatically from the immutable run directory [`results/runs/20261211_170637Z_full_conference_suite`](results/runs/20261211_170637Z_full_conference_suite) pointed to by [`results/PAPER_RUN_ID.txt`](results/PAPER_RUN_ID.txt).
 
 ---
 
-## Key Contributions & Architecture (`src/models.py`)
+## Key Verified Findings (`20261211_170637Z_full_conference_suite`)
 
-- **Scale-Invariant 6D Structural Node Features:** Normalized seed indicator, log weighted out-degree, log out/in-degrees, log 2-hop reachability proxy, and dynamic node continuity indicator (`compute_node_structural_features`), preventing activation collapse between small synthetic training graphs ($60\text{--}300$ nodes) and large SNAP networks ($4\text{K--}76\text{K}$ nodes).
-- **Analytical 4-Hop IC Union Upper-Bound Masking:** Log-space iterative reachability upper bound (`_compute_union_upper_bound`) guaranteeing zero phantom readout contribution beyond $4$ hops from the seed set (exact on directed trees), using a PyTorch 2.14+ safe straight-through clamp.
-- **Sparse Edge-Conditioned Graph Transformer (`GLIE-GT`, 129,929 params):** $3$-layer $\mathcal{O}(|E|)$ directed Graph Transformer (`hidden_dim=64`, `num_heads=4`) with edge-feature attention biases & sigmoid value gates, parallel diffusion gating, and cross-snapshot temporal state carry-over ($H_{t-1} \to H_t$) via `global_id` alignment.
-- **Block-Greedy Gradient-Guided Seed Selection (`neural_adaptive_select`):** Runs $\lceil k / b \rceil$ passes using gradient sensitivity $\nabla_{\mathbf{s}} \hat{\sigma}(\mathbf{s})$ with batched marginal verification over top-$\max(M, b)$ candidates (`b = 1` standard; `b = 2, 4` block-greedy speedup).
-- **Multi-Regime & Baseline Suite:** Includes `Random`, `Degree`, `PageRank`, `CELF`, martingale `IMM`, `Static-Freeze`, `UBI`, `GNNRanker`, `GLIEEstimator`, and external PyTorch Geometric RL baselines (`S2V-DQN`, pretrained `ToupleGDD`, and WC fine-tuned `ToupleGDD-FT`).
+### 1. Strictly Causal Prospective Dynamic IM (Main Contribution, `k = 15`/window)
+All dynamic policies observe **only** prefix history $W_1 \dots W_t$ and vertices seen by cutoff $t_{\mathrm{cut}}$, and are scored **strictly** on future events ($> t_{\mathrm{cut}}$) under both `equal_events` and `equal_duration` windows:
 
----
+| Windowing | Dataset | `Static-Freeze` (Inact %) | `Degree` | `CELF` (Fixed-World) | `GLIE` (Adapted) | `GLIE-GT` (Reset $H_{t-1}$) | `GLIE-GT` (Mem $H_{t-1}$) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Equal Events | `CollegeMsg` | 192.73 (11.7%) | 229.21 (8.3%) | **233.74** (6.7%) | 231.90 (8.3%) | 228.47 (8.3%) | 228.28 (8.3%) |
+| Equal Events | `email-Eu-core` | 239.35 (0.0%) | 244.24 (0.0%) | 243.86 (0.0%) | 247.09 (0.0%) | 246.68 (0.0%) | **247.93** (0.0%) |
+| Equal Events | `sx-mathoverflow` | 1388.18 (10.0%) | **1873.53** (0.0%) | 1744.84 (3.3%) | 1849.62 (0.0%) | 1843.64 (0.0%) | 1846.85 (0.0%) |
+| Equal Duration | `CollegeMsg` | 119.83 (33.3%) | 138.91 (23.3%) | 135.03 (21.7%) | 139.48 (25.0%) | **140.51** (25.0%) | 137.29 (25.0%) |
+| Equal Duration | `email-Eu-core` | **224.08** (1.7%) | 218.01 (1.7%) | 220.44 (1.7%) | 221.72 (1.7%) | 220.41 (3.3%) | 218.99 (3.3%) |
+| Equal Duration | `sx-mathoverflow` | 1496.73 (13.3%) | **1780.81** (3.3%) | 1614.87 (5.0%) | 1738.73 (1.7%) | 1739.15 (1.7%) | 1740.42 (1.7%) |
 
-## Highlight Benchmark Results (`results/*.json`)
-
-### 1. Static Weighted Cascade ($k = 20$, 5-seed mean spread; Tesla T4 GPU & Apple M4 CPU timings)
-
-| Dataset | $\|V\|$ / $\|E\|$ | `IMM` (CPU) | `GLIE-GT` ($b=1$) | `GLIE-GT` ($b=4$) | `ToupleGDD-FT` | `S2V-DQN` |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `ego-Facebook` | 4,039 / 176,468 | 1199.93 (11.25s) | 1186.55 (3.51s T4 / 13.45s CPU) | **1186.24 (1.66s T4 / 3.42s CPU)** | 1183.48 | 1155.36 |
-| `Wiki-Vote` | 7,115 / 103,689 | 453.37 (0.91s) | 455.31 (2.53s T4 / 8.77s CPU) | **456.23 (0.97s T4 / 2.22s CPU)** | 444.01 | 126.37 |
-| `CA-HepTh` | 9,877 / 51,946 | 488.05 (0.77s) | 476.81 (1.85s T4 / 7.47s CPU) | **475.50 (0.68s T4 / 1.92s CPU)** | 409.95 | — |
-| `CA-GrQc` | 5,242 / 28,968 | 361.45 (0.78s) | 354.54 (1.10s T4 / 3.75s CPU) | **348.50 (0.43s T4 / 0.91s CPU)** | 346.85 | — |
-| `Email-Enron` | 36,692 / 367,662 | 11023.99 (244.72s) | 10567.29 (12.95s T4) | **10575.38 (4.38s T4, $55.9\times$ faster)** | — | — |
-| `soc-Epinions1` | 75,879 / 508,837 | 8591.86 (55.99s) | 8521.65 (23.31s T4) | **8477.17 (5.59s T4, $10.0\times$ faster)** | — | — |
-
-### 2. Cross-Regime, Dynamic Snapshots, Statistical Stability & Interpretability
-- **Selector Isolation & 10,000-MC Paired Wilcoxon Tests:** Separating `GLIE (CELF)` (`495.45` on `CA-HepTh`, `362.76` on `CA-GrQc`) from `GLIE (Adaptive)` shows gradient-guided adaptive search cuts decoding latency by $2.4\times\text{--}4.5\times$ while $3$-seed training stability confirms low initialization variance (`val_mae = 0.7394 ± 0.0111`, `ego-Facebook = 1196.58 ± 2.88`).
-- **Linear Threshold (`CollegeMsg-T1`, `LT`):** `GLIE-GT` ranks **#1 overall** with `394.06 ± 1.09` spread in `0.60s` (beating CRN `CELF-LT` at `370.44`).
-- **Constant-IC (`p = 0.10`, `CA-GrQc`):** `GLIE-GT` achieves `458.87 ± 1.14`, avoiding the ranking collapse of single-pass `GNNRanker` (`134.49`) and outperforming CRN `CELF` (`395.86`).
-- **High-Budget (`k = 50`, `CA-GrQc`):** Fine-tuning on $k \le 55$ (`GLIE-GT-HighK`, `checkpoints/glie_gt_k50.pt`) raises spread from `599.80` to **`615.59 ± 2.72`** (`+15.8` nodes).
-- **Dynamic 5-Snapshot Sequences ($k = 15$, 5-seed WC):** On `CollegeMsg`, `GLIE-GT` reaches **`323.80 ± 1.34`** in `0.43s` T4 (beating `IMM` `321.85`); on `sx-mathoverflow`, `1973.47 ± 14.18` in `1.53s` vs. `IMM` `7.52s` (and `2339.7` vs. `Static-Freeze` `1484.04` at $T_5$). Under repeat-interaction **frequency weighting**, `GLIE-GT` runs $8.1\times$ faster than `IMM` on `CollegeMsg` (`0.47s` vs `3.79s`) and $25.0\times$ faster on `sx-mathoverflow` (`1.43s` vs `35.83s`).
-- **Continuous `TimeRespectingICGraph`:** Validates topology-dependent freshness—`Static-T1` leads bursty `CollegeMsg` (`p=0.08`: `835.74` vs `803.61–810.09`), while dynamic re-seeding outperforms `Static-T1` and `IMM (Dyn)` on hub-shifting `email-Eu-core-temporal` (`p=0.02`: `GLIE-GT` **`615.34 ± 1.01`** and `GLIE` **`616.59 ± 0.90`** vs `IMM` `611.81` and `Static-T1` `610.73`).
-- **Controlled Attention Interpretability (`RQ4` + Untrained Null):** Under equal-probability `Constant-IC (p=0.10)` on `CA-HepTh`, an untrained Transformer stays flat (`0.975` bridges vs `0.980` triangles), whereas trained `GLIE-GT` reaches **`4.05x` median** (`1.032` vs `0.255`) and **`2.23x` mean** (`1.873` vs `0.840`) bridge selectivity. *(On `ego-Facebook`, hub-spoke amplification raises even untrained bridge means to `5.690`, explaining the `25.001` raw mean.)*
+### 2. Matched Single-Thread M4 CPU Static Benchmarks (`k = 20`, 10,000 Shared Live-Edge Worlds)
+- **Pareto Trade-Off (`b = 1 -> b = 4`):** On `ego-Facebook`, moving from block size $b=1$ to $b=4$ cuts 1-thread CPU selection time from **31.30s -> 8.00s** (total 31.66s -> 8.36s; multi-thread historical 13.45s -> 3.42s) while preserving `10K`-world spread (`1186.28` vs `1186.01`).
+- **Fixed-World CELF & C++ IMM:** Vectorized `CELF (Fixed-World)` (`1204.41`, `454.97`, `488.15`, `357.57` across the 4 static WC graphs in `1.31s–3.69s`) and compiled `IMM (C++ -O3)` (`0.10s–0.63s`, `1205.17` on `ego-Facebook`) beat single-thread `GLIE-GT` on 3 of 4 WC graphs, while `GLIE-Adapted (CELF)` tops `CA-HepTh` (`494.85`) and `CA-GrQc` (`362.13`) and `GLIE-Orig (CELF)` reaches `1203.68` on `ego-Facebook`.
+- **Cross-Regime (`2,000` Shared Worlds):** `GLIE-GT (b=1)` leads `CA-GrQc (Constant-IC p=0.10)` by **+42.30 nodes** (`458.73` vs Fixed-World `CELF` `416.43`), whereas `CELF (Fixed-World)` wins both Linear Threshold tasks (`470.46` vs `454.60` on `CA-GrQc`; `406.84` vs `394.40` on `CollegeMsg-T1`).
+- **Diagnostics & Fairness (`email-Eu-core` Departments):**
+  - **Hop Radius:** `30.7%` (`ego-Facebook` WC) and `19.2%` (`CA-GrQc` Const-`0.10`) of real IC activations happen at hop $>4$; a 6-hop gate lifts `ego-Facebook` to `1204.41`, while a 2-hop gate drops `CA-GrQc Const-0.10` by `-28.29` nodes.
+  - **Cut-Bridge Validation (`nx.bridges`):** Degree-matched non-leaf cut bridges earn higher attention on `CA-HepTh` (`2.171` vs `1.651`) and `CA-GrQc` (`2.820` vs `1.464`), while `ego-Facebook` has `0` non-leaf cut bridges; muting bridge attention flips `0–1` seeds.
+  - **Group Fairness (`email-Eu-core-department-labels`):** `Fair-Maximin` lifts the least-served department activation fraction to **`0.3297`** (halving disparity to **`0.0349`** from `GLIE-GT`'s `0.0639`, total reach `335.06` vs `349.88`).
 
 ---
 
 ## Repository Structure
 
 ```text
-├── app.py                               # Interactive Streamlit dashboard
-├── colab_cuda_runner.ipynb              # Tesla T4 CUDA benchmark & baseline runner notebook
-├── HANDOVER.md                          # Detailed technical handover & reproduction guide
-├── requirements.txt                     # Python dependencies
-├── checkpoints/
-│   ├── glie.pt                          # Trained GLIE baseline
-│   ├── glie_gt.pt                       # Primary trained GLIE-GT model
-│   ├── glie_gt_k50.pt                   # High-budget (k <= 55) fine-tuned GLIE-GT
-│   └── gnn_rank.pt                      # Single-pass GNNRanker baseline
+├── app.py                              # Interactive Streamlit UI (live vs historical provenance, WC/Const-IC/LT, b in {1,2,4})
+├── requirements.txt                    # Python dependencies
+├── tests/
+│   ├── test_diffusion.py               # Live-edge world & fixed-world greedy invariants
+│   └── test_temporal_correctness.py    # Strict prospective causality, global_id alignment, rescoring & manifest checks
+├── checkpoints/                        # Verified weights: glie.pt (33,537), glie_gt.pt (129,929), glie_orig.pt (27,073), s42/123/999, h2/h4/h6
 ├── src/
-│   ├── data_loader.py                   # Auto-downloads/caches 9 SNAP datasets + synthetic generators
-│   ├── ic_simulator.py                  # FastICGraph, FastLTGraph, and TimeRespectingICGraph
-│   ├── baselines.py                     # Random, Degree, PageRank, CELF, IMM, Static-Freeze, UBI
-│   ├── models.py                        # GLIEEstimator, GLIEGraphTransformer, GNNRanker, selection algorithms
-│   ├── train.py                         # Offline inductive training -> checkpoints/
-│   ├── evaluate.py                      # Static, dynamic, and Constant-IC benchmarks + plots
-│   ├── ablations.py                     # Architecture ablations + confounder-controlled attention study
-│   ├── extra_benchmarks.py              # Seed diversity, k=50, LT model, M-sensitivity, cascade case study
-│   ├── extensions.py                    # GLIE-GT-HighK, Enron/Epinions1, block-greedy Pareto, 5-seed dynamic, freq/time-respecting IC
-│   ├── diagrams.py                      # Generates vector architecture & pipeline diagrams
-│   ├── build_report.py / build_ppt.py   # BTP report (.docx) and slides (.pptx) generators
-├── external_baselines/
-│   ├── eval_touplegdd.py                # Evaluates pretrained S2V-DQN and ToupleGDD sequentially
-│   └── finetune_touplegdd.py            # Fine-tunes ToupleGDD on Weighted-Cascade RL episodes
-├── results/                             # All JSON benchmark logs and plots/
+│   ├── cpp_imm/imm_solver.cpp          # Native C++17 (-O3) martingale IMM solver (auto-compiled by src/baselines.py)
+│   ├── live_edges.py                   # Common random live-edge worlds for IC and LT
+│   ├── prospective_dynamic.py          # Strictly causal prospective Regime A & Regime B evaluator
+│   ├── convincing_benchmarks.py        # Matched 1-thread CPU, GLIE-Orig, 3-seed variance & k x b Pareto matrix
+│   ├── model_diagnostics.py            # Hop cutoff/gate comparison, block overlap rescoring, causal bridges, win/loss, fairness
+│   ├── run_manifest.py                 # Immutable run directories + SHA-256 + live param counter + PAPER_RUN_ID
+│   ├── run_full_benchmark.py           # Full reproducible conference suite orchestrator
+│   ├── build_all_artifacts.py          # Single-source generator -> paper/tables/, paper/figures/, report, slides, demo_summary
+│   └── quick_reproduce.py              # <2 min smoke check, unit tests & sample results table
+├── results/
+│   ├── PAPER_RUN_ID.txt                # Active immutable run ID (20261211_170637Z_full_conference_suite)
+│   └── runs/20261211_170637Z_full_conference_suite/  # All verified JSONs + manifest.json
 └── paper/
-    ├── main.tex                         # IEEEtran conference paper source (8 pages compiled)
-    ├── references.bib                   # 32 BibTeX references
-    └── figures/                         # Vector PDF and PNG figures
+    ├── main.tex / generated_tables.tex # 10-page IEEEtran source compiled cleanly via Tectonic
+    ├── tables/                         # Auto-generated LaTeX tables
+    ├── figures/                        # Vector PDF & PNG plots (pareto_latency_vs_spread, prospective, fairness, ...)
+    └── GLIE_GT_Conference_Paper.zip    # Overleaf-ready source archive
 ```
 
 ---
 
-## Setup & Reproduction
-
-### 1. Environment Installation
-Use Python 3.9+ in a virtual environment (for CUDA GPU runs, install a CUDA-enabled PyTorch wheel matching your driver):
+## Quick Reproduction & Verification
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate        # On Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-```
+# 1. Verify diffusion, temporal causality & manifest invariants (~0.4s)
+python -m unittest discover -s tests -v
 
-*(SNAP datasets are automatically downloaded and cached to `data/` on first run by `src/data_loader.py`.)*
+# 2. Run quick (<2 min) environment check + CA-GrQc & CollegeMsg smoke benchmark
+python -m src.quick_reproduce
 
-### 2. Run Experiments & Interactive Demo
-```bash
-# Train GLIE, GLIE-GT, and GNNRanker inductively on synthetic graphs
-python -m src.train
+# 3. Rebuild all LaTeX tables, vector PDF/PNG figures, report, slides & demo summary from saved run
+python -m src.build_all_artifacts
 
-# Run core static, dynamic (5 snapshots), and Constant-IC evaluations
-python -m src.evaluate
+# 4. Run full end-to-end immutable conference benchmark suite (creates new results/runs/<id>/)
+python -m src.run_full_benchmark
 
-# Run architectural ablations and bridge-vs-triangle interpretability
-python -m src.ablations
-
-# Run seed diversity, k=50, Linear Threshold (LT), M-sensitivity, and case study
-python -m src.extra_benchmarks
-python -m src.extra_benchmarks --sensitivity-and-case
-
-# Run conference extensions (High-K fine-tuning, Enron/Epinions1, block-greedy b={1,2,4}, frequency & time-respecting IC)
-python -m src.extensions --all
-
-# Launch interactive Streamlit app
+# 5. Launch interactive Streamlit dashboard (with live vs historical provenance banner)
 streamlit run app.py
+
+# 6. Compile IEEEtran conference PDF locally via Tectonic
+cd paper && tectonic -X compile main.tex
 ```
 
-### 3. External Baselines (`S2V-DQN` & `ToupleGDD`, Optional)
-Clone [`Dtrycode/ToupleGDD`](https://github.com/Dtrycode/ToupleGDD) into `external_baselines/ToupleGDD/` (with `torch_geometric` installed; see `colab_cuda_runner.ipynb` for automated setup):
-```bash
-python external_baselines/eval_touplegdd.py
-python external_baselines/finetune_touplegdd.py
-```
-
-### 4. Compile Conference Paper (`paper/main.tex`)
-Compile locally using Tectonic or standard `pdflatex` + `bibtex`, or upload `paper/` to Overleaf:
-```bash
-tectonic -X compile paper/main.tex
-```
-
-For full implementation details, troubleshooting notes, and pre-submission checklists, see [`HANDOVER.md`](HANDOVER.md).
+For full architecture notes and handover history, see [`HANDOVER.md`](HANDOVER.md).

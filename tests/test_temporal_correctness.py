@@ -1,0 +1,121 @@
+"""Unit tests for prospective temporal causality, identity invariance, budget conservation, and manifest provenance."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+import networkx as nx
+import numpy as np
+import torch
+
+from src.baselines import degree_seeds, celf_seeds
+from src.data_loader import _compute_window_bins
+from src.models import GLIEEstimator, GLIEGraphTransformer, align_prev_node_states, neural_adaptive_select
+from src.run_manifest import count_model_parameters, write_run_manifest
+
+
+class TemporalCorrectnessTests(unittest.TestCase):
+    def _build_synthetic_stream(self, post_cut_perturbation: bool = False):
+        # Windows split cleanly around t=10 (past: t<=10; future: t>10)
+        past_edges = [
+            (0, 1, 1), (0, 2, 2), (0, 3, 3), (1, 4, 4), (2, 5, 5),
+            (3, 6, 6), (6, 7, 7), (7, 8, 8), (1, 2, 9), (4, 5, 10),
+        ]
+        if post_cut_perturbation:
+            future_edges = [(9, 10, 12), (10, 11, 13), (11, 12, 14), (9, 0, 15)]
+        else:
+            future_edges = [(8, 9, 12), (9, 0, 13)]
+        return past_edges, future_edges
+
+    def _prefix_graph(self, events, t_cut):
+        observed = [(u, v) for u, v, ts in events if ts <= t_cut]
+        known = sorted({u for u, _ in observed} | {v for _, v in observed})
+        g_to_loc = {gid: i for i, gid in enumerate(known)}
+        G = nx.DiGraph()
+        G.add_nodes_from(range(len(known)))
+        for gid, loc in g_to_loc.items():
+            G.nodes[loc]["global_id"] = gid
+            G.add_edge(loc, loc, weight=0.1)  # dummy removed below
+        G.remove_edges_from(list(G.edges()))
+        for u, v in observed:
+            G.add_edge(g_to_loc[u], g_to_loc[v], weight=0.25)
+        return G, known, g_to_loc
+
+    def test_future_event_invariance(self):
+        """Modifying ANY event after t_cut must not change prefix graph or chosen seeds."""
+        past, fut_a = self._build_synthetic_stream(post_cut_perturbation=False)
+        _, fut_b = self._build_synthetic_stream(post_cut_perturbation=True)
+        G_a, known_a, map_a = self._prefix_graph(past + fut_a, t_cut=10)
+        G_b, known_b, map_b = self._prefix_graph(past + fut_b, t_cut=10)
+
+        self.assertEqual(known_a, known_b)
+        torch.manual_seed(0)
+        gt = GLIEGraphTransformer(in_dim=6, hidden_dim=16, num_layers=2, num_heads=2).eval()
+
+        s_deg_a, _ = degree_seeds(G_a, 3)
+        s_deg_b, _ = degree_seeds(G_b, 3)
+        s_celf_a, _, _ = celf_seeds(G_a, 3, mc_sims=20, seed=42)
+        s_celf_b, _, _ = celf_seeds(G_b, 3, mc_sims=20, seed=42)
+        s_gt_a, _, _ = neural_adaptive_select(gt, G_a, 3, top_m_verify=4)
+        s_gt_b, _, _ = neural_adaptive_select(gt, G_b, 3, top_m_verify=4)
+
+        self.assertEqual(s_deg_a, s_deg_b)
+        self.assertEqual(s_celf_a, s_celf_b)
+        self.assertEqual(s_gt_a, s_gt_b)
+        # No unseen future node (9, 10, 11, 12) can appear
+        self.assertTrue(set(known_a).isdisjoint({9, 10, 11, 12}))
+
+    def test_global_id_state_alignment_and_budget_rules(self):
+        """Node identities stay aligned when local vertex ordering shifts across windows."""
+        G1 = nx.DiGraph()
+        G1.add_nodes_from([0, 1, 2])
+        for loc, gid in enumerate([10, 20, 30]):
+            G1.nodes[loc]["global_id"] = gid
+        H1 = torch.tensor([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])
+
+        G2 = nx.DiGraph()
+        G2.add_nodes_from([0, 1, 2])
+        for loc, gid in enumerate([30, 99, 10]):  # 20 departed, 99 arrived, 30 moved to 0, 10 moved to 2
+            G2.nodes[loc]["global_id"] = gid
+        aligned = align_prev_node_states(G1, H1, G2)
+        self.assertTrue(torch.allclose(aligned[0], torch.tensor([5.0, 6.0])))
+        self.assertTrue(torch.allclose(aligned[1], torch.tensor([0.0, 0.0])))
+        self.assertTrue(torch.allclose(aligned[2], torch.tensor([1.0, 2.0])))
+
+        # Eligibility & cumulative non-repeat budget enforcement
+        G2.add_weighted_edges_from([(0, 1, 0.5), (2, 0, 0.5), (1, 2, 0.5)])
+        eligible = [0, 2]  # Block local node 1 (gid 99)
+        s_gt, _, _ = neural_adaptive_select(
+            GLIEEstimator(hidden_dim=8, num_layers=1), G2, k=5, eligible_nodes=eligible
+        )
+        self.assertEqual(len(s_gt), 2)
+        self.assertNotIn(1, s_gt)
+
+    def test_intra_block_rescoring_respects_budget_and_distinct_nodes(self):
+        G = nx.path_graph(8, create_using=nx.DiGraph)
+        for u, v in G.edges():
+            G[u][v]["weight"] = 0.4
+        gt = GLIEGraphTransformer(in_dim=6, hidden_dim=16, num_layers=2, num_heads=2).eval()
+        seeds, _, info = neural_adaptive_select(
+            gt, G, k=4, top_m_verify=6, block_size=4, rescore_block=True
+        )
+        self.assertEqual(len(seeds), 4)
+        self.assertEqual(len(set(seeds)), 4)
+        self.assertIn("graph_prep_sec", info)
+        self.assertIn("selection_sec", info)
+
+    def test_equal_duration_bins_cover_all_events(self):
+        ts = np.array([10, 12, 15, 50, 95, 100], dtype=np.int64)
+        bins_eq_ev = _compute_window_bins(ts, 3, "equal_events")
+        bins_eq_dur = _compute_window_bins(ts, 3, "equal_duration")
+        self.assertEqual(sum(len(b) for b in bins_eq_ev), len(ts))
+        self.assertEqual(sum(len(b) for b in bins_eq_dur), len(ts))
+
+    def test_parameter_counts_and_manifest_provenance(self):
+        gt = GLIEGraphTransformer(in_dim=6, hidden_dim=64, num_layers=3, num_heads=4, dropout=0.1)
+        glie = GLIEEstimator(in_dim=6, hidden_dim=64, num_layers=3)
+        self.assertEqual(count_model_parameters(gt)["total"], 129929)
+        self.assertEqual(count_model_parameters(glie)["total"], 33537)
+        with tempfile.TemporaryDirectory() as tmp:
+            p = write_run_manifest(Path(tmp), tag="unit_test", config={"k": 15})
+            self.assertTrue(p.exists())

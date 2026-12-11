@@ -39,6 +39,7 @@ def build_synthetic_dataset(
     samples_per_graph: int = 16,
     mc_sims: int = 200,
     seed: int = 42,
+    device: torch.device | str = "cpu",
 ) -> List[Tuple[GraphTensorData, torch.Tensor, torch.Tensor]]:
     """
     For each graph, generate (seed_masks [S, N], true_spreads [S]) using FastICGraph.
@@ -57,9 +58,9 @@ def build_synthetic_dataset(
             prev_seed = np.zeros(n, dtype=np.float32)
             prev_seed[rng.choice(n, size=min(8, n), replace=False)] = 1.0
             prev_deg = np.maximum(0.0, out_deg + rng.normal(0.0, 1.5, size=n)).astype(np.float32)
-            g_tensor = graph_to_tensor_data(G, prev_seed_mask=prev_seed, prev_out_deg=prev_deg)
+            g_tensor = graph_to_tensor_data(G, prev_seed_mask=prev_seed, prev_out_deg=prev_deg, device=device)
         else:
-            g_tensor = graph_to_tensor_data(G)
+            g_tensor = graph_to_tensor_data(G, device=device)
 
         # Weighted out-degree probabilities for biased sampling of informative seed sets
         w_out = np.array(
@@ -84,7 +85,7 @@ def build_synthetic_dataset(
             masks[s_idx, chosen] = 1.0
             targets[s_idx] = ic.estimate_spread(chosen, mc_sims=mc_sims, seed=seed + g_idx * 100 + s_idx)
 
-        dataset.append((g_tensor, torch.from_numpy(masks), torch.from_numpy(targets)))
+        dataset.append((g_tensor, torch.from_numpy(masks).to(device), torch.from_numpy(targets).to(device)))
 
     return dataset
 
@@ -94,6 +95,7 @@ def build_temporal_sequence_dataset(
     samples_per_step: int = 12,
     mc_sims: int = 200,
     seed: int = 303,
+    device: torch.device | str = "cpu",
 ) -> List[List[Tuple[nx.DiGraph, GraphTensorData, torch.Tensor, torch.Tensor, torch.Tensor]]]:
     """
     Build supervised temporal sequence batches:
@@ -115,7 +117,7 @@ def build_temporal_sequence_dataset(
                 prev_mask_np = np.zeros(n, dtype=np.float32)
                 prev_mask_np[prev_ref_seeds] = 1.0
 
-            g_tensor = graph_to_tensor_data(G, prev_seed_mask=prev_mask_np, prev_out_deg=prev_out_deg)
+            g_tensor = graph_to_tensor_data(G, prev_seed_mask=prev_mask_np, prev_out_deg=prev_out_deg, device=device)
 
             w_out = np.array(
                 [sum(float(G[u][v].get("weight", 0.1)) for v in G.successors(u)) for u in range(n)],
@@ -134,10 +136,10 @@ def build_temporal_sequence_dataset(
                 )
 
             ref_seeds = np.argsort(-w_out)[: min(10, n)].tolist()
-            ref_mask = torch.zeros((1, n), dtype=torch.float32)
+            ref_mask = torch.zeros((1, n), dtype=torch.float32, device=device)
             ref_mask[0, ref_seeds] = 1.0
 
-            step_items.append((G, g_tensor, torch.from_numpy(masks), torch.from_numpy(targets), ref_mask))
+            step_items.append((G, g_tensor, torch.from_numpy(masks).to(device), torch.from_numpy(targets).to(device), ref_mask))
             prev_ref_seeds = ref_seeds
             prev_out_deg = cur_out_deg
         seq_dataset.append(step_items)

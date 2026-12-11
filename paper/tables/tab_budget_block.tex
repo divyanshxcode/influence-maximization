@@ -1,0 +1,26 @@
+\begin{table}[t]
+\centering
+\caption{Budget ($k \in \{5, 20, 50\}$) $\times$ Block Size ($b \in \{1, 2, 4\}$) Paired Trade-off on GLIE-GT (2,000 Shared Trials).}
+\label{tab:budget_block}
+\setlength{\tabcolsep}{3.2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llcccccc}
+\toprule
+Graph & $k$ & \multicolumn{2}{c}{$b=1$} & \multicolumn{2}{c}{$b=2$} & \multicolumn{2}{c}{$b=4$} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+ &  & Spread & Time(s) & Spread ($\Delta b_1$) & Time(s) & Spread ($\Delta b_1$) & Time(s) \\
+\midrule
+ego-Facebook & 5 & 932.71 & 8.98 & 932.71 (+0.00) & 5.08 & 932.71 (+0.00) & 3.43 \\
+ & 20 & 1187.36 & 31.75 & 1175.52 (-11.83) & 15.87 & 1187.60 (+0.24) & 8.09 \\
+ & 50 & 1366.34 & 79.57 & 1364.46 (-1.88) & 39.31 & 1365.95 (-0.39) & 20.99 \\
+\midrule
+Wiki-Vote & 5 & 207.60 & 5.46 & 207.60 (+0.00) & 3.37 & 207.60 (+0.00) & 2.34 \\
+ & 20 & 454.28 & 21.26 & 455.64 (+1.35) & 10.69 & 455.64 (+1.35) & 6.12 \\
+ & 50 & 696.26 & 52.87 & 696.51 (+0.26) & 26.43 & 694.83 (-1.43) & 13.95 \\
+\midrule
+CA-GrQc & 5 & 123.13 & 2.12 & 122.18 (-0.95) & 1.25 & 122.13 (-1.00) & 0.87 \\
+ & 20 & 355.34 & 7.88 & 346.84 (-8.50) & 4.01 & 347.81 (-7.54) & 2.03 \\
+ & 50 & 598.23 & 19.67 & 606.02 (+7.78) & 9.90 & 609.51 (+11.28) & 5.16 \\
+\bottomrule
+\end{tabular}}
+\end{table}

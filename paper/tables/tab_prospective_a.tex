@@ -1,0 +1,29 @@
+\begin{table*}[t]
+\centering
+\caption{Strictly Causal Prospective Dynamic Evaluation (Regime A: $k=15$ Seeds/Window Selected on Prefix $W_1\dots W_t$ and Scored Strictly on Future Events $> t_{\mathrm{cut}}$ across Decisions $t=1\dots 4$). Paired $\Delta$ Denotes Competing Method Minus \texttt{GLIE-GT (Mem)} on Shared Live-Edge Worlds.}
+\label{tab:prospective_main}
+\setlength{\tabcolsep}{3.5pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccc}
+\toprule
+Windowing & Policy & \multicolumn{2}{c}{\texttt{CollegeMsg}} & \multicolumn{2}{c}{\texttt{email-Eu-core}} & \multicolumn{2}{c}{\texttt{sx-mathoverflow}} & Mean \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+ &  & Spread ($\Delta$ vs.\ Mem) & Inact.\,\% & Spread ($\Delta$ vs.\ Mem) & Inact.\,\% & Spread ($\Delta$ vs.\ Mem) & Inact.\,\% & Time(s) \\
+\midrule
+\textbf{Equal Events} & Static-Freeze & 192.73 (-35.55) & 11.7\% & 239.35 (-8.58) & 0.0\% & 1388.18 (-458.68) & 10.0\% & 0.00 \\
+ & Degree (Current) & 229.21 (+0.93) & 8.3\% & 244.24 (-3.69) & 0.0\% & \textbf{1873.53} (+26.67) & 0.0\% & 0.02 \\
+ & CELF (Fixed-World) & \textbf{233.74} (+5.46) & 6.7\% & 243.86 (-4.07) & 0.0\% & 1744.84 (-102.01) & 3.3\% & 2.49 \\
+ & GLIE (Adapted) & 231.90 (+3.63) & 8.3\% & 247.09 (-0.84) & 0.0\% & 1849.62 (+2.77) & 0.0\% & 0.93 \\
+ & GLIE-GT (Reset $H_{t-1}$) & 228.47 (+0.19) & 8.3\% & 246.68 (-1.25) & 0.0\% & 1843.64 (-3.21) & 0.0\% & 3.66 \\
+ & GLIE-GT (Mem $H_{t-1}$) & 228.28 (ref) & 8.3\% & \textbf{247.93} (ref) & 0.0\% & 1846.85 (ref) & 0.0\% & 3.64 \\
+\midrule
+\textbf{Equal Duration} & Static-Freeze & 119.83 (-17.46) & 33.3\% & \textbf{224.08} (+5.09) & 1.7\% & 1496.73 (-243.68) & 13.3\% & 0.00 \\
+ & Degree (Current) & 138.91 (+1.62) & 23.3\% & 218.01 (-0.98) & 1.7\% & \textbf{1780.81} (+40.39) & 3.3\% & 0.03 \\
+ & CELF (Fixed-World) & 135.03 (-2.26) & 21.7\% & 220.44 (+1.45) & 1.7\% & 1614.87 (-125.55) & 5.0\% & 3.10 \\
+ & GLIE (Adapted) & 139.48 (+2.19) & 25.0\% & 221.72 (+2.73) & 1.7\% & 1738.73 (-1.68) & 1.7\% & 1.12 \\
+ & GLIE-GT (Reset $H_{t-1}$) & \textbf{140.51} (+3.22) & 25.0\% & 220.41 (+1.42) & 3.3\% & 1739.15 (-1.27) & 1.7\% & 4.20 \\
+ & GLIE-GT (Mem $H_{t-1}$) & 137.29 (ref) & 25.0\% & 218.99 (ref) & 3.3\% & 1740.42 (ref) & 1.7\% & 4.39 \\
+\bottomrule
+\end{tabular}}
+\end{table*}

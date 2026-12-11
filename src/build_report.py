@@ -7,9 +7,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import List
+from typing import Any, Dict, List, Optional
 
 import torch
+
+from src.run_manifest import resolve_paper_run_dir
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -175,10 +177,26 @@ def _add_equation(doc: Document, eq_text: str) -> None:
     r.font.size = Pt(11.5)
 
 
+def _load_opt(path: Path) -> Optional[Dict[str, Any]]:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
 def build_report() -> Path:
     train_hist = json.loads((RESULTS_DIR / "training_history.json").read_text(encoding="utf-8"))
     static_res = json.loads((RESULTS_DIR / "static_results.json").read_text(encoding="utf-8"))
     dynamic_res = json.loads((RESULTS_DIR / "dynamic_results.json").read_text(encoding="utf-8"))
+    run_dir = resolve_paper_run_dir()
+    manifest = _load_opt(run_dir / "manifest.json") if run_dir else None
+    matched = _load_opt(run_dir / "matched_benchmarks.json") if run_dir else None
+    prosp = _load_opt(run_dir / "prospective_dynamic.json") if run_dir else None
+    hop = _load_opt(run_dir / "hop_analysis.json") if run_dir else None
+    cbridge = _load_opt(run_dir / "causal_bridge_validation.json") if run_dir else None
+    fair = _load_opt(run_dir / "fairness_extension.json") if run_dir else None
+    ckpts = (manifest or {}).get("checkpoints", {})
+    if "glie.pt" in ckpts and ckpts["glie.pt"].get("params"):
+        train_hist["glie_params"] = ckpts["glie.pt"]["params"]
+    if "glie_gt.pt" in ckpts and ckpts["glie_gt.pt"].get("params"):
+        train_hist["glie_gt_params"] = ckpts["glie_gt.pt"]["params"]
 
     doc = Document()
     _style_document(doc)
@@ -840,124 +858,210 @@ def build_report() -> Path:
         "trials) and seed-selection runtime."
     )
 
-    st_rows = []
-    for ds_name, ds in static_res.items():
-        for m_name, m_info in ds["methods"].items():
-            sp = m_info["spread_mean"]
-            st_rows.append([
-                ds_name,
-                m_name,
-                f"{m_info['runtime_sec']:.3f} s",
-                f"{sp[0]:.2f}",
-                f"{sp[1]:.2f}",
-                f"{sp[2]:.2f}",
-                f"{sp[3]:.2f}",
-            ])
-    _add_table(
-        doc,
-        ["Dataset", "Method", "Runtime (k=20)", "Spread k=5", "Spread k=10", "Spread k=15", "Spread k=20"],
-        st_rows,
-        "Table 5.2: Static Benchmark Results on ego-Facebook and Wiki-Vote",
-    )
+    if matched:
+        st_rows = []
+        for ds_name, ds in matched["static_paired_10k"].items():
+            for m_name, m_info in ds["methods"].items():
+                st_rows.append([
+                    ds_name,
+                    m_name,
+                    f"{m_info['mean_10k']:.2f}",
+                    f"{m_info['diff_vs_celf']:+.2f} (±{m_info['diff_vs_celf_se']:.2f})" if m_name != "CELF (Fixed-World)" else "0.00 (ref)",
+                    f"{m_info['graph_prep_sec']:.3f} s",
+                    f"{m_info['selection_sec']:.3f} s",
+                    f"{m_info['total_sec']:.3f} s",
+                ])
+        _add_table(
+            doc,
+            ["Dataset", "Method", "10K-MC Spread", "Delta vs FW-CELF", "Prep (s)", "Selection (s)", "Total (s)"],
+            st_rows,
+            "Table 5.2: Matched Single-Thread M4 CPU Static Benchmarks (k=20, 10,000 Shared Live-Edge Worlds, Fixed-World CELF)",
+        )
+    else:
+        st_rows = []
+        for ds_name, ds in static_res.items():
+            for m_name, m_info in ds["methods"].items():
+                sp = m_info["spread_mean"]
+                st_rows.append([
+                    ds_name,
+                    m_name,
+                    f"{m_info['runtime_sec']:.3f} s",
+                    f"{sp[0]:.2f}",
+                    f"{sp[1]:.2f}",
+                    f"{sp[2]:.2f}",
+                    f"{sp[3]:.2f}",
+                ])
+        _add_table(
+            doc,
+            ["Dataset", "Method", "Runtime (k=20)", "Spread k=5", "Spread k=10", "Spread k=15", "Spread k=20"],
+            st_rows,
+            "Table 5.2: Static Benchmark Results on ego-Facebook and Wiki-Vote",
+        )
 
+    if (PLOTS_DIR / "pareto_latency_vs_spread.png").exists():
+        _add_figure(
+            doc,
+            PLOTS_DIR / "pareto_latency_vs_spread.png",
+            "Figure 5.2: Matched Single-Thread CPU Pareto Trade-Off (10K-MC Spread vs Selection Latency, k=20)",
+        )
     _add_figure(
         doc,
         PLOTS_DIR / "static_spread_comparison.png",
-        "Figure 5.2: Expected IC Influence Spread vs Seed Budget (k) on ego-Facebook and Wiki-Vote",
+        "Figure 5.3: Expected IC Influence Spread on Static SNAP Graphs (Fixed-World CELF Included)",
     )
     _add_figure(
         doc,
         PLOTS_DIR / "static_runtime_comparison.png",
-        "Figure 5.3: Execution Runtime Comparison (Log Scale) Highlighting Neural Speedup over CELF",
+        "Figure 5.4: Matched Single-Thread CPU Execution Latency Breakdown (Graph Prep + Selection)",
     )
 
     _add_para(
         doc,
-        "Static Benchmark Discussion: Two clear empirical patterns emerge from Table 5.2 and Figures 5.2–5.3. "
-        "First, Monte Carlo CELF remains the strongest upper reference for raw spread on both topologies, yet incurs "
-        "a heavy wall-clock penalty even when restricted to a 100-node candidate pool and 50 MC trials per evaluation. "
-        "Both GLIE and GLIE-GT achieve multi-fold wall-clock speedups over CELF while substantially outperforming "
-        "Random selection across every budget. Second, comparing ego-Facebook (dense undirected ego-communities) "
-        "against Wiki-Vote (sparse directed voting hierarchy) illustrates how graph structure governs the margin "
-        "between greedy heuristics, GLIE, and Graph Transformer attention."
+        "Static Benchmark Discussion: Two clear empirical patterns emerge from Table 5.2 and Figures 5.2–5.4. "
+        "First, when Monte Carlo CELF is fixed to evaluate identical live-edge worlds consistently across rounds "
+        "(Fixed-World CELF), it establishes a clean classical reference on weighted-cascade graphs, while compiled C++17 "
+        "IMM (-O3) achieves sub-second CPU speed on matched single-thread runs. Second, GLIE-GT exposes an explicit "
+        "speed-spread frontier via block size b in {1, 2, 4} while preserving strong zero-shot cross-regime performance "
+        "under Constant-IC and Linear Threshold dynamics."
     )
 
-    doc.add_heading("5.3 Dynamic Network Evaluation (CollegeMsg & email-Eu-core-temporal)", level=2)
+    doc.add_heading("5.3 Prospective Dynamic Network Evaluation (Regime A & Regime B)", level=2)
     _add_para(
         doc,
-        "To examine dynamic adaptability, CollegeMsg and email-Eu-core-temporal were partitioned into 5 chronological "
-        "snapshots (T1 to T5) and evaluated with seed budget k = 15. For GLIE-GT, persistent global node IDs carry "
-        "forward prior seed indicators and normalized out-degree deltas between consecutive snapshots."
+        "To eliminate chronological leakage, temporal communication networks (CollegeMsg, email-Eu-core-temporal, "
+        "sx-mathoverflow) are partitioned into sequential windows W_1..W_5 under both equal-event-count and equal-duration "
+        "binning. At each decision point t in {1..4}, selectors access only prefix interactions W_1..W_t and nodes observed "
+        "up to the cutoff timestamp, and seed quality is scored strictly on strictly-future interactions."
     )
 
-    dyn_rows = []
-    for ds_name, ds in dynamic_res.items():
-        for snap in ds["snapshots"]:
-            m = snap["methods"]
-            dyn_rows.append([
-                ds_name,
-                snap["label"],
-                f"{m['Degree']['spread_mean']:.1f}",
-                f"{m['PageRank']['spread_mean']:.1f}",
-                f"{m['CELF']['spread_mean']:.1f} ({m['CELF']['runtime_sec']:.2f}s)",
-                f"{m['GLIE']['spread_mean']:.1f} ({m['GLIE']['runtime_sec']:.2f}s)",
-                f"{m['GLIE-GT']['spread_mean']:.1f} ({m['GLIE-GT']['runtime_sec']:.2f}s)",
-            ])
-    _add_table(
-        doc,
-        ["Dataset", "Snapshot", "Degree", "PageRank", "CELF (Time)", "GLIE (Time)", "GLIE-GT (Time)"],
-        dyn_rows,
-        "Table 5.3: Chronological Snapshot Spread and Runtime (k = 15)",
-    )
+    if prosp:
+        dyn_rows = []
+        for ds_name in ["CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow"]:
+            for mode in ["equal_events", "equal_duration"]:
+                smap = prosp[ds_name][mode]["regime_a_per_window_refresh"]["summary"]
+                for m_name in ["Static-Freeze", "Degree", "CELF", "GLIE", "GLIE-GT (NoMem)", "GLIE-GT (Mem)"]:
+                    if m_name not in smap:
+                        continue
+                    st = smap[m_name]
+                    disp = "CELF (Fixed-World)" if m_name == "CELF" else ("GLIE (Adapted)" if m_name == "GLIE" else m_name)
+                    dyn_rows.append([
+                        ds_name,
+                        mode,
+                        disp,
+                        f"{st['mean_future_spread']:.2f}",
+                        f"{-st['paired_diff_glie_gt_mem_minus_method']:+.2f}" if m_name != "GLIE-GT (Mem)" else "0.00 (ref)",
+                        f"{st['mean_inactive_pct']:.1f}%",
+                        f"{st['mean_runtime_sec']:.2f} s",
+                    ])
+        _add_table(
+            doc,
+            ["Dataset", "Windowing", "Policy", "Future Spread", "Delta vs Mem", "Inactive %", "Time (s)"],
+            dyn_rows,
+            "Table 5.3: Strictly Causal Prospective Dynamic Evaluation (Regime A, k=15/Window)",
+        )
+    else:
+        dyn_rows = []
+        for ds_name, ds in dynamic_res.items():
+            for snap in ds["snapshots"]:
+                m = snap["methods"]
+                dyn_rows.append([
+                    ds_name,
+                    snap["label"],
+                    f"{m['Degree']['spread_mean']:.1f}",
+                    f"{m['PageRank']['spread_mean']:.1f}",
+                    f"{m['CELF']['spread_mean']:.1f} ({m['CELF']['runtime_sec']:.2f}s)",
+                    f"{m['GLIE']['spread_mean']:.1f} ({m['GLIE']['runtime_sec']:.2f}s)",
+                    f"{m['GLIE-GT']['spread_mean']:.1f} ({m['GLIE-GT']['runtime_sec']:.2f}s)",
+                ])
+        _add_table(
+            doc,
+            ["Dataset", "Snapshot", "Degree", "PageRank", "CELF (Time)", "GLIE (Time)", "GLIE-GT (Time)"],
+            dyn_rows,
+            "Table 5.3: Chronological Snapshot Spread and Runtime (k = 15)",
+        )
 
-    _add_figure(
-        doc,
-        PLOTS_DIR / "dynamic_snapshots_spread.png",
-        "Figure 5.4: Influence Spread Across Chronological Snapshots on CollegeMsg and email-Eu-core-temporal",
-    )
+    if (PLOTS_DIR / "prospective_dynamic_comparison.png").exists():
+        _add_figure(
+            doc,
+            PLOTS_DIR / "prospective_dynamic_comparison.png",
+            "Figure 5.5: Prospective Dynamic IM Comparison Across Equal-Event and Equal-Duration Windows",
+        )
+    else:
+        _add_figure(
+            doc,
+            PLOTS_DIR / "dynamic_snapshots_spread.png",
+            "Figure 5.5: Influence Spread Across Chronological Snapshots",
+        )
     _add_figure(
         doc,
         PLOTS_DIR / "dynamic_runtime_and_turnover.png",
-        "Figure 5.5: Mean Per-Snapshot Runtime (Log Scale) and Seed-Set Retention Across Time Windows",
+        "Figure 5.6: Prospective Selection Latency and Post-Decision Node Inactivity Rates",
     )
 
     _add_para(
         doc,
-        "Dynamic Snapshot Discussion: Across chronological windows T1–T5, active node populations and edge densities "
-        "shift markedly, particularly in CollegeMsg where student messaging bursts vary across academic weeks. "
-        "The Jaccard retention curves in Figure 5.5 reveal substantial turnover in the optimal seed set between "
-        "adjacent windows, confirming empirically that computing seeds once on an initial graph is insufficient for "
-        "dynamic social networks. Both neural models adapt per snapshot markedly faster than Monte Carlo CELF, "
-        "demonstrating practical feasibility for periodic seed re-selection."
+        "Prospective Dynamic Discussion: Equal-duration windowing exposes substantial message-volume decay and user churn "
+        "that equal-event windowing masks. Freezing T_1 seeds (Static-Freeze) loses substantial future spread as previously "
+        "active nodes become inactive, while prefix-to-future re-selection across Degree, Fixed-World CELF, GLIE, and "
+        "GLIE-GT tracks evolving hubs without look-ahead bias."
     )
 
-    doc.add_heading("5.4 Ablations, Constant-IC Generalization & Attention Insights", level=2)
+    doc.add_heading("5.4 Diagnostics, Hop-Gate Radius, Bridge Validation & Fairness Extension", level=2)
+    diag_parts = []
+    if matched and "CA-GrQc (Constant-IC)" in matched["cross_regime_paired_2k"]:
+        ca_c = matched["cross_regime_paired_2k"]["CA-GrQc (Constant-IC)"]
+        cm_lt = matched["cross_regime_paired_2k"]["CollegeMsg-T1 (LT)"]
+        diag_parts.append(
+            f"Under zero-shot Constant-IC (p=0.10) on CA-GrQc (2,000 paired trials), GLIE-GT reaches "
+            f"{ca_c['GLIE-GT (b=1)']['mean_2k']:.2f} vs {ca_c['CELF (Fixed-World)']['mean_2k']:.2f} for Fixed-World CELF "
+            f"(+{ca_c['GLIE-GT (b=1)']['mean_2k'] - ca_c['CELF (Fixed-World)']['mean_2k']:.2f} nodes), whereas on "
+            f"CollegeMsg-T1 under Linear Threshold, Fixed-World CELF achieves {cm_lt['CELF (Fixed-World)']['mean_2k']:.2f} "
+            f"vs {cm_lt['GLIE-GT (b=1)']['mean_2k']:.2f} for GLIE-GT."
+        )
+    if hop and "cutoff_loss" in hop:
+        ca_miss = hop["cutoff_loss"].get("CA-GrQc (Const p=0.10)", {}).get("beyond_4_pct", 0.0)
+        v4 = hop["gate_comparison"]["val_mae"].get("hops=4", 0.0)
+        v2 = hop["gate_comparison"]["val_mae"].get("hops=2", 0.0)
+        v6 = hop["gate_comparison"]["val_mae"].get("hops=6", 0.0)
+        diag_parts.append(
+            f"Empirical IC trace analysis shows up to {ca_miss:.1f}% of cascading activations on CA-GrQc (p=0.10) occur beyond hop 4; "
+            f"comparing 2-, 4-, and 6-hop gates under identical training yields validation MAEs of {v2:.3f}, {v4:.3f}, and {v6:.3f} nodes."
+        )
+    if cbridge and "CA-HepTh" in cbridge:
+        cb = cbridge["CA-HepTh"]
+        cp = cb["causal_perturbation"]
+        diag_parts.append(
+            f"True cut-bridge validation (nx.bridges with min deg >= 2 and endpoint-degree matching under uniform p=0.10) confirms "
+            f"CA-HepTh degree-matched cut bridges receive {cb['deg_matched_cut_mean']:.3f} vs {cb['deg_matched_nonbridge_mean']:.3f} "
+            f"control attention, and muting bridge attention flips {cp['seed_flips_muted_bridge']} selected seeds "
+            f"(spread {cp['orig_spread']:.2f} -> {cp['muted_bridge_spread']:.2f})."
+        )
+    if fair:
+        fm = fair["methods"]
+        diag_parts.append(
+            f"Using SNAP email-Eu-core true department labels ({fair['num_eval_departments']} departments >= {fair['min_department_size']} members), "
+            f"Fair-Maximin raises the least-served department activation fraction to {fm['Fair-Maximin']['least_served_group_fraction']:.4f} "
+            f"(total reach {fm['Fair-Maximin']['total_reach']:.2f}) compared to {fm['GLIE-GT']['least_served_group_fraction']:.4f} "
+            f"for unconstrained GLIE-GT (reach {fm['GLIE-GT']['total_reach']:.2f})."
+        )
     _add_para(
         doc,
-        "Through the ablation suite (src/ablations.py) and Constant-Probability IC (p=0.10) evaluation, removing the gated "
-        "diffusion skip stream worsens unseen validation MAE from 0.7632 to 1.0918. Under Constant-IC on CA-GrQc, single-pass "
-        "GNN-Rank drops to random-level spread (134.49) whereas GLIE-GT attains 458.87 (within 1.3% of IMM at 464.85 and 7.6x "
-        "faster than CELF). Inspecting learned attention under equal-probability Constant-IC (p=0.10) confirms GLIE-GT still "
-        "assigns 25.001 vs 0.975 degree-normalized attention to inter-community bridge edges over redundant triangle edges on "
-        "ego-Facebook (25.6x) and 1.873 vs 0.840 on CA-HepTh (2.2x), ruling out edge-weight confounding. Moreover, under "
-        "Linear Threshold (LT) diffusion on CollegeMsg-T1, GLIE-GT ranks first overall (394.06 vs 392.64 GLIE and 375.48 CELF-LT), "
-        "and seed-diversity analysis confirms GLIE-GT reduces adjacent-seed pairs to 0.5% on CA-HepTh and CA-GrQc."
+        " ".join(diag_parts)
+        if diag_parts
+        else f"Generated from verified checkpoints (GLIE {train_hist['glie_params']:,} params, GLIE-GT {train_hist['glie_gt_params']:,} params).",
     )
-    _add_figure(
-        doc,
-        PLOTS_DIR / "ablation_comparison.png",
-        "Figure 5.6: Architectural and Selection Ablations (5-Seed Confidence Intervals, k = 20)",
-    )
-    _add_figure(
-        doc,
-        PLOTS_DIR / "attention_interpretability.png",
-        "Figure 5.7: GLIE-GT Learned Edge Attention on Inter-Community Bridges vs. Redundant Triangles",
-    )
-    _add_figure(
-        doc,
-        PLOTS_DIR / "extra_benchmarks.png",
-        "Figure 5.8: High-Budget (k = 50) IC Performance and Zero-Shot Linear Threshold (LT) Generalization",
-    )
+    if (PLOTS_DIR / "hop_cutoff_comparison.png").exists():
+        _add_figure(
+            doc,
+            PLOTS_DIR / "hop_cutoff_comparison.png",
+            "Figure 5.7: Beyond-4-Hop IC Mass and Block-Size Latency-Spread Trade-Off",
+        )
+    if (PLOTS_DIR / "fairness_extension.png").exists():
+        _add_figure(
+            doc,
+            PLOTS_DIR / "fairness_extension.png",
+            "Figure 5.8: SNAP email-Eu-core Department-Level Fair Outreach Extension",
+        )
     doc.add_page_break()
 
     # ================= CHAPTER 6 =================

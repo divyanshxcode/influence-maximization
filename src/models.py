@@ -158,7 +158,7 @@ def _compute_union_upper_bound(
     hops: int = 4,
 ) -> torch.Tensor:
     """
-    Analytical L-hop Independent Cascade union upper bound u^(L) in [0, 1].
+    L-hop soft reachability gate u^(L) in [0, 1].
     Guarantees exact zero activation on nodes unreachable within `hops` steps
     from `seed_masks`, preventing size-dependent bias blow-up on large graphs.
     """
@@ -248,14 +248,49 @@ def gnn_rank_select(
     return [int(x) for x in top_idx], time.perf_counter() - t0
 
 
+class GLIEOriginalBaseline(nn.Module):
+    """
+    Closer reproduction of original Panagopoulos et al. (ASONAM 2023) GLIE style:
+    uses only [seed_bit, log(1 + out_degree)] without our 6D structural features,
+    temporal channel, or 4-hop union reachability mask, trained end-to-end as a
+    regression estimator and decoded via batched CELF.
+    """
+
+    def __init__(self, in_dim: int = 2, hidden_dim: int = 64, num_layers: int = 3):
+        super().__init__()
+        self.input_proj = nn.Linear(in_dim, hidden_dim)
+        self.layers = nn.ModuleList(
+            [nn.Linear(hidden_dim * 2, hidden_dim) for _ in range(num_layers)]
+        )
+        self.readout = nn.Sequential(
+            nn.Linear(hidden_dim, hidden_dim // 2),
+            nn.ReLU(),
+            nn.Linear(hidden_dim // 2, 1),
+        )
+
+    def forward(self, data: GraphTensorData, seed_masks: torch.Tensor) -> torch.Tensor:
+        B, N = seed_masks.shape
+        deg_feat = data.static_feats[:, 1:2].unsqueeze(0).expand(B, N, 1)  # log1p(out_d)/8
+        x = torch.cat([seed_masks.unsqueeze(-1), deg_feat], dim=-1)
+        h = F.relu(self.input_proj(x))
+        prob = data.edge_prob.view(1, -1, 1)
+        for layer in self.layers:
+            msg = h[:, data.src, :] * prob
+            agg = _scatter_add(msg, data.dst, N)
+            h = F.relu(layer(torch.cat([h, agg], dim=-1)))
+        node_vals = F.relu(self.readout(h)).squeeze(-1)
+        non_seed = (node_vals * (1.0 - seed_masks)).sum(dim=1)
+        return seed_masks.sum(dim=1) + non_seed
+
+
 class GLIEEstimator(nn.Module):
     """
     GLIE (Panagopoulos et al., ASONAM 2023):
-    Message-passing GNN parameterizing a tight upper bound of Independent Cascade spread.
+    Message-passing GNN estimating Independent Cascade spread.
 
     Each layer updates node activation representations:
         H^(l+1) = ReLU( [H^(l), A_in H^(l)] W^(l) )
-    masked by the analytical 4-hop IC union upper bound for size invariance.
+    masked by the four-hop soft reachability gate for size invariance.
     """
 
     def __init__(self, in_dim: int = 6, hidden_dim: int = 64, num_layers: int = 3):
@@ -387,11 +422,13 @@ class GLIEGraphTransformer(nn.Module):
         dropout: float = 0.1,
         use_gate: bool = True,
         use_edge_feats: bool = True,
+        gate_hops: int = 4,
     ):
         super().__init__()
         self.hidden_dim = hidden_dim
         self.use_gate = use_gate
         self.use_edge_feats = use_edge_feats
+        self.gate_hops = int(gate_hops)
 
         self.input_proj = nn.Linear(in_dim, hidden_dim)
         self.temporal_gate = nn.Linear(hidden_dim * 2, hidden_dim)
@@ -452,7 +489,7 @@ class GLIEGraphTransformer(nn.Module):
         cached_layer_edges: Optional[List[Tuple[torch.Tensor, torch.Tensor]]] = None,
     ) -> Tuple[torch.Tensor, torch.Tensor]:
         h0, h, last_attn = self._encode_layers(data, seed_masks, cached_layer_edges=cached_layer_edges)
-        u_bound = _compute_union_upper_bound(data.src, data.dst, data.edge_prob, seed_masks, hops=4)
+        u_bound = _compute_union_upper_bound(data.src, data.dst, data.edge_prob, seed_masks, hops=self.gate_hops)
         node_discount = 1.05 * torch.sigmoid(self.node_readout(torch.cat([h0, h], dim=-1))).squeeze(-1)
         non_seed_contrib = u_bound * node_discount * (1.0 - seed_masks)
         spread = seed_masks.sum(dim=1) + non_seed_contrib.sum(dim=1)
@@ -532,6 +569,7 @@ def neural_celf_select(
     candidate_limit: int = 120,
     batch_size: int = 8,
     device: Optional[str | torch.device] = None,
+    eligible_nodes: Optional[List[int]] = None,
 ) -> Tuple[List[int], float, Dict[str, float]]:
     """
     Fast batched CELF seed selection using a trained GLIE or GLIE-GT neural model
@@ -542,7 +580,12 @@ def neural_celf_select(
     if device is None:
         device = next(model.parameters()).device
     data = graph_to_tensor_data(G, prev_seed_mask, prev_out_deg, prev_node_state=prev_node_state, device=device)
-    candidates = data.candidate_pool[: min(candidate_limit, data.num_nodes)]
+    if eligible_nodes is not None:
+        allowed = {int(u) for u in eligible_nodes if 0 <= int(u) < data.num_nodes}
+        pool = [u for u in data.candidate_pool if u in allowed]
+    else:
+        pool = data.candidate_pool
+    candidates = pool[: min(candidate_limit, len(pool))]
 
     cached_edges = model.precompute_graph_cache(data) if hasattr(model, "precompute_graph_cache") else None
 
@@ -611,35 +654,44 @@ def neural_adaptive_select(
     top_m_verify: int = 4,
     block_size: int = 1,
     device: str = "cpu",
+    eligible_nodes: Optional[List[int]] = None,
+    rescore_block: bool = False,
+    cached_edges_override: Optional[List[Tuple[torch.Tensor, torch.Tensor]]] = None,
 ) -> Tuple[List[int], float, Dict[str, float]]:
     """
     Gradient-Guided Adaptive Neural Seed Selection (Full-Graph O(ceil(k/b)) Selection):
     At each greedy step until budget k:
       1. Computes exact gradient d(sigma_hat)/d(seed_mask) in 1 forward+backward pass
-         across ALL N nodes (no heuristic pre-filtering required).
+         across ALL N nodes (restricted to `eligible_nodes` if provided).
       2. Verifies top-M highest-gradient candidate nodes in a single mini-batch
-         and commits the top `block_size` nodes with largest predicted marginal gain.
+         and commits the top `block_size` nodes (optionally rescoring inside the block).
     """
     t0 = time.perf_counter()
     model.eval()
     data = graph_to_tensor_data(G, prev_seed_mask, prev_out_deg, prev_node_state=prev_node_state, device=device)
     n = data.num_nodes
-    k_eff = min(k, n)
+    allowed_set = set(range(n)) if eligible_nodes is None else {int(u) for u in eligible_nodes if 0 <= int(u) < n}
+    k_eff = min(k, len(allowed_set))
     b_step = max(1, int(block_size))
 
-    if hasattr(model, "precompute_graph_cache"):
+    if cached_edges_override is not None:
+        cached_edges = cached_edges_override
+    elif hasattr(model, "precompute_graph_cache"):
         with torch.no_grad():
             cached_edges = model.precompute_graph_cache(data)
     else:
         cached_edges = None
+    graph_prep_sec = time.perf_counter() - t0
 
     def _run_model(masks: torch.Tensor) -> torch.Tensor:
         if cached_edges is not None:
             return model(data, masks, cached_layer_edges=cached_edges)
         return model(data, masks)
 
+    t_sel0 = time.perf_counter()
     seeds: List[int] = []
     chosen_set: set[int] = set()
+    disallowed = set(range(n)) - allowed_set
     base_mask = torch.zeros((1, n), dtype=torch.float32, device=device)
     neural_evals = 0
     current_spread = 0.0
@@ -647,15 +699,15 @@ def neural_adaptive_select(
     while len(seeds) < k_eff:
         seed_in = base_mask.clone().detach().requires_grad_(True)
         pred = _run_model(seed_in).sum()
-        pred.backward()
+        (gradient,) = torch.autograd.grad(pred, seed_in)
         neural_evals += 1
 
-        grad = seed_in.grad.detach().squeeze(0).cpu().numpy()
-        for s in chosen_set:
-            grad[s] = -1e9
+        grad = gradient.detach().squeeze(0).cpu().numpy()
+        for s in chosen_set | disallowed:
+            grad[s] = -np.inf
 
         rem_budget = k_eff - len(seeds)
-        rem_nodes = n - len(chosen_set)
+        rem_nodes = len(allowed_set) - len(chosen_set)
         pick_b = min(b_step, rem_budget, rem_nodes)
         m_eff = min(max(top_m_verify, pick_b), rem_nodes)
         top_cands = np.argpartition(-grad, kth=m_eff - 1)[:m_eff].tolist()
@@ -674,20 +726,48 @@ def neural_adaptive_select(
                     batch_masks[row, int(u)] = 1.0
                 preds = _run_model(batch_masks).detach().cpu().numpy()
                 neural_evals += m_eff
-                order = np.argsort(-preds)[:pick_b]
-                picked = [int(top_cands[int(idx)]) for idx in order]
-                current_spread = float(preds[int(order[0])])
+                if rescore_block and pick_b > 1:
+                    # Two-stage intra-block rescoring: commit best candidate first, then re-verify remaining top candidates jointly
+                    first_idx = int(np.argmax(preds))
+                    first_u = int(top_cands[first_idx])
+                    picked = [first_u]
+                    work_mask = base_mask.clone()
+                    work_mask[0, first_u] = 1.0
+                    rem_cands = [int(u) for idx, u in enumerate(top_cands) if idx != first_idx]
+                    rem_need = min(pick_b - 1, len(rem_cands))
+                    if rem_need > 0:
+                        rescore_masks = work_mask.repeat(len(rem_cands), 1)
+                        for row, u in enumerate(rem_cands):
+                            rescore_masks[row, u] = 1.0
+                        rescore_preds = _run_model(rescore_masks).detach().cpu().numpy()
+                        neural_evals += len(rem_cands)
+                        sub_order = np.argsort(-rescore_preds)[:rem_need]
+                        for sidx in sub_order:
+                            picked.append(int(rem_cands[int(sidx)]))
+                        current_spread = float(rescore_preds[int(sub_order[0])])
+                else:
+                    order = np.argsort(-preds)[:pick_b]
+                    picked = [int(top_cands[int(idx)]) for idx in order]
+                    current_spread = float(preds[int(order[0])])
 
         for u in picked:
             seeds.append(u)
             chosen_set.add(u)
             base_mask[0, u] = 1.0
 
+    if seeds and b_step > 1:
+        with torch.no_grad():
+            current_spread = float(_run_model(base_mask).item())
+        neural_evals += 1
+
+    selection_sec = time.perf_counter() - t_sel0
     elapsed = time.perf_counter() - t0
     info = {
         "neural_evaluations": float(neural_evals),
         "predicted_spread": float(current_spread),
-        "candidates": float(n),
+        "candidates": float(len(allowed_set)),
+        "graph_prep_sec": float(graph_prep_sec),
+        "selection_sec": float(selection_sec),
     }
     return seeds, elapsed, info
 

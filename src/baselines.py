@@ -10,7 +10,10 @@ from typing import Dict, List, Optional, Tuple
 import networkx as nx
 import numpy as np
 
-from src.ic_simulator import FastICGraph
+from scipy.sparse.csgraph import breadth_first_order
+
+from src.ic_simulator import FastICGraph, FastLTGraph
+from src.live_edges import live_worlds
 
 
 def random_seeds(G: nx.DiGraph, k: int, seed: int = 42) -> Tuple[List[int], float]:
@@ -23,12 +26,17 @@ def random_seeds(G: nx.DiGraph, k: int, seed: int = 42) -> Tuple[List[int], floa
     return [int(x) for x in chosen], time.perf_counter() - t0
 
 
-def degree_seeds(G: nx.DiGraph, k: int) -> Tuple[List[int], float]:
+def degree_seeds(
+    G: nx.DiGraph,
+    k: int,
+    eligible_nodes: Optional[List[int]] = None,
+) -> Tuple[List[int], float]:
     """Select top-k nodes by weighted out-degree (expected direct 1-hop spread)."""
     t0 = time.perf_counter()
+    nodes = list(G.nodes()) if eligible_nodes is None else [int(u) for u in eligible_nodes if G.has_node(u)]
     scores = {
         n: sum(float(G[n][v].get("weight", 0.1)) for v in G.successors(n))
-        for n in G.nodes()
+        for n in nodes
     }
     ranked = sorted(scores.keys(), key=lambda n: (scores[n], G.out_degree(n)), reverse=True)
     return [int(x) for x in ranked[:k]], time.perf_counter() - t0
@@ -51,18 +59,19 @@ def celf_seeds(
     seed: int = 42,
     candidate_limit: int | None = None,
     simulator=None,
+    eligible_nodes: Optional[List[int]] = None,
 ) -> Tuple[List[int], float, Dict[str, int]]:
     """
     Cost-Effective Lazy Forward (CELF) greedy algorithm using FastICGraph (or a
     custom diffusion simulator such as FastLTGraph).
 
-    Optionally restricts initial evaluation to top `candidate_limit` nodes by 2-hop
-    weighted reachability when graphs are very large, while keeping exact CELF lazy
-    heap semantics over the candidate pool.
+    Optionally restricts initial evaluation to `eligible_nodes` and top
+    `candidate_limit` nodes by 2-hop weighted reachability when graphs are very large,
+    while keeping exact CELF lazy heap semantics over the candidate pool.
     """
     t0 = time.perf_counter()
     ic = simulator if simulator is not None else FastICGraph(G)
-    nodes = list(G.nodes())
+    nodes = list(G.nodes()) if eligible_nodes is None else [int(u) for u in eligible_nodes if G.has_node(u)]
 
     if candidate_limit is not None and len(nodes) > candidate_limit:
         # 2-hop weighted out-reachability score to prune completely isolated/low-degree nodes
@@ -72,7 +81,7 @@ def celf_seeds(
         }
         two_hop = {
             u: one_hop[u]
-            + sum(float(G[u][v].get("weight", 0.1)) * one_hop[v] for v in G.successors(u))
+            + sum(float(G[u][v].get("weight", 0.1)) * one_hop.get(v, 0.0) for v in G.successors(u))
             for u in nodes
         }
         nodes = sorted(nodes, key=lambda u: two_hop[u], reverse=True)[:candidate_limit]
@@ -81,27 +90,45 @@ def celf_seeds(
     heap: List[Tuple[float, int, int]] = []
     mc_evals = 0
 
-    # Use Common Random Numbers (CRN) per greedy step to prevent MC noise from corrupting heap ordering
-    for u in nodes:
-        spread_u = ic.estimate_spread([u], mc_sims=mc_sims, seed=seed)
-        mc_evals += 1
-        heapq.heappush(heap, (-spread_u, int(u), 0))
+    # Fixed live-edge worlds give a submodular empirical coverage objective.
+    if isinstance(ic, (FastICGraph, FastLTGraph)):
+        worlds = list(live_worlds(ic, mc_sims, seed))
+        covered = [set() for _ in worlds]
 
-    seeds: List[int] = []
+        def marginal(u):
+            gain = 0
+            for world, active in zip(worlds, covered):
+                if u not in active:
+                    reached = breadth_first_order(world, u, return_predecessors=False)
+                    gain += sum(v not in active for v in reached)
+            return gain / mc_sims
+
+        def commit(u):
+            for world, active in zip(worlds, covered):
+                if u not in active:
+                    active.update(breadth_first_order(world, u, return_predecessors=False))
+    else:
+        # Preserve the custom simulator interface for deterministic spread oracles.
+        def marginal(u):
+            return ic.estimate_spread(seeds + [u], mc_sims=mc_sims, seed=seed) - current_spread
+
+        def commit(u):
+            pass
+
+    seeds = []
     current_spread = 0.0
-    step = 0
-
+    for u in nodes:
+        heapq.heappush(heap, (-marginal(u), int(u), 0))
+        mc_evals += 1
     while len(seeds) < min(k, len(nodes)) and heap:
-        neg_mg, u, last_step = heapq.heappop(heap)
+        neg_gain, u, last_step = heapq.heappop(heap)
         if last_step == len(seeds):
+            commit(u)
             seeds.append(u)
-            current_spread += -neg_mg
-            step += 1
+            current_spread -= neg_gain
         else:
-            new_spread = ic.estimate_spread(seeds + [u], mc_sims=mc_sims, seed=seed + len(seeds) * 1000)
+            heapq.heappush(heap, (-marginal(u), u, len(seeds)))
             mc_evals += 1
-            mg = max(0.0, new_spread - current_spread)
-            heapq.heappush(heap, (-mg, u, len(seeds)))
 
     elapsed = time.perf_counter() - t0
     stats = {"mc_evaluations": mc_evals, "candidates_considered": len(nodes)}
@@ -187,7 +214,7 @@ def imm_seeds(
 ) -> Tuple[List[int], float, Dict[str, int]]:
     """
     Influence Maximization via Martingales (IMM; Tang, Shi & Xiao, SIGMOD 2015).
-    Provides a near-linear-time (1 - 1/e - eps) classical gold-standard baseline.
+    The RR sample cap can truncate the theoretical sampling requirement.
     """
     t0 = time.perf_counter()
     n = G.number_of_nodes()
@@ -318,3 +345,45 @@ def ubi_seeds(
 
     elapsed = time.perf_counter() - t0
     return cur_seeds, elapsed, {"mc_evaluations": evals, "swaps": swaps}
+
+
+def imm_cpp_seeds(
+    G: nx.DiGraph,
+    k: int,
+    eps: float = 0.25,
+    seed: int = 42,
+    max_rr: int = 80000,
+) -> Tuple[List[int], float, Dict[str, float]]:
+    """Run compiled C++ (-O3) native IMM binary on G, separating prep vs solver time."""
+    import subprocess
+    import tempfile
+    from pathlib import Path
+
+    bin_path = Path(__file__).resolve().parent / "cpp_imm" / "imm_solver"
+    if not bin_path.exists():
+        raise FileNotFoundError(f"Compiled C++ IMM binary missing at {bin_path}")
+
+    t_prep0 = time.perf_counter()
+    n = G.number_of_nodes()
+    edges = [(int(u), int(v), float(d.get("weight", 0.1))) for u, v, d in G.edges(data=True)]
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as tf:
+        tmp_path = tf.name
+        tf.write(f"{n} {len(edges)}\n")
+        for u, v, p in edges:
+            tf.write(f"{u} {v} {p:.6f}\n")
+    prep_sec = time.perf_counter() - t_prep0
+
+    try:
+        t_solve0 = time.perf_counter()
+        out = subprocess.check_output(
+            [str(bin_path), tmp_path, str(int(k)), str(float(eps)), str(int(seed)), str(int(max_rr))],
+            text=True,
+        ).strip()
+        solve_sec = time.perf_counter() - t_solve0
+    finally:
+        Path(tmp_path).unlink(missing_ok=True)
+
+    parts = [int(x) for x in out.split()]
+    rr_cnt = parts[0] if parts else 0
+    seeds = parts[1 : 1 + min(k, n)]
+    return seeds, solve_sec, {"rr_sets": rr_cnt, "prep_sec": prep_sec, "total_sec": prep_sec + solve_sec}

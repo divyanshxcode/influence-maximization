@@ -348,102 +348,7 @@ def run_frequency_weighted_and_time_respecting(
         for m, r in res.items():
             print(f"  [Freq-WC | {ds_name:16s}] {m:14s}: {r['mean_spread']:7.2f} ± {r['mean_5seed_std']:4.2f} ({r['mean_time_sec']:.3f}s)", flush=True)
 
-    # 4c: Time-respecting chronological edge stream (3 seeds/window x 5 windows = 15 seeds vs 15 static at T1)
-    for ds_name, p_ev in [("CollegeMsg", 0.08), ("email-Eu-core-temporal", 0.02)]:
-        n_glob, events, bounds = load_temporal_edge_stream(ds_name, num_snapshots=5)
-        snaps = load_dynamic_snapshots(ds_name, num_snapshots=5, cumulative=False, frequency_weighted=True)
-        tric = TimeRespectingICGraph(n_glob, events, edge_prob=p_ev)
-
-        k_step = 3
-        k_static = k_step * len(snaps)
-        schedules: Dict[str, List[tuple[int, List[int]]]] = {
-            "Static-T1 (IMM)": [],
-            "Degree (Dyn)": [],
-            "IMM (Dyn)": [],
-            "GLIE (Dyn)": [],
-            "GLIE-GT (Dyn)": [],
-        }
-        chosen_global: Dict[str, set[int]] = {m: set() for m in schedules}
-
-        # Static-T1 allocates full budget=15 at T1 start
-        G0 = snaps[0][1]
-        s0_imm, _, _ = imm_seeds(G0, k_static, eps=0.25, seed=42)
-        schedules["Static-T1 (IMM)"].append((bounds[0][0], [int(G0.nodes[u]["global_id"]) for u in s0_imm]))
-
-        prev_G_gt, prev_h_gt, prev_gids, prev_deg = None, None, set(), {}
-        for snap_idx, ((_, G), (t_start, _)) in enumerate(zip(snaps, bounds)):
-            n = G.number_of_nodes()
-            g_to_glob = {u: int(G.nodes[u]["global_id"]) for u in range(n)}
-            prev_seed_arr = np.zeros(n, dtype=np.float32)
-            prev_deg_arr = np.zeros(n, dtype=np.float32)
-            cur_deg = {}
-            for u in range(n):
-                gid = g_to_glob[u]
-                cur_deg[gid] = float(G.out_degree(u))
-                if snap_idx > 0:
-                    if gid in prev_gids:
-                        prev_seed_arr[u] = 1.0
-                    prev_deg_arr[u] = prev_deg.get(gid, 0.0)
-            aligned_h = align_prev_node_states(prev_G_gt, prev_h_gt, G, device=DEVICE) if snap_idx > 0 else None
-
-            def _pick_novel(raw_ranked: List[int], key: str) -> List[int]:
-                out_gids = []
-                for u in raw_ranked:
-                    gid = g_to_glob[int(u)]
-                    if gid not in chosen_global[key]:
-                        out_gids.append(gid)
-                        chosen_global[key].add(gid)
-                        if len(out_gids) == k_step:
-                            break
-                return out_gids
-
-            s_d, _ = degree_seeds(G, k_static)
-            s_i, _, _ = imm_seeds(G, k_static, eps=0.25, seed=42 + snap_idx)
-            s_g, _, _ = neural_adaptive_select(glie, G, k_static, top_m_verify=8, device=str(DEVICE))
-            s_gt, _, _ = neural_adaptive_select(
-                glie_gt,
-                G,
-                k_static,
-                prev_seed_mask=prev_seed_arr if snap_idx > 0 else None,
-                prev_out_deg=prev_deg_arr if snap_idx > 0 else None,
-                prev_node_state=aligned_h,
-                top_m_verify=8,
-                device=str(DEVICE),
-            )
-
-            schedules["Degree (Dyn)"].append((t_start, _pick_novel(s_d, "Degree (Dyn)")))
-            schedules["IMM (Dyn)"].append((t_start, _pick_novel(s_i, "IMM (Dyn)")))
-            schedules["GLIE (Dyn)"].append((t_start, _pick_novel(s_g, "GLIE (Dyn)")))
-            gt_picked_gids = _pick_novel(s_gt, "GLIE-GT (Dyn)")
-            schedules["GLIE-GT (Dyn)"].append((t_start, gt_picked_gids))
-
-            gt_data = graph_to_tensor_data(
-                G,
-                prev_seed_mask=prev_seed_arr if snap_idx > 0 else None,
-                prev_out_deg=prev_deg_arr if snap_idx > 0 else None,
-                prev_node_state=aligned_h,
-                device=DEVICE,
-            )
-            mask = torch.zeros((1, n), dtype=torch.float32, device=DEVICE)
-            glob_to_loc = {gid: u for u, gid in g_to_glob.items()}
-            for gid in gt_picked_gids:
-                lu = glob_to_loc.get(gid)
-                if lu is not None:
-                    mask[0, lu] = 1.0
-            prev_h_gt = glie_gt.extract_node_states(gt_data, mask)
-            prev_G_gt = G
-            prev_gids = set(gt_picked_gids)
-            prev_deg = cur_deg
-
-        out["time_respecting_continuous"][ds_name] = {}
-        for m, sched in schedules.items():
-            # 5 independent 120-trial chronological runs (600 trials total)
-            vals = [tric.estimate_spread(sched, mc_sims=120, seed=500 + r)[0] for r in range(5)]
-            cm = round(float(np.mean(vals)), 2)
-            cs = round(float(np.std(vals)), 2)
-            out["time_respecting_continuous"][ds_name][m] = {"mean": cm, "std": cs, "edge_prob": p_ev}
-            print(f"  [TimeResp | {ds_name:22s}] {m:15s}: {cm:7.2f} ± {cs:4.2f}")
-
+    out["time_respecting_continuous"] = run_time_respecting_only(glie, glie_gt)
     return out
 
 
@@ -514,6 +419,7 @@ def run_multi_seed_stability() -> Dict[str, dict]:
 def run_high_mc_statistical_tests() -> Dict[str, dict]:
     """10,000-MC (10 x 1,000) paired statistical comparison using saved static Table I seed sets."""
     from scipy.stats import wilcoxon
+    from src.live_edges import paired_spreads
 
     print("\n=== [Ext 6] 10,000-MC Verification & Paired Significance Tests ===", flush=True)
     static_res = json.loads((RESULTS_DIR / "static_results.json").read_text(encoding="utf-8"))
@@ -531,8 +437,9 @@ def run_high_mc_statistical_tests() -> Dict[str, dict]:
         # 10 common-seed blocks x 1,000 trials = 10,000 MC rollouts per method
         block_vals: Dict[str, List[float]] = {m: [] for m in methods}
         for r in range(10):
-            for m, sl in methods.items():
-                block_vals[m].append(ic.estimate_spread(sl, mc_sims=1000, seed=1000 + r))
+            means = paired_spreads(ic, list(methods.values()), 1000, 1000 + r)
+            for m, mean in zip(methods, means):
+                block_vals[m].append(float(mean))
 
         ds_out: Dict[str, dict] = {}
         gt_arr = np.array(block_vals["GLIE-GT"])
@@ -540,12 +447,10 @@ def run_high_mc_statistical_tests() -> Dict[str, dict]:
             arr = np.array(vals)
             p_vs_gt = None
             if m != "GLIE-GT":
-                try:
-                    _, p_val = wilcoxon(gt_arr, arr)
-                    p_vs_gt = round(float(p_val), 4)
-                except ValueError:
-                    p_vs_gt = 1.0
+                differences = np.round(gt_arr - arr, 6)
+                p_vs_gt = float(wilcoxon(differences).pvalue) if differences.any() else 1.0
             ds_out[m] = {
+                "block_means": vals,
                 "mean_10k": round(float(np.mean(arr)), 2),
                 "std_10block": round(float(np.std(arr)), 2),
                 "p_wilcoxon_vs_gt_b1": p_vs_gt,
@@ -560,7 +465,7 @@ def run_time_respecting_only(glie: GLIEEstimator, glie_gt: GLIEGraphTransformer)
     print("\n=== [Ext 4c] Fixed Continuous Chronological TimeRespectingICGraph ===", flush=True)
     out: Dict[str, dict] = {}
     for ds_name, p_ev in [("CollegeMsg", 0.08), ("email-Eu-core-temporal", 0.02)]:
-        n_glob, events, bounds = load_temporal_edge_stream(ds_name, num_snapshots=5)
+        n_glob, events, _ = load_temporal_edge_stream(ds_name, num_snapshots=5)
         snaps = load_dynamic_snapshots(ds_name, num_snapshots=5, cumulative=False, frequency_weighted=True)
         tric = TimeRespectingICGraph(n_glob, events, edge_prob=p_ev)
 
@@ -577,10 +482,11 @@ def run_time_respecting_only(glie: GLIEEstimator, glie_gt: GLIEGraphTransformer)
 
         G0 = snaps[0][1]
         s0_imm, _, _ = imm_seeds(G0, k_static, eps=0.25, seed=42)
-        schedules["Static-T1 (IMM)"].append((bounds[0][0], [int(G0.nodes[u]["global_id"]) for u in s0_imm]))
+        schedules["Static-T1 (IMM)"].append((G0.graph["t_start"], [int(G0.nodes[u]["global_id"]) for u in s0_imm]))
 
         prev_G_gt, prev_h_gt, prev_gids, prev_deg = None, None, set(), {}
-        for snap_idx, ((_, G), (t_start, _)) in enumerate(zip(snaps, bounds)):
+        for snap_idx, (_, G) in enumerate(snaps):
+            t_start = G.graph["t_start"]
             n = G.number_of_nodes()
             g_to_glob = {u: int(G.nodes[u]["global_id"]) for u in range(n)}
             glob_to_loc = {gid: u for u, gid in g_to_glob.items()}
@@ -649,7 +555,8 @@ def run_time_respecting_only(glie: GLIEEstimator, glie_gt: GLIEGraphTransformer)
             vals = [tric.estimate_spread(sched, mc_sims=120, seed=500 + r)[0] for r in range(5)]
             cm = round(float(np.mean(vals)), 2)
             cs = round(float(np.std(vals)), 2)
-            out[ds_name][m] = {"mean": cm, "std": cs, "edge_prob": p_ev}
+            out[ds_name][m] = {"mean": cm, "std": cs, "edge_prob": p_ev,
+                               "protocol": "retrospective_same_window", "schedule": sched}
             print(f"  [TimeResp | {ds_name:22s}] {m:15s}: {cm:7.2f} ± {cs:4.2f}", flush=True)
     return out
 

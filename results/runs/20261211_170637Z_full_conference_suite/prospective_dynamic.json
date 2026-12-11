@@ -1,0 +1,5210 @@
+{
+  "CollegeMsg": {
+    "equal_events": {
+      "dataset": "CollegeMsg",
+      "window_mode": "equal_events",
+      "num_global_nodes": 1899,
+      "window_telemetry": [
+        {
+          "window": 1,
+          "num_events": 11967,
+          "unique_edges": 4452,
+          "active_users": 792,
+          "new_arrivals": 792,
+          "returning_users": 0,
+          "t_start": 1082040961,
+          "t_end": 1083837801
+        },
+        {
+          "window": 2,
+          "num_events": 11967,
+          "unique_edges": 4877,
+          "active_users": 885,
+          "new_arrivals": 324,
+          "returning_users": 561,
+          "t_start": 1083837853,
+          "t_end": 1084778888
+        },
+        {
+          "window": 3,
+          "num_events": 11967,
+          "unique_edges": 4885,
+          "active_users": 948,
+          "new_arrivals": 283,
+          "returning_users": 665,
+          "t_start": 1084778894,
+          "t_end": 1085533543
+        },
+        {
+          "window": 4,
+          "num_events": 11967,
+          "unique_edges": 5139,
+          "active_users": 1111,
+          "new_arrivals": 278,
+          "returning_users": 833,
+          "t_start": 1085533557,
+          "t_end": 1086922922
+        },
+        {
+          "window": 5,
+          "num_events": 11967,
+          "unique_edges": 4354,
+          "active_users": 1026,
+          "new_arrivals": 222,
+          "returning_users": 804,
+          "t_start": 1086923344,
+          "t_end": 1098777142
+        }
+      ],
+      "regime_a_per_window_refresh": {
+        "budget_per_window": 15,
+        "steps": [
+          {
+            "decision_step": 1,
+            "prefix_windows": "W1..W1",
+            "target_window": "W2",
+            "eligible_nodes": 792,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  8,
+                  40,
+                  102,
+                  320,
+                  712,
+                  35,
+                  175,
+                  203,
+                  262,
+                  265,
+                  43,
+                  399,
+                  68,
+                  193,
+                  637
+                ],
+                "future_spread_mean": 286.32,
+                "future_spread_std": 2.41,
+                "diff_vs_glie_gt_mem": -9.41,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  40,
+                  8,
+                  102,
+                  320,
+                  265,
+                  175,
+                  712,
+                  35,
+                  18,
+                  637,
+                  399,
+                  203,
+                  143,
+                  43,
+                  211
+                ],
+                "future_spread_mean": 273.9,
+                "future_spread_std": 2.05,
+                "diff_vs_glie_gt_mem": 3.02,
+                "runtime_sec": 0.0019,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  8,
+                  40,
+                  102,
+                  320,
+                  712,
+                  35,
+                  175,
+                  203,
+                  262,
+                  265,
+                  43,
+                  399,
+                  68,
+                  193,
+                  637
+                ],
+                "future_spread_mean": 286.32,
+                "future_spread_std": 2.41,
+                "diff_vs_glie_gt_mem": -9.41,
+                "runtime_sec": 0.3074,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  8,
+                  102,
+                  40,
+                  265,
+                  712,
+                  35,
+                  175,
+                  320,
+                  43,
+                  203,
+                  262,
+                  399,
+                  637,
+                  211,
+                  193
+                ],
+                "future_spread_mean": 290.97,
+                "future_spread_std": 1.77,
+                "diff_vs_glie_gt_mem": -14.06,
+                "runtime_sec": 0.1173,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  102,
+                  8,
+                  40,
+                  265,
+                  35,
+                  712,
+                  320,
+                  175,
+                  203,
+                  43,
+                  262,
+                  399,
+                  193,
+                  211,
+                  68
+                ],
+                "future_spread_mean": 276.92,
+                "future_spread_std": 1.94,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 0.4693,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  102,
+                  8,
+                  40,
+                  265,
+                  35,
+                  712,
+                  320,
+                  175,
+                  203,
+                  43,
+                  262,
+                  399,
+                  193,
+                  211,
+                  68
+                ],
+                "future_spread_mean": 276.92,
+                "future_spread_std": 1.94,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 0.4606,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              }
+            }
+          },
+          {
+            "decision_step": 2,
+            "prefix_windows": "W1..W2",
+            "target_window": "W3",
+            "eligible_nodes": 1116,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  8,
+                  40,
+                  102,
+                  320,
+                  712,
+                  35,
+                  175,
+                  203,
+                  262,
+                  265,
+                  43,
+                  399,
+                  68,
+                  193,
+                  637
+                ],
+                "future_spread_mean": 165.91,
+                "future_spread_std": 1.62,
+                "diff_vs_glie_gt_mem": 29.89,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 2,
+                "subsequently_inactive_pct": 13.3,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  399,
+                  102,
+                  40,
+                  8,
+                  193,
+                  712,
+                  637,
+                  18,
+                  175,
+                  35,
+                  320,
+                  265,
+                  143,
+                  322,
+                  11
+                ],
+                "future_spread_mean": 193.7,
+                "future_spread_std": 1.84,
+                "diff_vs_glie_gt_mem": 2.1,
+                "runtime_sec": 0.0037,
+                "subsequently_inactive_count": 2,
+                "subsequently_inactive_pct": 13.3,
+                "repeat_selection_pct": 80.0
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  399,
+                  102,
+                  193,
+                  8,
+                  40,
+                  637,
+                  712,
+                  35,
+                  11,
+                  320,
+                  143,
+                  175,
+                  322,
+                  265,
+                  31
+                ],
+                "future_spread_mean": 202.32,
+                "future_spread_std": 2.14,
+                "diff_vs_glie_gt_mem": -6.53,
+                "runtime_sec": 0.4531,
+                "subsequently_inactive_count": 2,
+                "subsequently_inactive_pct": 13.3,
+                "repeat_selection_pct": 73.3
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  399,
+                  102,
+                  712,
+                  193,
+                  637,
+                  40,
+                  8,
+                  35,
+                  320,
+                  175,
+                  11,
+                  322,
+                  143,
+                  265,
+                  18
+                ],
+                "future_spread_mean": 193.7,
+                "future_spread_std": 1.84,
+                "diff_vs_glie_gt_mem": 2.1,
+                "runtime_sec": 0.2499,
+                "subsequently_inactive_count": 2,
+                "subsequently_inactive_pct": 13.3,
+                "repeat_selection_pct": 73.3
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  399,
+                  102,
+                  712,
+                  193,
+                  637,
+                  40,
+                  8,
+                  35,
+                  320,
+                  175,
+                  322,
+                  11,
+                  143,
+                  265,
+                  678
+                ],
+                "future_spread_mean": 195.79,
+                "future_spread_std": 1.92,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 0.7241,
+                "subsequently_inactive_count": 2,
+                "subsequently_inactive_pct": 13.3,
+                "repeat_selection_pct": 66.7
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  399,
+                  102,
+                  637,
+                  193,
+                  712,
+                  40,
+                  8,
+                  35,
+                  320,
+                  175,
+                  322,
+                  11,
+                  143,
+                  265,
+                  678
+                ],
+                "future_spread_mean": 195.79,
+                "future_spread_std": 1.92,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 0.6941,
+                "subsequently_inactive_count": 2,
+                "subsequently_inactive_pct": 13.3,
+                "repeat_selection_pct": 66.7
+              }
+            }
+          },
+          {
+            "decision_step": 3,
+            "prefix_windows": "W1..W3",
+            "target_window": "W4",
+            "eligible_nodes": 1399,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  8,
+                  40,
+                  102,
+                  320,
+                  712,
+                  35,
+                  175,
+                  203,
+                  262,
+                  265,
+                  43,
+                  399,
+                  68,
+                  193,
+                  637
+                ],
+                "future_spread_mean": 204.99,
+                "future_spread_std": 1.74,
+                "diff_vs_glie_gt_mem": 60.48,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 1,
+                "subsequently_inactive_pct": 6.7,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  399,
+                  102,
+                  8,
+                  104,
+                  40,
+                  637,
+                  712,
+                  193,
+                  18,
+                  41,
+                  175,
+                  1282,
+                  322,
+                  31,
+                  35
+                ],
+                "future_spread_mean": 252.92,
+                "future_spread_std": 2.3,
+                "diff_vs_glie_gt_mem": 12.55,
+                "runtime_sec": 0.0052,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 73.3
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  399,
+                  102,
+                  104,
+                  8,
+                  637,
+                  712,
+                  193,
+                  40,
+                  1282,
+                  322,
+                  31,
+                  41,
+                  18,
+                  35,
+                  320
+                ],
+                "future_spread_mean": 251.14,
+                "future_spread_std": 2.06,
+                "diff_vs_glie_gt_mem": 14.33,
+                "runtime_sec": 0.476,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 73.3
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  399,
+                  712,
+                  102,
+                  104,
+                  637,
+                  8,
+                  193,
+                  40,
+                  1282,
+                  41,
+                  31,
+                  322,
+                  18,
+                  35,
+                  175
+                ],
+                "future_spread_mean": 252.92,
+                "future_spread_std": 2.3,
+                "diff_vs_glie_gt_mem": 12.55,
+                "runtime_sec": 0.2452,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 73.3
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  399,
+                  102,
+                  712,
+                  637,
+                  104,
+                  8,
+                  193,
+                  40,
+                  1282,
+                  41,
+                  31,
+                  322,
+                  18,
+                  320,
+                  35
+                ],
+                "future_spread_mean": 251.14,
+                "future_spread_std": 2.06,
+                "diff_vs_glie_gt_mem": 14.33,
+                "runtime_sec": 0.9203,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 66.7
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  399,
+                  102,
+                  104,
+                  712,
+                  193,
+                  637,
+                  8,
+                  40,
+                  1282,
+                  41,
+                  31,
+                  18,
+                  371,
+                  203,
+                  322
+                ],
+                "future_spread_mean": 265.47,
+                "future_spread_std": 2.18,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 0.9663,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 53.3
+              }
+            }
+          },
+          {
+            "decision_step": 4,
+            "prefix_windows": "W1..W4",
+            "target_window": "W5",
+            "eligible_nodes": 1677,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  8,
+                  40,
+                  102,
+                  320,
+                  712,
+                  35,
+                  175,
+                  203,
+                  262,
+                  265,
+                  43,
+                  399,
+                  68,
+                  193,
+                  637
+                ],
+                "future_spread_mean": 113.7,
+                "future_spread_std": 6.04,
+                "diff_vs_glie_gt_mem": 61.22,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 4,
+                "subsequently_inactive_pct": 26.7,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  399,
+                  8,
+                  102,
+                  104,
+                  41,
+                  40,
+                  712,
+                  18,
+                  637,
+                  193,
+                  31,
+                  703,
+                  66,
+                  175,
+                  11
+                ],
+                "future_spread_mean": 196.31,
+                "future_spread_std": 3.28,
+                "diff_vs_glie_gt_mem": -21.38,
+                "runtime_sec": 0.0069,
+                "subsequently_inactive_count": 3,
+                "subsequently_inactive_pct": 20.0,
+                "repeat_selection_pct": 80.0
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  102,
+                  8,
+                  399,
+                  104,
+                  712,
+                  41,
+                  40,
+                  1282,
+                  1280,
+                  193,
+                  11,
+                  637,
+                  66,
+                  18,
+                  31
+                ],
+                "future_spread_mean": 195.17,
+                "future_spread_std": 3.76,
+                "diff_vs_glie_gt_mem": -20.24,
+                "runtime_sec": 0.537,
+                "subsequently_inactive_count": 2,
+                "subsequently_inactive_pct": 13.3,
+                "repeat_selection_pct": 80.0
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  102,
+                  8,
+                  399,
+                  104,
+                  712,
+                  41,
+                  637,
+                  40,
+                  193,
+                  31,
+                  11,
+                  1282,
+                  703,
+                  66,
+                  1280
+                ],
+                "future_spread_mean": 190.03,
+                "future_spread_std": 3.85,
+                "diff_vs_glie_gt_mem": -15.1,
+                "runtime_sec": 0.3215,
+                "subsequently_inactive_count": 3,
+                "subsequently_inactive_pct": 20.0,
+                "repeat_selection_pct": 73.3
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  102,
+                  8,
+                  399,
+                  104,
+                  712,
+                  41,
+                  637,
+                  40,
+                  193,
+                  31,
+                  1282,
+                  11,
+                  703,
+                  1280,
+                  66
+                ],
+                "future_spread_mean": 190.03,
+                "future_spread_std": 3.85,
+                "diff_vs_glie_gt_mem": -15.1,
+                "runtime_sec": 1.1652,
+                "subsequently_inactive_count": 3,
+                "subsequently_inactive_pct": 20.0,
+                "repeat_selection_pct": 73.3
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  102,
+                  8,
+                  399,
+                  712,
+                  104,
+                  41,
+                  637,
+                  1280,
+                  11,
+                  40,
+                  66,
+                  35,
+                  703,
+                  193,
+                  52
+                ],
+                "future_spread_mean": 174.92,
+                "future_spread_std": 3.33,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 1.1633,
+                "subsequently_inactive_count": 3,
+                "subsequently_inactive_pct": 20.0,
+                "repeat_selection_pct": 60.0
+              }
+            }
+          }
+        ],
+        "summary": {
+          "Static-Freeze": {
+            "mean_future_spread": 192.73,
+            "std_future_spread": 1.94,
+            "paired_diff_glie_gt_mem_minus_method": 35.55,
+            "paired_diff_std": 1.04,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.0,
+            "mean_inactive_pct": 11.7,
+            "mean_repeat_pct": 100.0
+          },
+          "Degree": {
+            "mean_future_spread": 229.21,
+            "std_future_spread": 0.98,
+            "paired_diff_glie_gt_mem_minus_method": -0.93,
+            "paired_diff_std": 0.26,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.0044,
+            "mean_inactive_pct": 8.3,
+            "mean_repeat_pct": 77.8
+          },
+          "CELF": {
+            "mean_future_spread": 233.74,
+            "std_future_spread": 1.0,
+            "paired_diff_glie_gt_mem_minus_method": -5.46,
+            "paired_diff_std": 0.3,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.4434,
+            "mean_inactive_pct": 6.7,
+            "mean_repeat_pct": 75.6
+          },
+          "GLIE": {
+            "mean_future_spread": 231.9,
+            "std_future_spread": 1.13,
+            "paired_diff_glie_gt_mem_minus_method": -3.63,
+            "paired_diff_std": 0.41,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.2334,
+            "mean_inactive_pct": 8.3,
+            "mean_repeat_pct": 73.3
+          },
+          "GLIE-GT (NoMem)": {
+            "mean_future_spread": 228.47,
+            "std_future_spread": 1.21,
+            "paired_diff_glie_gt_mem_minus_method": -0.19,
+            "paired_diff_std": 0.28,
+            "wilcoxon_p_vs_mem": 0.3125,
+            "mean_runtime_sec": 0.8197,
+            "mean_inactive_pct": 8.3,
+            "mean_repeat_pct": 68.9
+          },
+          "GLIE-GT (Mem)": {
+            "mean_future_spread": 228.28,
+            "std_future_spread": 1.08,
+            "paired_diff_glie_gt_mem_minus_method": 0.0,
+            "paired_diff_std": 0.0,
+            "wilcoxon_p_vs_mem": null,
+            "mean_runtime_sec": 0.8211,
+            "mean_inactive_pct": 8.3,
+            "mean_repeat_pct": 60.0
+          }
+        }
+      },
+      "regime_b_cumulative_staged": {
+        "total_budget": 15,
+        "step_budgets": [
+          4,
+          4,
+          4,
+          3
+        ],
+        "first_future_cutoff_ts": 1083837801,
+        "summary": {
+          "Static-Freeze": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              15
+            ],
+            "mean_chronological_spread": 716.06,
+            "std_chronological_spread": 3.4,
+            "edge_prob": 0.08,
+            "paired_diff_mem_minus_method": -57.76
+          },
+          "Degree": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 667.49,
+            "std_chronological_spread": 3.2,
+            "edge_prob": 0.08,
+            "paired_diff_mem_minus_method": -9.19
+          },
+          "CELF": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 667.36,
+            "std_chronological_spread": 3.2,
+            "edge_prob": 0.08,
+            "paired_diff_mem_minus_method": -9.06
+          },
+          "GLIE": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 658.61,
+            "std_chronological_spread": 3.5,
+            "edge_prob": 0.08,
+            "paired_diff_mem_minus_method": -0.31
+          },
+          "GLIE-GT (NoMem)": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 658.39,
+            "std_chronological_spread": 3.52,
+            "edge_prob": 0.08,
+            "paired_diff_mem_minus_method": -0.09
+          },
+          "GLIE-GT (Mem)": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 658.3,
+            "std_chronological_spread": 3.55,
+            "edge_prob": 0.08,
+            "paired_diff_mem_minus_method": 0.0
+          }
+        }
+      }
+    },
+    "equal_duration": {
+      "dataset": "CollegeMsg",
+      "window_mode": "equal_duration",
+      "num_global_nodes": 1899,
+      "window_telemetry": [
+        {
+          "window": 1,
+          "num_events": 33518,
+          "unique_edges": 11770,
+          "active_users": 1345,
+          "new_arrivals": 1345,
+          "returning_users": 0,
+          "t_start": 1082040961,
+          "t_end": 1085388188
+        },
+        {
+          "window": 2,
+          "num_events": 17243,
+          "unique_edges": 7033,
+          "active_users": 1228,
+          "new_arrivals": 387,
+          "returning_users": 841,
+          "t_start": 1085388200,
+          "t_end": 1088735136
+        },
+        {
+          "window": 3,
+          "num_events": 4109,
+          "unique_edges": 1715,
+          "active_users": 571,
+          "new_arrivals": 54,
+          "returning_users": 517,
+          "t_start": 1088735952,
+          "t_end": 1092082253
+        },
+        {
+          "window": 4,
+          "num_events": 3170,
+          "unique_edges": 1226,
+          "active_users": 477,
+          "new_arrivals": 55,
+          "returning_users": 422,
+          "t_start": 1092086090,
+          "t_end": 1095420316
+        },
+        {
+          "window": 5,
+          "num_events": 1795,
+          "unique_edges": 740,
+          "active_users": 368,
+          "new_arrivals": 58,
+          "returning_users": 310,
+          "t_start": 1095431639,
+          "t_end": 1098777142
+        }
+      ],
+      "regime_a_per_window_refresh": {
+        "budget_per_window": 15,
+        "steps": [
+          {
+            "decision_step": 1,
+            "prefix_windows": "W1..W1",
+            "target_window": "W2",
+            "eligible_nodes": 1345,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  399,
+                  712,
+                  8,
+                  102,
+                  104,
+                  40,
+                  637,
+                  193,
+                  35,
+                  18,
+                  1282,
+                  31,
+                  175,
+                  320,
+                  322
+                ],
+                "future_spread_mean": 270.83,
+                "future_spread_std": 2.08,
+                "diff_vs_glie_gt_mem": 22.02,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  399,
+                  102,
+                  8,
+                  104,
+                  40,
+                  712,
+                  193,
+                  18,
+                  637,
+                  41,
+                  322,
+                  175,
+                  35,
+                  320,
+                  31
+                ],
+                "future_spread_mean": 282.5,
+                "future_spread_std": 2.56,
+                "diff_vs_glie_gt_mem": 10.36,
+                "runtime_sec": 0.0047,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  399,
+                  712,
+                  8,
+                  102,
+                  104,
+                  40,
+                  637,
+                  193,
+                  35,
+                  18,
+                  1282,
+                  31,
+                  175,
+                  320,
+                  322
+                ],
+                "future_spread_mean": 270.83,
+                "future_spread_std": 2.08,
+                "diff_vs_glie_gt_mem": 22.02,
+                "runtime_sec": 0.4724,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  399,
+                  102,
+                  712,
+                  637,
+                  8,
+                  104,
+                  193,
+                  40,
+                  41,
+                  35,
+                  322,
+                  31,
+                  18,
+                  703,
+                  320
+                ],
+                "future_spread_mean": 288.73,
+                "future_spread_std": 3.0,
+                "diff_vs_glie_gt_mem": 4.13,
+                "runtime_sec": 0.2398,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  399,
+                  102,
+                  712,
+                  637,
+                  193,
+                  8,
+                  104,
+                  40,
+                  322,
+                  31,
+                  41,
+                  18,
+                  1282,
+                  320,
+                  175
+                ],
+                "future_spread_mean": 292.85,
+                "future_spread_std": 2.67,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 0.8614,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  399,
+                  102,
+                  712,
+                  637,
+                  193,
+                  8,
+                  104,
+                  40,
+                  322,
+                  31,
+                  41,
+                  18,
+                  1282,
+                  320,
+                  175
+                ],
+                "future_spread_mean": 292.85,
+                "future_spread_std": 2.67,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 0.844,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              }
+            }
+          },
+          {
+            "decision_step": 2,
+            "prefix_windows": "W1..W2",
+            "target_window": "W3",
+            "eligible_nodes": 1732,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  399,
+                  712,
+                  8,
+                  102,
+                  104,
+                  40,
+                  637,
+                  193,
+                  35,
+                  18,
+                  1282,
+                  31,
+                  175,
+                  320,
+                  322
+                ],
+                "future_spread_mean": 94.41,
+                "future_spread_std": 1.11,
+                "diff_vs_glie_gt_mem": 36.55,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 4,
+                "subsequently_inactive_pct": 26.7,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  399,
+                  8,
+                  102,
+                  41,
+                  104,
+                  40,
+                  712,
+                  18,
+                  31,
+                  637,
+                  193,
+                  248,
+                  175,
+                  703,
+                  66
+                ],
+                "future_spread_mean": 130.62,
+                "future_spread_std": 1.7,
+                "diff_vs_glie_gt_mem": 0.34,
+                "runtime_sec": 0.0071,
+                "subsequently_inactive_count": 3,
+                "subsequently_inactive_pct": 20.0,
+                "repeat_selection_pct": 80.0
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  8,
+                  399,
+                  41,
+                  102,
+                  104,
+                  712,
+                  193,
+                  248,
+                  31,
+                  637,
+                  40,
+                  1282,
+                  1280,
+                  11,
+                  175
+                ],
+                "future_spread_mean": 124.85,
+                "future_spread_std": 1.64,
+                "diff_vs_glie_gt_mem": 6.11,
+                "runtime_sec": 0.5727,
+                "subsequently_inactive_count": 3,
+                "subsequently_inactive_pct": 20.0,
+                "repeat_selection_pct": 73.3
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  102,
+                  8,
+                  399,
+                  104,
+                  41,
+                  712,
+                  31,
+                  40,
+                  637,
+                  193,
+                  248,
+                  11,
+                  1282,
+                  356,
+                  18
+                ],
+                "future_spread_mean": 124.1,
+                "future_spread_std": 1.37,
+                "diff_vs_glie_gt_mem": 6.86,
+                "runtime_sec": 0.3314,
+                "subsequently_inactive_count": 4,
+                "subsequently_inactive_pct": 26.7,
+                "repeat_selection_pct": 73.3
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  102,
+                  8,
+                  399,
+                  104,
+                  41,
+                  712,
+                  31,
+                  637,
+                  40,
+                  193,
+                  248,
+                  1282,
+                  356,
+                  11,
+                  18
+                ],
+                "future_spread_mean": 124.1,
+                "future_spread_std": 1.37,
+                "diff_vs_glie_gt_mem": 6.86,
+                "runtime_sec": 1.2,
+                "subsequently_inactive_count": 4,
+                "subsequently_inactive_pct": 26.7,
+                "repeat_selection_pct": 80.0
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  102,
+                  8,
+                  399,
+                  104,
+                  712,
+                  41,
+                  637,
+                  356,
+                  11,
+                  40,
+                  1280,
+                  248,
+                  193,
+                  66,
+                  31
+                ],
+                "future_spread_mean": 130.96,
+                "future_spread_std": 2.04,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 1.2081,
+                "subsequently_inactive_count": 3,
+                "subsequently_inactive_pct": 20.0,
+                "repeat_selection_pct": 66.7
+              }
+            }
+          },
+          {
+            "decision_step": 3,
+            "prefix_windows": "W1..W3",
+            "target_window": "W4",
+            "eligible_nodes": 1786,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  399,
+                  712,
+                  8,
+                  102,
+                  104,
+                  40,
+                  637,
+                  193,
+                  35,
+                  18,
+                  1282,
+                  31,
+                  175,
+                  320,
+                  322
+                ],
+                "future_spread_mean": 77.91,
+                "future_spread_std": 1.85,
+                "diff_vs_glie_gt_mem": 6.51,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 7,
+                "subsequently_inactive_pct": 46.7,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  399,
+                  8,
+                  102,
+                  41,
+                  104,
+                  40,
+                  712,
+                  31,
+                  18,
+                  2,
+                  66,
+                  248,
+                  637,
+                  193,
+                  175
+                ],
+                "future_spread_mean": 87.41,
+                "future_spread_std": 2.08,
+                "diff_vs_glie_gt_mem": -3.0,
+                "runtime_sec": 0.0076,
+                "subsequently_inactive_count": 4,
+                "subsequently_inactive_pct": 26.7,
+                "repeat_selection_pct": 93.3
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  102,
+                  8,
+                  104,
+                  399,
+                  712,
+                  41,
+                  31,
+                  248,
+                  2,
+                  40,
+                  1280,
+                  66,
+                  193,
+                  637,
+                  11
+                ],
+                "future_spread_mean": 89.2,
+                "future_spread_std": 2.14,
+                "diff_vs_glie_gt_mem": -4.79,
+                "runtime_sec": 0.5707,
+                "subsequently_inactive_count": 3,
+                "subsequently_inactive_pct": 20.0,
+                "repeat_selection_pct": 86.7
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  8,
+                  102,
+                  104,
+                  399,
+                  41,
+                  712,
+                  2,
+                  248,
+                  31,
+                  40,
+                  637,
+                  193,
+                  66,
+                  11,
+                  1282
+                ],
+                "future_spread_mean": 88.69,
+                "future_spread_std": 2.18,
+                "diff_vs_glie_gt_mem": -4.28,
+                "runtime_sec": 0.3421,
+                "subsequently_inactive_count": 4,
+                "subsequently_inactive_pct": 26.7,
+                "repeat_selection_pct": 86.7
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  8,
+                  102,
+                  104,
+                  399,
+                  41,
+                  712,
+                  2,
+                  248,
+                  31,
+                  40,
+                  637,
+                  193,
+                  66,
+                  1282,
+                  11
+                ],
+                "future_spread_mean": 88.69,
+                "future_spread_std": 2.18,
+                "diff_vs_glie_gt_mem": -4.28,
+                "runtime_sec": 1.2688,
+                "subsequently_inactive_count": 4,
+                "subsequently_inactive_pct": 26.7,
+                "repeat_selection_pct": 86.7
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  102,
+                  8,
+                  399,
+                  104,
+                  41,
+                  2,
+                  712,
+                  31,
+                  1282,
+                  1712,
+                  40,
+                  637,
+                  193,
+                  703,
+                  18
+                ],
+                "future_spread_mean": 84.41,
+                "future_spread_std": 2.17,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 1.4857,
+                "subsequently_inactive_count": 5,
+                "subsequently_inactive_pct": 33.3,
+                "repeat_selection_pct": 66.7
+              }
+            }
+          },
+          {
+            "decision_step": 4,
+            "prefix_windows": "W1..W4",
+            "target_window": "W5",
+            "eligible_nodes": 1841,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  399,
+                  712,
+                  8,
+                  102,
+                  104,
+                  40,
+                  637,
+                  193,
+                  35,
+                  18,
+                  1282,
+                  31,
+                  175,
+                  320,
+                  322
+                ],
+                "future_spread_mean": 36.15,
+                "future_spread_std": 0.53,
+                "diff_vs_glie_gt_mem": 4.77,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 9,
+                "subsequently_inactive_pct": 60.0,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  399,
+                  8,
+                  104,
+                  102,
+                  41,
+                  40,
+                  522,
+                  31,
+                  18,
+                  712,
+                  2,
+                  66,
+                  248,
+                  637,
+                  193
+                ],
+                "future_spread_mean": 55.1,
+                "future_spread_std": 1.0,
+                "diff_vs_glie_gt_mem": -14.18,
+                "runtime_sec": 0.008,
+                "subsequently_inactive_count": 7,
+                "subsequently_inactive_pct": 46.7,
+                "repeat_selection_pct": 93.3
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  104,
+                  8,
+                  102,
+                  248,
+                  399,
+                  2,
+                  41,
+                  712,
+                  522,
+                  193,
+                  31,
+                  66,
+                  1280,
+                  40,
+                  637
+                ],
+                "future_spread_mean": 55.22,
+                "future_spread_std": 0.96,
+                "diff_vs_glie_gt_mem": -14.3,
+                "runtime_sec": 0.5381,
+                "subsequently_inactive_count": 7,
+                "subsequently_inactive_pct": 46.7,
+                "repeat_selection_pct": 93.3
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  104,
+                  8,
+                  102,
+                  399,
+                  2,
+                  41,
+                  712,
+                  31,
+                  248,
+                  40,
+                  522,
+                  637,
+                  193,
+                  66,
+                  11
+                ],
+                "future_spread_mean": 56.39,
+                "future_spread_std": 0.99,
+                "diff_vs_glie_gt_mem": -15.47,
+                "runtime_sec": 0.3623,
+                "subsequently_inactive_count": 7,
+                "subsequently_inactive_pct": 46.7,
+                "repeat_selection_pct": 93.3
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  104,
+                  8,
+                  102,
+                  399,
+                  41,
+                  31,
+                  712,
+                  2,
+                  248,
+                  40,
+                  637,
+                  522,
+                  193,
+                  66,
+                  11
+                ],
+                "future_spread_mean": 56.39,
+                "future_spread_std": 0.99,
+                "diff_vs_glie_gt_mem": -15.47,
+                "runtime_sec": 1.3172,
+                "subsequently_inactive_count": 7,
+                "subsequently_inactive_pct": 46.7,
+                "repeat_selection_pct": 93.3
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  104,
+                  8,
+                  102,
+                  399,
+                  248,
+                  41,
+                  712,
+                  31,
+                  1280,
+                  40,
+                  522,
+                  11,
+                  637,
+                  356,
+                  35
+                ],
+                "future_spread_mean": 40.92,
+                "future_spread_std": 0.24,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 1.3297,
+                "subsequently_inactive_count": 7,
+                "subsequently_inactive_pct": 46.7,
+                "repeat_selection_pct": 60.0
+              }
+            }
+          }
+        ],
+        "summary": {
+          "Static-Freeze": {
+            "mean_future_spread": 119.83,
+            "std_future_spread": 0.78,
+            "paired_diff_glie_gt_mem_minus_method": 17.46,
+            "paired_diff_std": 0.67,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.0,
+            "mean_inactive_pct": 33.3,
+            "mean_repeat_pct": 100.0
+          },
+          "Degree": {
+            "mean_future_spread": 138.91,
+            "std_future_spread": 0.75,
+            "paired_diff_glie_gt_mem_minus_method": -1.62,
+            "paired_diff_std": 0.28,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.0069,
+            "mean_inactive_pct": 23.3,
+            "mean_repeat_pct": 88.9
+          },
+          "CELF": {
+            "mean_future_spread": 135.03,
+            "std_future_spread": 0.66,
+            "paired_diff_glie_gt_mem_minus_method": 2.26,
+            "paired_diff_std": 0.54,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.5385,
+            "mean_inactive_pct": 21.7,
+            "mean_repeat_pct": 84.4
+          },
+          "GLIE": {
+            "mean_future_spread": 139.48,
+            "std_future_spread": 0.75,
+            "paired_diff_glie_gt_mem_minus_method": -2.19,
+            "paired_diff_std": 0.37,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.3189,
+            "mean_inactive_pct": 25.0,
+            "mean_repeat_pct": 84.4
+          },
+          "GLIE-GT (NoMem)": {
+            "mean_future_spread": 140.51,
+            "std_future_spread": 0.72,
+            "paired_diff_glie_gt_mem_minus_method": -3.22,
+            "paired_diff_std": 0.34,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 1.1619,
+            "mean_inactive_pct": 25.0,
+            "mean_repeat_pct": 86.7
+          },
+          "GLIE-GT (Mem)": {
+            "mean_future_spread": 137.29,
+            "std_future_spread": 0.86,
+            "paired_diff_glie_gt_mem_minus_method": 0.0,
+            "paired_diff_std": 0.0,
+            "wilcoxon_p_vs_mem": null,
+            "mean_runtime_sec": 1.2169,
+            "mean_inactive_pct": 25.0,
+            "mean_repeat_pct": 64.4
+          }
+        }
+      },
+      "regime_b_cumulative_staged": {
+        "total_budget": 15,
+        "step_budgets": [
+          4,
+          4,
+          4,
+          3
+        ],
+        "first_future_cutoff_ts": 1085388188,
+        "summary": {
+          "Static-Freeze": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              15
+            ],
+            "mean_chronological_spread": 384.33,
+            "std_chronological_spread": 3.79,
+            "edge_prob": 0.08,
+            "paired_diff_mem_minus_method": -145.38
+          },
+          "Degree": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 293.77,
+            "std_chronological_spread": 3.05,
+            "edge_prob": 0.08,
+            "paired_diff_mem_minus_method": -54.81
+          },
+          "CELF": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 266.0,
+            "std_chronological_spread": 2.78,
+            "edge_prob": 0.08,
+            "paired_diff_mem_minus_method": -27.04
+          },
+          "GLIE": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 239.1,
+            "std_chronological_spread": 4.98,
+            "edge_prob": 0.08,
+            "paired_diff_mem_minus_method": -0.14
+          },
+          "GLIE-GT (NoMem)": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 239.1,
+            "std_chronological_spread": 4.98,
+            "edge_prob": 0.08,
+            "paired_diff_mem_minus_method": -0.14
+          },
+          "GLIE-GT (Mem)": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 238.96,
+            "std_chronological_spread": 5.04,
+            "edge_prob": 0.08,
+            "paired_diff_mem_minus_method": 0.0
+          }
+        }
+      }
+    }
+  },
+  "email-Eu-core-temporal": {
+    "equal_events": {
+      "dataset": "email-Eu-core-temporal",
+      "window_mode": "equal_events",
+      "num_global_nodes": 986,
+      "window_telemetry": [
+        {
+          "window": 1,
+          "num_events": 66467,
+          "unique_edges": 10519,
+          "active_users": 802,
+          "new_arrivals": 802,
+          "returning_users": 0,
+          "t_start": 0,
+          "t_end": 10662262
+        },
+        {
+          "window": 2,
+          "num_events": 66467,
+          "unique_edges": 10118,
+          "active_users": 789,
+          "new_arrivals": 48,
+          "returning_users": 741,
+          "t_start": 10662307,
+          "t_end": 19577018
+        },
+        {
+          "window": 3,
+          "num_events": 66467,
+          "unique_edges": 10296,
+          "active_users": 789,
+          "new_arrivals": 33,
+          "returning_users": 756,
+          "t_start": 19577018,
+          "t_end": 29410277
+        },
+        {
+          "window": 4,
+          "num_events": 66467,
+          "unique_edges": 10921,
+          "active_users": 846,
+          "new_arrivals": 76,
+          "returning_users": 770,
+          "t_start": 29410284,
+          "t_end": 39013887
+        },
+        {
+          "window": 5,
+          "num_events": 66466,
+          "unique_edges": 10736,
+          "active_users": 834,
+          "new_arrivals": 27,
+          "returning_users": 807,
+          "t_start": 39013910,
+          "t_end": 69459254
+        }
+      ],
+      "regime_a_per_window_refresh": {
+        "budget_per_window": 15,
+        "steps": [
+          {
+            "decision_step": 1,
+            "prefix_windows": "W1..W1",
+            "target_window": "W2",
+            "eligible_nodes": 802,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  593,
+                  494,
+                  754,
+                  212,
+                  2,
+                  444,
+                  933,
+                  354,
+                  191,
+                  905,
+                  527,
+                  772,
+                  316
+                ],
+                "future_spread_mean": 242.35,
+                "future_spread_std": 0.9,
+                "diff_vs_glie_gt_mem": 1.96,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  494,
+                  754,
+                  933,
+                  444,
+                  212,
+                  135,
+                  527,
+                  2,
+                  905,
+                  519,
+                  593,
+                  702,
+                  329
+                ],
+                "future_spread_mean": 241.18,
+                "future_spread_std": 1.16,
+                "diff_vs_glie_gt_mem": 3.14,
+                "runtime_sec": 0.0038,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  593,
+                  494,
+                  754,
+                  212,
+                  2,
+                  444,
+                  933,
+                  354,
+                  191,
+                  905,
+                  527,
+                  772,
+                  316
+                ],
+                "future_spread_mean": 242.35,
+                "future_spread_std": 0.9,
+                "diff_vs_glie_gt_mem": 1.96,
+                "runtime_sec": 0.4959,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  754,
+                  593,
+                  494,
+                  933,
+                  2,
+                  212,
+                  814,
+                  407,
+                  135,
+                  702,
+                  527,
+                  444,
+                  905
+                ],
+                "future_spread_mean": 244.72,
+                "future_spread_std": 1.09,
+                "diff_vs_glie_gt_mem": -0.41,
+                "runtime_sec": 0.2,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  593,
+                  754,
+                  494,
+                  407,
+                  814,
+                  212,
+                  933,
+                  2,
+                  135,
+                  702,
+                  444,
+                  527,
+                  772
+                ],
+                "future_spread_mean": 244.31,
+                "future_spread_std": 0.92,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 0.7426,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  593,
+                  754,
+                  494,
+                  407,
+                  814,
+                  212,
+                  933,
+                  2,
+                  135,
+                  702,
+                  444,
+                  527,
+                  772
+                ],
+                "future_spread_mean": 244.31,
+                "future_spread_std": 0.92,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 0.7529,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              }
+            }
+          },
+          {
+            "decision_step": 2,
+            "prefix_windows": "W1..W2",
+            "target_window": "W3",
+            "eligible_nodes": 850,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  593,
+                  494,
+                  754,
+                  212,
+                  2,
+                  444,
+                  933,
+                  354,
+                  191,
+                  905,
+                  527,
+                  772,
+                  316
+                ],
+                "future_spread_mean": 238.78,
+                "future_spread_std": 2.08,
+                "diff_vs_glie_gt_mem": 17.96,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  90,
+                  754,
+                  157,
+                  120,
+                  494,
+                  212,
+                  444,
+                  354,
+                  933,
+                  572,
+                  2,
+                  702,
+                  593,
+                  135,
+                  968
+                ],
+                "future_spread_mean": 249.88,
+                "future_spread_std": 2.02,
+                "diff_vs_glie_gt_mem": 6.85,
+                "runtime_sec": 0.0056,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 73.3
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  754,
+                  593,
+                  2,
+                  212,
+                  933,
+                  354,
+                  572,
+                  968,
+                  494,
+                  120,
+                  407,
+                  61,
+                  316
+                ],
+                "future_spread_mean": 247.28,
+                "future_spread_std": 1.93,
+                "diff_vs_glie_gt_mem": 9.46,
+                "runtime_sec": 0.5301,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 66.7
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  754,
+                  120,
+                  593,
+                  354,
+                  212,
+                  2,
+                  494,
+                  933,
+                  572,
+                  61,
+                  444,
+                  968,
+                  316
+                ],
+                "future_spread_mean": 252.13,
+                "future_spread_std": 1.79,
+                "diff_vs_glie_gt_mem": 4.6,
+                "runtime_sec": 0.2761,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 60.0
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  754,
+                  120,
+                  593,
+                  494,
+                  212,
+                  2,
+                  933,
+                  572,
+                  354,
+                  444,
+                  61,
+                  316,
+                  702
+                ],
+                "future_spread_mean": 252.26,
+                "future_spread_std": 1.57,
+                "diff_vs_glie_gt_mem": 4.48,
+                "runtime_sec": 0.9519,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 66.7
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  754,
+                  120,
+                  593,
+                  354,
+                  2,
+                  933,
+                  212,
+                  494,
+                  572,
+                  316,
+                  444,
+                  61,
+                  262
+                ],
+                "future_spread_mean": 256.74,
+                "future_spread_std": 2.18,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 0.9416,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 60.0
+              }
+            }
+          },
+          {
+            "decision_step": 3,
+            "prefix_windows": "W1..W3",
+            "target_window": "W4",
+            "eligible_nodes": 883,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  593,
+                  494,
+                  754,
+                  212,
+                  2,
+                  444,
+                  933,
+                  354,
+                  191,
+                  905,
+                  527,
+                  772,
+                  316
+                ],
+                "future_spread_mean": 236.31,
+                "future_spread_std": 2.99,
+                "diff_vs_glie_gt_mem": 14.7,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  90,
+                  444,
+                  754,
+                  212,
+                  120,
+                  157,
+                  933,
+                  494,
+                  2,
+                  572,
+                  262,
+                  354,
+                  845,
+                  872,
+                  329
+                ],
+                "future_spread_mean": 240.57,
+                "future_spread_std": 1.59,
+                "diff_vs_glie_gt_mem": 10.44,
+                "runtime_sec": 0.0068,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 73.3
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  754,
+                  212,
+                  120,
+                  444,
+                  933,
+                  572,
+                  2,
+                  61,
+                  354,
+                  91,
+                  494,
+                  262,
+                  814
+                ],
+                "future_spread_mean": 251.27,
+                "future_spread_std": 1.37,
+                "diff_vs_glie_gt_mem": -0.26,
+                "runtime_sec": 0.535,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 73.3
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  754,
+                  120,
+                  444,
+                  212,
+                  2,
+                  933,
+                  354,
+                  494,
+                  572,
+                  593,
+                  262,
+                  328,
+                  61
+                ],
+                "future_spread_mean": 251.22,
+                "future_spread_std": 1.73,
+                "diff_vs_glie_gt_mem": -0.21,
+                "runtime_sec": 0.3131,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 86.7
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  754,
+                  120,
+                  212,
+                  933,
+                  2,
+                  444,
+                  354,
+                  593,
+                  494,
+                  262,
+                  328,
+                  814,
+                  572
+                ],
+                "future_spread_mean": 251.01,
+                "future_spread_std": 1.77,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 1.1062,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 80.0
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  90,
+                  328,
+                  157,
+                  754,
+                  120,
+                  444,
+                  2,
+                  933,
+                  354,
+                  212,
+                  814,
+                  494,
+                  572,
+                  262,
+                  593
+                ],
+                "future_spread_mean": 251.01,
+                "future_spread_std": 1.77,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 1.0877,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 86.7
+              }
+            }
+          },
+          {
+            "decision_step": 4,
+            "prefix_windows": "W1..W4",
+            "target_window": "W5",
+            "eligible_nodes": 959,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  593,
+                  494,
+                  754,
+                  212,
+                  2,
+                  444,
+                  933,
+                  354,
+                  191,
+                  905,
+                  527,
+                  772,
+                  316
+                ],
+                "future_spread_mean": 239.97,
+                "future_spread_std": 3.31,
+                "diff_vs_glie_gt_mem": -0.31,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  90,
+                  494,
+                  120,
+                  212,
+                  754,
+                  728,
+                  444,
+                  933,
+                  157,
+                  2,
+                  572,
+                  262,
+                  354,
+                  845,
+                  310
+                ],
+                "future_spread_mean": 245.33,
+                "future_spread_std": 2.96,
+                "diff_vs_glie_gt_mem": -5.66,
+                "runtime_sec": 0.0094,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 86.7
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  90,
+                  212,
+                  120,
+                  2,
+                  572,
+                  933,
+                  754,
+                  494,
+                  157,
+                  593,
+                  262,
+                  91,
+                  444,
+                  728,
+                  135
+                ],
+                "future_spread_mean": 234.54,
+                "future_spread_std": 3.25,
+                "diff_vs_glie_gt_mem": 5.12,
+                "runtime_sec": 0.6386,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 80.0
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  90,
+                  120,
+                  754,
+                  933,
+                  212,
+                  494,
+                  2,
+                  354,
+                  157,
+                  728,
+                  444,
+                  572,
+                  61,
+                  593,
+                  262
+                ],
+                "future_spread_mean": 240.27,
+                "future_spread_std": 3.78,
+                "diff_vs_glie_gt_mem": -0.61,
+                "runtime_sec": 0.4493,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 93.3
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  90,
+                  120,
+                  754,
+                  933,
+                  157,
+                  212,
+                  494,
+                  2,
+                  354,
+                  444,
+                  61,
+                  166,
+                  91,
+                  262,
+                  593
+                ],
+                "future_spread_mean": 239.14,
+                "future_spread_std": 3.77,
+                "diff_vs_glie_gt_mem": 0.52,
+                "runtime_sec": 1.6693,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 80.0
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  90,
+                  120,
+                  754,
+                  933,
+                  157,
+                  2,
+                  354,
+                  494,
+                  212,
+                  728,
+                  444,
+                  593,
+                  61,
+                  814,
+                  262
+                ],
+                "future_spread_mean": 239.66,
+                "future_spread_std": 3.78,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 1.4918,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 86.7
+              }
+            }
+          }
+        ],
+        "summary": {
+          "Static-Freeze": {
+            "mean_future_spread": 239.35,
+            "std_future_spread": 0.88,
+            "paired_diff_glie_gt_mem_minus_method": 8.58,
+            "paired_diff_std": 0.53,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.0,
+            "mean_inactive_pct": 0.0,
+            "mean_repeat_pct": 100.0
+          },
+          "Degree": {
+            "mean_future_spread": 244.24,
+            "std_future_spread": 0.75,
+            "paired_diff_glie_gt_mem_minus_method": 3.69,
+            "paired_diff_std": 0.56,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.0064,
+            "mean_inactive_pct": 0.0,
+            "mean_repeat_pct": 77.8
+          },
+          "CELF": {
+            "mean_future_spread": 243.86,
+            "std_future_spread": 0.89,
+            "paired_diff_glie_gt_mem_minus_method": 4.07,
+            "paired_diff_std": 0.61,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.5499,
+            "mean_inactive_pct": 0.0,
+            "mean_repeat_pct": 73.3
+          },
+          "GLIE": {
+            "mean_future_spread": 247.09,
+            "std_future_spread": 1.0,
+            "paired_diff_glie_gt_mem_minus_method": 0.84,
+            "paired_diff_std": 0.41,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.3096,
+            "mean_inactive_pct": 0.0,
+            "mean_repeat_pct": 80.0
+          },
+          "GLIE-GT (NoMem)": {
+            "mean_future_spread": 246.68,
+            "std_future_spread": 1.22,
+            "paired_diff_glie_gt_mem_minus_method": 1.25,
+            "paired_diff_std": 0.26,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 1.1175,
+            "mean_inactive_pct": 0.0,
+            "mean_repeat_pct": 75.6
+          },
+          "GLIE-GT (Mem)": {
+            "mean_future_spread": 247.93,
+            "std_future_spread": 1.27,
+            "paired_diff_glie_gt_mem_minus_method": 0.0,
+            "paired_diff_std": 0.0,
+            "wilcoxon_p_vs_mem": null,
+            "mean_runtime_sec": 1.0685,
+            "mean_inactive_pct": 0.0,
+            "mean_repeat_pct": 77.8
+          }
+        }
+      },
+      "regime_b_cumulative_staged": {
+        "total_budget": 15,
+        "step_budgets": [
+          4,
+          4,
+          4,
+          3
+        ],
+        "first_future_cutoff_ts": 10662262,
+        "summary": {
+          "Static-Freeze": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              15
+            ],
+            "mean_chronological_spread": 591.35,
+            "std_chronological_spread": 0.33,
+            "edge_prob": 0.02,
+            "paired_diff_mem_minus_method": -14.97
+          },
+          "Degree": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 572.83,
+            "std_chronological_spread": 0.69,
+            "edge_prob": 0.02,
+            "paired_diff_mem_minus_method": 3.56
+          },
+          "CELF": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 575.34,
+            "std_chronological_spread": 0.57,
+            "edge_prob": 0.02,
+            "paired_diff_mem_minus_method": 1.04
+          },
+          "GLIE": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 576.54,
+            "std_chronological_spread": 0.85,
+            "edge_prob": 0.02,
+            "paired_diff_mem_minus_method": -0.16
+          },
+          "GLIE-GT (NoMem)": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 576.18,
+            "std_chronological_spread": 0.79,
+            "edge_prob": 0.02,
+            "paired_diff_mem_minus_method": 0.21
+          },
+          "GLIE-GT (Mem)": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 576.38,
+            "std_chronological_spread": 0.78,
+            "edge_prob": 0.02,
+            "paired_diff_mem_minus_method": 0.0
+          }
+        }
+      }
+    },
+    "equal_duration": {
+      "dataset": "email-Eu-core-temporal",
+      "window_mode": "equal_duration",
+      "num_global_nodes": 986,
+      "window_telemetry": [
+        {
+          "window": 1,
+          "num_events": 89932,
+          "unique_edges": 12108,
+          "active_users": 817,
+          "new_arrivals": 817,
+          "returning_users": 0,
+          "t_start": 0,
+          "t_end": 13891428
+        },
+        {
+          "window": 2,
+          "num_events": 95251,
+          "unique_edges": 12386,
+          "active_users": 823,
+          "new_arrivals": 61,
+          "returning_users": 762,
+          "t_start": 13891967,
+          "t_end": 27782284
+        },
+        {
+          "window": 3,
+          "num_events": 106383,
+          "unique_edges": 13959,
+          "active_users": 880,
+          "new_arrivals": 93,
+          "returning_users": 787,
+          "t_start": 27786872,
+          "t_end": 41675153
+        },
+        {
+          "window": 4,
+          "num_events": 38344,
+          "unique_edges": 8136,
+          "active_users": 795,
+          "new_arrivals": 15,
+          "returning_users": 780,
+          "t_start": 41675903,
+          "t_end": 45405138
+        },
+        {
+          "window": 5,
+          "num_events": 2424,
+          "unique_edges": 1355,
+          "active_users": 539,
+          "new_arrivals": 0,
+          "returning_users": 539,
+          "t_start": 68890003,
+          "t_end": 69459254
+        }
+      ],
+      "regime_a_per_window_refresh": {
+        "budget_per_window": 15,
+        "steps": [
+          {
+            "decision_step": 1,
+            "prefix_windows": "W1..W1",
+            "target_window": "W2",
+            "eligible_nodes": 817,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  754,
+                  593,
+                  2,
+                  212,
+                  702,
+                  494,
+                  120,
+                  354,
+                  814,
+                  135,
+                  933,
+                  407,
+                  905
+                ],
+                "future_spread_mean": 260.54,
+                "future_spread_std": 2.09,
+                "diff_vs_glie_gt_mem": 1.37,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  754,
+                  494,
+                  212,
+                  702,
+                  933,
+                  2,
+                  444,
+                  527,
+                  135,
+                  593,
+                  354,
+                  572,
+                  905
+                ],
+                "future_spread_mean": 258.32,
+                "future_spread_std": 2.83,
+                "diff_vs_glie_gt_mem": 3.6,
+                "runtime_sec": 0.0043,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  754,
+                  593,
+                  2,
+                  212,
+                  702,
+                  494,
+                  120,
+                  354,
+                  814,
+                  135,
+                  933,
+                  407,
+                  905
+                ],
+                "future_spread_mean": 260.54,
+                "future_spread_std": 2.09,
+                "diff_vs_glie_gt_mem": 1.37,
+                "runtime_sec": 0.4988,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  754,
+                  593,
+                  933,
+                  2,
+                  212,
+                  494,
+                  354,
+                  702,
+                  407,
+                  814,
+                  527,
+                  120,
+                  135
+                ],
+                "future_spread_mean": 260.63,
+                "future_spread_std": 2.46,
+                "diff_vs_glie_gt_mem": 1.28,
+                "runtime_sec": 0.2649,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  593,
+                  754,
+                  494,
+                  2,
+                  933,
+                  407,
+                  316,
+                  212,
+                  702,
+                  527,
+                  354,
+                  444,
+                  262
+                ],
+                "future_spread_mean": 261.92,
+                "future_spread_std": 2.56,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 0.9562,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  593,
+                  754,
+                  494,
+                  2,
+                  933,
+                  407,
+                  316,
+                  212,
+                  702,
+                  527,
+                  354,
+                  444,
+                  262
+                ],
+                "future_spread_mean": 261.92,
+                "future_spread_std": 2.56,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 0.9685,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              }
+            }
+          },
+          {
+            "decision_step": 2,
+            "prefix_windows": "W1..W2",
+            "target_window": "W3",
+            "eligible_nodes": 878,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  754,
+                  593,
+                  2,
+                  212,
+                  702,
+                  494,
+                  120,
+                  354,
+                  814,
+                  135,
+                  933,
+                  407,
+                  905
+                ],
+                "future_spread_mean": 265.6,
+                "future_spread_std": 1.69,
+                "diff_vs_glie_gt_mem": 4.16,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  90,
+                  754,
+                  120,
+                  157,
+                  212,
+                  933,
+                  494,
+                  444,
+                  572,
+                  262,
+                  2,
+                  845,
+                  354,
+                  968,
+                  135
+                ],
+                "future_spread_mean": 263.33,
+                "future_spread_std": 2.38,
+                "diff_vs_glie_gt_mem": 6.42,
+                "runtime_sec": 0.0076,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 73.3
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  90,
+                  754,
+                  328,
+                  212,
+                  593,
+                  933,
+                  354,
+                  120,
+                  157,
+                  519,
+                  262,
+                  533,
+                  61,
+                  2,
+                  348
+                ],
+                "future_spread_mean": 253.36,
+                "future_spread_std": 1.36,
+                "diff_vs_glie_gt_mem": 16.4,
+                "runtime_sec": 0.6334,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 60.0
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  754,
+                  120,
+                  933,
+                  212,
+                  2,
+                  354,
+                  593,
+                  494,
+                  572,
+                  262,
+                  328,
+                  444,
+                  61
+                ],
+                "future_spread_mean": 269.85,
+                "future_spread_std": 2.6,
+                "diff_vs_glie_gt_mem": -0.09,
+                "runtime_sec": 0.3462,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 66.7
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  754,
+                  120,
+                  212,
+                  933,
+                  2,
+                  593,
+                  494,
+                  262,
+                  354,
+                  61,
+                  444,
+                  328,
+                  814
+                ],
+                "future_spread_mean": 268.81,
+                "future_spread_std": 2.3,
+                "diff_vs_glie_gt_mem": 0.95,
+                "runtime_sec": 1.1592,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 73.3
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  90,
+                  120,
+                  157,
+                  754,
+                  212,
+                  354,
+                  933,
+                  2,
+                  593,
+                  814,
+                  494,
+                  572,
+                  262,
+                  61,
+                  444
+                ],
+                "future_spread_mean": 269.76,
+                "future_spread_std": 2.52,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 1.1402,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 73.3
+              }
+            }
+          },
+          {
+            "decision_step": 3,
+            "prefix_windows": "W1..W3",
+            "target_window": "W4",
+            "eligible_nodes": 971,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  754,
+                  593,
+                  2,
+                  212,
+                  702,
+                  494,
+                  120,
+                  354,
+                  814,
+                  135,
+                  933,
+                  407,
+                  905
+                ],
+                "future_spread_mean": 228.87,
+                "future_spread_std": 1.87,
+                "diff_vs_glie_gt_mem": -3.75,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  90,
+                  494,
+                  120,
+                  212,
+                  754,
+                  933,
+                  2,
+                  728,
+                  444,
+                  157,
+                  572,
+                  354,
+                  764,
+                  262,
+                  310
+                ],
+                "future_spread_mean": 229.08,
+                "future_spread_std": 3.04,
+                "diff_vs_glie_gt_mem": -3.96,
+                "runtime_sec": 0.0104,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 80.0
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  90,
+                  754,
+                  933,
+                  212,
+                  2,
+                  354,
+                  494,
+                  728,
+                  120,
+                  572,
+                  444,
+                  157,
+                  328,
+                  764,
+                  593
+                ],
+                "future_spread_mean": 229.16,
+                "future_spread_std": 3.19,
+                "diff_vs_glie_gt_mem": -4.05,
+                "runtime_sec": 0.6298,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 66.7
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  90,
+                  120,
+                  933,
+                  2,
+                  754,
+                  212,
+                  494,
+                  354,
+                  157,
+                  728,
+                  444,
+                  572,
+                  61,
+                  593,
+                  310
+                ],
+                "future_spread_mean": 228.62,
+                "future_spread_std": 2.8,
+                "diff_vs_glie_gt_mem": -3.5,
+                "runtime_sec": 0.4055,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 86.7
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  90,
+                  120,
+                  933,
+                  754,
+                  2,
+                  212,
+                  157,
+                  494,
+                  354,
+                  444,
+                  262,
+                  348,
+                  593,
+                  814,
+                  572
+                ],
+                "future_spread_mean": 231.73,
+                "future_spread_std": 1.99,
+                "diff_vs_glie_gt_mem": -6.61,
+                "runtime_sec": 1.3548,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 86.7
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  90,
+                  120,
+                  933,
+                  2,
+                  754,
+                  354,
+                  212,
+                  494,
+                  728,
+                  157,
+                  572,
+                  444,
+                  91,
+                  764,
+                  593
+                ],
+                "future_spread_mean": 225.12,
+                "future_spread_std": 3.23,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 1.3931,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 80.0
+              }
+            }
+          },
+          {
+            "decision_step": 4,
+            "prefix_windows": "W1..W4",
+            "target_window": "W5",
+            "eligible_nodes": 986,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  90,
+                  157,
+                  754,
+                  593,
+                  2,
+                  212,
+                  702,
+                  494,
+                  120,
+                  354,
+                  814,
+                  135,
+                  933,
+                  407,
+                  905
+                ],
+                "future_spread_mean": 141.31,
+                "future_spread_std": 1.07,
+                "diff_vs_glie_gt_mem": -22.14,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 1,
+                "subsequently_inactive_pct": 6.7,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  90,
+                  754,
+                  494,
+                  120,
+                  212,
+                  933,
+                  2,
+                  444,
+                  728,
+                  157,
+                  354,
+                  572,
+                  764,
+                  182,
+                  262
+                ],
+                "future_spread_mean": 121.31,
+                "future_spread_std": 2.05,
+                "diff_vs_glie_gt_mem": -2.15,
+                "runtime_sec": 0.0103,
+                "subsequently_inactive_count": 1,
+                "subsequently_inactive_pct": 6.7,
+                "repeat_selection_pct": 93.3
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  90,
+                  754,
+                  120,
+                  157,
+                  354,
+                  494,
+                  933,
+                  212,
+                  2,
+                  91,
+                  176,
+                  572,
+                  135,
+                  872,
+                  728
+                ],
+                "future_spread_mean": 138.68,
+                "future_spread_std": 1.68,
+                "diff_vs_glie_gt_mem": -19.51,
+                "runtime_sec": 0.6879,
+                "subsequently_inactive_count": 1,
+                "subsequently_inactive_pct": 6.7,
+                "repeat_selection_pct": 73.3
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  90,
+                  120,
+                  933,
+                  754,
+                  2,
+                  212,
+                  354,
+                  494,
+                  157,
+                  728,
+                  444,
+                  572,
+                  593,
+                  61,
+                  328
+                ],
+                "future_spread_mean": 127.79,
+                "future_spread_std": 2.22,
+                "diff_vs_glie_gt_mem": -8.63,
+                "runtime_sec": 0.5131,
+                "subsequently_inactive_count": 1,
+                "subsequently_inactive_pct": 6.7,
+                "repeat_selection_pct": 93.3
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  90,
+                  120,
+                  933,
+                  754,
+                  2,
+                  212,
+                  157,
+                  494,
+                  354,
+                  444,
+                  772,
+                  593,
+                  728,
+                  572,
+                  814
+                ],
+                "future_spread_mean": 119.17,
+                "future_spread_std": 2.25,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 1.5256,
+                "subsequently_inactive_count": 2,
+                "subsequently_inactive_pct": 13.3,
+                "repeat_selection_pct": 86.7
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  90,
+                  120,
+                  933,
+                  754,
+                  2,
+                  212,
+                  354,
+                  494,
+                  157,
+                  728,
+                  572,
+                  444,
+                  814,
+                  593,
+                  772
+                ],
+                "future_spread_mean": 119.17,
+                "future_spread_std": 2.25,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 1.6264,
+                "subsequently_inactive_count": 2,
+                "subsequently_inactive_pct": 13.3,
+                "repeat_selection_pct": 86.7
+              }
+            }
+          }
+        ],
+        "summary": {
+          "Static-Freeze": {
+            "mean_future_spread": 224.08,
+            "std_future_spread": 0.93,
+            "paired_diff_glie_gt_mem_minus_method": -5.09,
+            "paired_diff_std": 0.45,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.0,
+            "mean_inactive_pct": 1.7,
+            "mean_repeat_pct": 100.0
+          },
+          "Degree": {
+            "mean_future_spread": 218.01,
+            "std_future_spread": 1.37,
+            "paired_diff_glie_gt_mem_minus_method": 0.98,
+            "paired_diff_std": 0.27,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.0082,
+            "mean_inactive_pct": 1.7,
+            "mean_repeat_pct": 82.2
+          },
+          "CELF": {
+            "mean_future_spread": 220.44,
+            "std_future_spread": 1.08,
+            "paired_diff_glie_gt_mem_minus_method": -1.45,
+            "paired_diff_std": 0.57,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.6125,
+            "mean_inactive_pct": 1.7,
+            "mean_repeat_pct": 66.7
+          },
+          "GLIE": {
+            "mean_future_spread": 221.72,
+            "std_future_spread": 1.21,
+            "paired_diff_glie_gt_mem_minus_method": -2.73,
+            "paired_diff_std": 0.11,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.3825,
+            "mean_inactive_pct": 1.7,
+            "mean_repeat_pct": 82.2
+          },
+          "GLIE-GT (NoMem)": {
+            "mean_future_spread": 220.41,
+            "std_future_spread": 1.19,
+            "paired_diff_glie_gt_mem_minus_method": -1.42,
+            "paired_diff_std": 0.44,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 1.249,
+            "mean_inactive_pct": 3.3,
+            "mean_repeat_pct": 82.2
+          },
+          "GLIE-GT (Mem)": {
+            "mean_future_spread": 218.99,
+            "std_future_spread": 1.3,
+            "paired_diff_glie_gt_mem_minus_method": 0.0,
+            "paired_diff_std": 0.0,
+            "wilcoxon_p_vs_mem": null,
+            "mean_runtime_sec": 1.282,
+            "mean_inactive_pct": 3.3,
+            "mean_repeat_pct": 80.0
+          }
+        }
+      },
+      "regime_b_cumulative_staged": {
+        "total_budget": 15,
+        "step_budgets": [
+          4,
+          4,
+          4,
+          3
+        ],
+        "first_future_cutoff_ts": 13891428,
+        "summary": {
+          "Static-Freeze": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              15
+            ],
+            "mean_chronological_spread": 575.8,
+            "std_chronological_spread": 1.37,
+            "edge_prob": 0.02,
+            "paired_diff_mem_minus_method": -20.03
+          },
+          "Degree": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 552.43,
+            "std_chronological_spread": 1.23,
+            "edge_prob": 0.02,
+            "paired_diff_mem_minus_method": 3.34
+          },
+          "CELF": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 555.65,
+            "std_chronological_spread": 0.96,
+            "edge_prob": 0.02,
+            "paired_diff_mem_minus_method": 0.11
+          },
+          "GLIE": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 555.92,
+            "std_chronological_spread": 0.91,
+            "edge_prob": 0.02,
+            "paired_diff_mem_minus_method": -0.16
+          },
+          "GLIE-GT (NoMem)": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 555.76,
+            "std_chronological_spread": 0.95,
+            "edge_prob": 0.02,
+            "paired_diff_mem_minus_method": 0.0
+          },
+          "GLIE-GT (Mem)": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 555.76,
+            "std_chronological_spread": 0.95,
+            "edge_prob": 0.02,
+            "paired_diff_mem_minus_method": 0.0
+          }
+        }
+      }
+    }
+  },
+  "sx-mathoverflow": {
+    "equal_events": {
+      "dataset": "sx-mathoverflow",
+      "window_mode": "equal_events",
+      "num_global_nodes": 24759,
+      "window_telemetry": [
+        {
+          "window": 1,
+          "num_events": 78089,
+          "unique_edges": 47512,
+          "active_users": 4354,
+          "new_arrivals": 4354,
+          "returning_users": 0,
+          "t_start": 1254192988,
+          "t_end": 1285686281
+        },
+        {
+          "window": 2,
+          "num_events": 78088,
+          "unique_edges": 51427,
+          "active_users": 6187,
+          "new_arrivals": 4151,
+          "returning_users": 2036,
+          "t_start": 1285686829,
+          "t_end": 1319597722
+        },
+        {
+          "window": 3,
+          "num_events": 78088,
+          "unique_edges": 51552,
+          "active_users": 7911,
+          "new_arrivals": 4928,
+          "returning_users": 2983,
+          "t_start": 1319597843,
+          "t_end": 1361640143
+        },
+        {
+          "window": 4,
+          "num_events": 78088,
+          "unique_edges": 50527,
+          "active_users": 9611,
+          "new_arrivals": 5785,
+          "returning_users": 3826,
+          "t_start": 1361640153,
+          "t_end": 1406810003
+        },
+        {
+          "window": 5,
+          "num_events": 78088,
+          "unique_edges": 49021,
+          "active_users": 10044,
+          "new_arrivals": 5541,
+          "returning_users": 4503,
+          "t_start": 1406810496,
+          "t_end": 1457261724
+        }
+      ],
+      "regime_a_per_window_refresh": {
+        "budget_per_window": 15,
+        "steps": [
+          {
+            "decision_step": 1,
+            "prefix_windows": "W1..W1",
+            "target_window": "W2",
+            "eligible_nodes": 4354,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  2916,
+                  570,
+                  336,
+                  56,
+                  708,
+                  1793,
+                  2005,
+                  734,
+                  2016,
+                  1473,
+                  63,
+                  1038,
+                  950,
+                  1239,
+                  2
+                ],
+                "future_spread_mean": 1562.79,
+                "future_spread_std": 8.25,
+                "diff_vs_glie_gt_mem": 26.01,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  102,
+                  336,
+                  570,
+                  708,
+                  105,
+                  2916,
+                  56,
+                  1001,
+                  950,
+                  2170,
+                  680,
+                  2005,
+                  694,
+                  2,
+                  1473
+                ],
+                "future_spread_mean": 1574.14,
+                "future_spread_std": 11.7,
+                "diff_vs_glie_gt_mem": 14.66,
+                "runtime_sec": 0.0212,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  2916,
+                  570,
+                  336,
+                  56,
+                  708,
+                  1793,
+                  2005,
+                  734,
+                  2016,
+                  1473,
+                  63,
+                  1038,
+                  950,
+                  1239,
+                  2
+                ],
+                "future_spread_mean": 1562.79,
+                "future_spread_std": 8.25,
+                "diff_vs_glie_gt_mem": 26.01,
+                "runtime_sec": 1.576,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  102,
+                  570,
+                  2916,
+                  708,
+                  336,
+                  105,
+                  56,
+                  1001,
+                  680,
+                  950,
+                  694,
+                  734,
+                  2005,
+                  2170,
+                  1038
+                ],
+                "future_spread_mean": 1614.76,
+                "future_spread_std": 14.24,
+                "diff_vs_glie_gt_mem": -25.96,
+                "runtime_sec": 0.9212,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  102,
+                  570,
+                  708,
+                  2916,
+                  336,
+                  105,
+                  56,
+                  1001,
+                  680,
+                  950,
+                  2005,
+                  734,
+                  1793,
+                  1038,
+                  2170
+                ],
+                "future_spread_mean": 1588.8,
+                "future_spread_std": 17.85,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 3.554,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  102,
+                  570,
+                  708,
+                  2916,
+                  336,
+                  105,
+                  56,
+                  1001,
+                  680,
+                  950,
+                  2005,
+                  734,
+                  1793,
+                  1038,
+                  2170
+                ],
+                "future_spread_mean": 1588.8,
+                "future_spread_std": 17.85,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 3.2605,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 0.0
+              }
+            }
+          },
+          {
+            "decision_step": 2,
+            "prefix_windows": "W1..W2",
+            "target_window": "W3",
+            "eligible_nodes": 8505,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  2916,
+                  570,
+                  336,
+                  56,
+                  708,
+                  1793,
+                  2005,
+                  734,
+                  2016,
+                  1473,
+                  63,
+                  1038,
+                  950,
+                  1239,
+                  2
+                ],
+                "future_spread_mean": 1493.23,
+                "future_spread_std": 39.6,
+                "diff_vs_glie_gt_mem": 411.6,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 1,
+                "subsequently_inactive_pct": 6.7,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  336,
+                  102,
+                  708,
+                  56,
+                  1872,
+                  5488,
+                  570,
+                  105,
+                  1001,
+                  734,
+                  2016,
+                  3083,
+                  165,
+                  205,
+                  267
+                ],
+                "future_spread_mean": 1915.44,
+                "future_spread_std": 28.12,
+                "diff_vs_glie_gt_mem": -10.6,
+                "runtime_sec": 0.0458,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 46.7
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  102,
+                  56,
+                  336,
+                  2016,
+                  1635,
+                  267,
+                  2916,
+                  4103,
+                  205,
+                  2005,
+                  3087,
+                  1872,
+                  1515,
+                  1708,
+                  1295
+                ],
+                "future_spread_mean": 1763.89,
+                "future_spread_std": 26.94,
+                "diff_vs_glie_gt_mem": 140.95,
+                "runtime_sec": 4.5503,
+                "subsequently_inactive_count": 1,
+                "subsequently_inactive_pct": 6.7,
+                "repeat_selection_pct": 33.3
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  102,
+                  708,
+                  336,
+                  570,
+                  56,
+                  1872,
+                  105,
+                  2016,
+                  2916,
+                  1001,
+                  734,
+                  5488,
+                  694,
+                  205,
+                  1295
+                ],
+                "future_spread_mean": 1889.16,
+                "future_spread_std": 30.54,
+                "diff_vs_glie_gt_mem": 15.67,
+                "runtime_sec": 1.8795,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 66.7
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  102,
+                  708,
+                  570,
+                  336,
+                  56,
+                  105,
+                  1872,
+                  1001,
+                  2016,
+                  2916,
+                  5488,
+                  734,
+                  694,
+                  205,
+                  1458
+                ],
+                "future_spread_mean": 1916.02,
+                "future_spread_std": 27.69,
+                "diff_vs_glie_gt_mem": -11.19,
+                "runtime_sec": 6.8706,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 60.0
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  102,
+                  708,
+                  570,
+                  336,
+                  105,
+                  56,
+                  1872,
+                  1001,
+                  2016,
+                  2916,
+                  734,
+                  5488,
+                  680,
+                  205,
+                  1458
+                ],
+                "future_spread_mean": 1904.84,
+                "future_spread_std": 24.54,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 6.6252,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 66.7
+              }
+            }
+          },
+          {
+            "decision_step": 3,
+            "prefix_windows": "W1..W3",
+            "target_window": "W4",
+            "eligible_nodes": 13433,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  2916,
+                  570,
+                  336,
+                  56,
+                  708,
+                  1793,
+                  2005,
+                  734,
+                  2016,
+                  1473,
+                  63,
+                  1038,
+                  950,
+                  1239,
+                  2
+                ],
+                "future_spread_mean": 1356.62,
+                "future_spread_std": 26.73,
+                "diff_vs_glie_gt_mem": 536.54,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 2,
+                "subsequently_inactive_pct": 13.3,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  5488,
+                  336,
+                  56,
+                  102,
+                  1872,
+                  708,
+                  1001,
+                  3087,
+                  3083,
+                  105,
+                  2151,
+                  3423,
+                  1458,
+                  734,
+                  1515
+                ],
+                "future_spread_mean": 1964.78,
+                "future_spread_std": 14.18,
+                "diff_vs_glie_gt_mem": -71.63,
+                "runtime_sec": 0.0752,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 66.7
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  56,
+                  336,
+                  4503,
+                  6183,
+                  3423,
+                  1500,
+                  4103,
+                  2151,
+                  2916,
+                  7228,
+                  1515,
+                  2016,
+                  734,
+                  1708,
+                  1667
+                ],
+                "future_spread_mean": 1740.48,
+                "future_spread_std": 27.66,
+                "diff_vs_glie_gt_mem": 152.68,
+                "runtime_sec": 7.9614,
+                "subsequently_inactive_count": 1,
+                "subsequently_inactive_pct": 6.7,
+                "repeat_selection_pct": 46.7
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  102,
+                  336,
+                  708,
+                  5488,
+                  56,
+                  1872,
+                  105,
+                  570,
+                  1458,
+                  205,
+                  2151,
+                  1001,
+                  734,
+                  3087,
+                  267
+                ],
+                "future_spread_mean": 1889.41,
+                "future_spread_std": 16.04,
+                "diff_vs_glie_gt_mem": 3.75,
+                "runtime_sec": 2.616,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 73.3
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  102,
+                  708,
+                  336,
+                  5488,
+                  56,
+                  105,
+                  1872,
+                  570,
+                  1458,
+                  1001,
+                  205,
+                  3083,
+                  2151,
+                  267,
+                  8684
+                ],
+                "future_spread_mean": 1924.45,
+                "future_spread_std": 12.9,
+                "diff_vs_glie_gt_mem": -31.29,
+                "runtime_sec": 10.534,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 73.3
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  102,
+                  708,
+                  336,
+                  5488,
+                  56,
+                  105,
+                  570,
+                  1872,
+                  1458,
+                  205,
+                  2151,
+                  3083,
+                  3087,
+                  1001,
+                  267
+                ],
+                "future_spread_mean": 1893.16,
+                "future_spread_std": 17.46,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 10.7372,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 73.3
+              }
+            }
+          },
+          {
+            "decision_step": 4,
+            "prefix_windows": "W1..W4",
+            "target_window": "W5",
+            "eligible_nodes": 19218,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  2916,
+                  570,
+                  336,
+                  56,
+                  708,
+                  1793,
+                  2005,
+                  734,
+                  2016,
+                  1473,
+                  63,
+                  1038,
+                  950,
+                  1239,
+                  2
+                ],
+                "future_spread_mean": 1140.06,
+                "future_spread_std": 43.08,
+                "diff_vs_glie_gt_mem": 860.56,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 3,
+                "subsequently_inactive_pct": 20.0,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  5488,
+                  336,
+                  56,
+                  1872,
+                  102,
+                  708,
+                  1001,
+                  3083,
+                  1515,
+                  8684,
+                  3087,
+                  105,
+                  3423,
+                  1500,
+                  4188
+                ],
+                "future_spread_mean": 2039.75,
+                "future_spread_std": 12.9,
+                "diff_vs_glie_gt_mem": -39.13,
+                "runtime_sec": 0.104,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 80.0
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  336,
+                  6183,
+                  2016,
+                  4503,
+                  2151,
+                  6465,
+                  56,
+                  1708,
+                  7228,
+                  138,
+                  6877,
+                  10176,
+                  4478,
+                  5918,
+                  5540
+                ],
+                "future_spread_mean": 1912.19,
+                "future_spread_std": 14.02,
+                "diff_vs_glie_gt_mem": 88.42,
+                "runtime_sec": 11.8392,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 53.3
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  102,
+                  336,
+                  708,
+                  5488,
+                  56,
+                  1872,
+                  105,
+                  1500,
+                  1001,
+                  8684,
+                  2151,
+                  205,
+                  3083,
+                  1458,
+                  3087
+                ],
+                "future_spread_mean": 2005.17,
+                "future_spread_std": 15.08,
+                "diff_vs_glie_gt_mem": -4.55,
+                "runtime_sec": 3.5791,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 80.0
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  102,
+                  708,
+                  336,
+                  5488,
+                  56,
+                  1872,
+                  105,
+                  1001,
+                  1500,
+                  8684,
+                  3083,
+                  1458,
+                  205,
+                  570,
+                  267
+                ],
+                "future_spread_mean": 1945.29,
+                "future_spread_std": 14.75,
+                "diff_vs_glie_gt_mem": 55.33,
+                "runtime_sec": 15.2205,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 93.3
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  102,
+                  708,
+                  5488,
+                  56,
+                  336,
+                  105,
+                  1872,
+                  1500,
+                  8684,
+                  1001,
+                  1458,
+                  734,
+                  570,
+                  1515,
+                  2178
+                ],
+                "future_spread_mean": 2000.62,
+                "future_spread_std": 10.43,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 15.4857,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 66.7
+              }
+            }
+          }
+        ],
+        "summary": {
+          "Static-Freeze": {
+            "mean_future_spread": 1388.18,
+            "std_future_spread": 20.41,
+            "paired_diff_glie_gt_mem_minus_method": 458.68,
+            "paired_diff_std": 14.24,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.0,
+            "mean_inactive_pct": 10.0,
+            "mean_repeat_pct": 100.0
+          },
+          "Degree": {
+            "mean_future_spread": 1873.53,
+            "std_future_spread": 9.22,
+            "paired_diff_glie_gt_mem_minus_method": -26.67,
+            "paired_diff_std": 2.79,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.0616,
+            "mean_inactive_pct": 0.0,
+            "mean_repeat_pct": 64.4
+          },
+          "CELF": {
+            "mean_future_spread": 1744.84,
+            "std_future_spread": 7.4,
+            "paired_diff_glie_gt_mem_minus_method": 102.01,
+            "paired_diff_std": 4.34,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 6.4817,
+            "mean_inactive_pct": 3.3,
+            "mean_repeat_pct": 44.4
+          },
+          "GLIE": {
+            "mean_future_spread": 1849.62,
+            "std_future_spread": 11.48,
+            "paired_diff_glie_gt_mem_minus_method": -2.77,
+            "paired_diff_std": 5.57,
+            "wilcoxon_p_vs_mem": 0.4375,
+            "mean_runtime_sec": 2.249,
+            "mean_inactive_pct": 0.0,
+            "mean_repeat_pct": 73.3
+          },
+          "GLIE-GT (NoMem)": {
+            "mean_future_spread": 1843.64,
+            "std_future_spread": 9.61,
+            "paired_diff_glie_gt_mem_minus_method": 3.21,
+            "paired_diff_std": 2.66,
+            "wilcoxon_p_vs_mem": 0.125,
+            "mean_runtime_sec": 9.0448,
+            "mean_inactive_pct": 0.0,
+            "mean_repeat_pct": 75.6
+          },
+          "GLIE-GT (Mem)": {
+            "mean_future_spread": 1846.85,
+            "std_future_spread": 8.92,
+            "paired_diff_glie_gt_mem_minus_method": 0.0,
+            "paired_diff_std": 0.0,
+            "wilcoxon_p_vs_mem": null,
+            "mean_runtime_sec": 9.0272,
+            "mean_inactive_pct": 0.0,
+            "mean_repeat_pct": 68.9
+          }
+        }
+      },
+      "regime_b_cumulative_staged": {
+        "total_budget": 15,
+        "step_budgets": [
+          4,
+          4,
+          4,
+          3
+        ],
+        "first_future_cutoff_ts": 1285686281,
+        "summary": {
+          "Static-Freeze": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              15
+            ],
+            "mean_chronological_spread": 4527.16,
+            "std_chronological_spread": 6.93,
+            "edge_prob": 0.05,
+            "paired_diff_mem_minus_method": -167.1
+          },
+          "Degree": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 4386.23,
+            "std_chronological_spread": 9.91,
+            "edge_prob": 0.05,
+            "paired_diff_mem_minus_method": -26.17
+          },
+          "CELF": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 4360.62,
+            "std_chronological_spread": 12.12,
+            "edge_prob": 0.05,
+            "paired_diff_mem_minus_method": -0.56
+          },
+          "GLIE": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 4360.06,
+            "std_chronological_spread": 8.6,
+            "edge_prob": 0.05,
+            "paired_diff_mem_minus_method": 0.0
+          },
+          "GLIE-GT (NoMem)": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 4360.06,
+            "std_chronological_spread": 8.6,
+            "edge_prob": 0.05,
+            "paired_diff_mem_minus_method": 0.0
+          },
+          "GLIE-GT (Mem)": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 4360.06,
+            "std_chronological_spread": 8.6,
+            "edge_prob": 0.05,
+            "paired_diff_mem_minus_method": 0.0
+          }
+        }
+      }
+    },
+    "equal_duration": {
+      "dataset": "sx-mathoverflow",
+      "window_mode": "equal_duration",
+      "num_global_nodes": 24759,
+      "window_telemetry": [
+        {
+          "window": 1,
+          "num_events": 102358,
+          "unique_edges": 61950,
+          "active_users": 5467,
+          "new_arrivals": 5467,
+          "returning_users": 0,
+          "t_start": 1254192988,
+          "t_end": 1294805291
+        },
+        {
+          "window": 2,
+          "num_events": 83030,
+          "unique_edges": 55198,
+          "active_users": 7297,
+          "new_arrivals": 4911,
+          "returning_users": 2386,
+          "t_start": 1294806764,
+          "t_end": 1335420255
+        },
+        {
+          "window": 3,
+          "num_events": 76311,
+          "unique_edges": 50356,
+          "active_users": 8377,
+          "new_arrivals": 5058,
+          "returning_users": 3319,
+          "t_start": 1335420691,
+          "t_end": 1376033329
+        },
+        {
+          "window": 4,
+          "num_events": 65789,
+          "unique_edges": 42239,
+          "active_users": 8604,
+          "new_arrivals": 4887,
+          "returning_users": 3717,
+          "t_start": 1376035098,
+          "t_end": 1416647532
+        },
+        {
+          "window": 5,
+          "num_events": 62953,
+          "unique_edges": 39868,
+          "active_users": 8743,
+          "new_arrivals": 4436,
+          "returning_users": 4307,
+          "t_start": 1416649052,
+          "t_end": 1457261724
+        }
+      ],
+      "regime_a_per_window_refresh": {
+        "budget_per_window": 15,
+        "steps": [
+          {
+            "decision_step": 1,
+            "prefix_windows": "W1..W1",
+            "target_window": "W2",
+            "eligible_nodes": 5467,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  102,
+                  56,
+                  2916,
+                  336,
+                  1872,
+                  2005,
+                  2016,
+                  570,
+                  734,
+                  267,
+                  680,
+                  4103,
+                  708,
+                  1038,
+                  205
+                ],
+                "future_spread_mean": 1826.54,
+                "future_spread_std": 21.54,
+                "diff_vs_glie_gt_mem": -31.18,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 1,
+                "subsequently_inactive_pct": 6.7,
+                "repeat_selection_pct": 0.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  102,
+                  336,
+                  570,
+                  708,
+                  56,
+                  105,
+                  1001,
+                  1872,
+                  2916,
+                  2170,
+                  2016,
+                  694,
+                  2005,
+                  950,
+                  734
+                ],
+                "future_spread_mean": 1777.33,
+                "future_spread_std": 18.78,
+                "diff_vs_glie_gt_mem": 18.02,
+                "runtime_sec": 0.0281,
+                "subsequently_inactive_count": 2,
+                "subsequently_inactive_pct": 13.3,
+                "repeat_selection_pct": 0.0
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  102,
+                  56,
+                  2916,
+                  336,
+                  1872,
+                  2005,
+                  2016,
+                  570,
+                  734,
+                  267,
+                  680,
+                  4103,
+                  708,
+                  1038,
+                  205
+                ],
+                "future_spread_mean": 1826.54,
+                "future_spread_std": 21.54,
+                "diff_vs_glie_gt_mem": -31.18,
+                "runtime_sec": 2.1542,
+                "subsequently_inactive_count": 1,
+                "subsequently_inactive_pct": 6.7,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  102,
+                  570,
+                  708,
+                  336,
+                  2916,
+                  56,
+                  105,
+                  2016,
+                  1001,
+                  1872,
+                  680,
+                  694,
+                  734,
+                  2005,
+                  950
+                ],
+                "future_spread_mean": 1795.35,
+                "future_spread_std": 21.64,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 1.424,
+                "subsequently_inactive_count": 1,
+                "subsequently_inactive_pct": 6.7,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  102,
+                  570,
+                  708,
+                  105,
+                  336,
+                  2916,
+                  56,
+                  1001,
+                  2016,
+                  680,
+                  1872,
+                  2005,
+                  734,
+                  694,
+                  950
+                ],
+                "future_spread_mean": 1795.35,
+                "future_spread_std": 21.64,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 4.2092,
+                "subsequently_inactive_count": 1,
+                "subsequently_inactive_pct": 6.7,
+                "repeat_selection_pct": 0.0
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  102,
+                  570,
+                  708,
+                  105,
+                  336,
+                  2916,
+                  56,
+                  1001,
+                  2016,
+                  680,
+                  1872,
+                  2005,
+                  734,
+                  694,
+                  950
+                ],
+                "future_spread_mean": 1795.35,
+                "future_spread_std": 21.64,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 4.4628,
+                "subsequently_inactive_count": 1,
+                "subsequently_inactive_pct": 6.7,
+                "repeat_selection_pct": 0.0
+              }
+            }
+          },
+          {
+            "decision_step": 2,
+            "prefix_windows": "W1..W2",
+            "target_window": "W3",
+            "eligible_nodes": 10378,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  102,
+                  56,
+                  2916,
+                  336,
+                  1872,
+                  2005,
+                  2016,
+                  570,
+                  734,
+                  267,
+                  680,
+                  4103,
+                  708,
+                  1038,
+                  205
+                ],
+                "future_spread_mean": 1654.12,
+                "future_spread_std": 38.12,
+                "diff_vs_glie_gt_mem": 252.05,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 1,
+                "subsequently_inactive_pct": 6.7,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  336,
+                  5488,
+                  102,
+                  708,
+                  56,
+                  1872,
+                  105,
+                  1001,
+                  3083,
+                  570,
+                  734,
+                  1458,
+                  3087,
+                  205,
+                  2016
+                ],
+                "future_spread_mean": 1943.49,
+                "future_spread_std": 25.65,
+                "diff_vs_glie_gt_mem": -37.32,
+                "runtime_sec": 0.0927,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 66.7
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  708,
+                  336,
+                  2916,
+                  2016,
+                  734,
+                  6183,
+                  2151,
+                  1872,
+                  4103,
+                  1667,
+                  2005,
+                  1500,
+                  2134,
+                  1038,
+                  7228
+                ],
+                "future_spread_mean": 1747.3,
+                "future_spread_std": 41.19,
+                "diff_vs_glie_gt_mem": 158.86,
+                "runtime_sec": 6.7378,
+                "subsequently_inactive_count": 1,
+                "subsequently_inactive_pct": 6.7,
+                "repeat_selection_pct": 60.0
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  102,
+                  708,
+                  336,
+                  56,
+                  570,
+                  5488,
+                  1872,
+                  105,
+                  1001,
+                  734,
+                  1458,
+                  2016,
+                  2916,
+                  205,
+                  1295
+                ],
+                "future_spread_mean": 1879.44,
+                "future_spread_std": 22.48,
+                "diff_vs_glie_gt_mem": 26.73,
+                "runtime_sec": 2.2667,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 73.3
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  102,
+                  708,
+                  336,
+                  570,
+                  56,
+                  5488,
+                  105,
+                  1872,
+                  1001,
+                  1458,
+                  3083,
+                  734,
+                  205,
+                  2016,
+                  1295
+                ],
+                "future_spread_mean": 1924.44,
+                "future_spread_std": 20.91,
+                "diff_vs_glie_gt_mem": -18.27,
+                "runtime_sec": 8.5916,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 66.7
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  102,
+                  708,
+                  336,
+                  570,
+                  105,
+                  5488,
+                  56,
+                  1872,
+                  1001,
+                  1458,
+                  3083,
+                  205,
+                  734,
+                  694,
+                  1295
+                ],
+                "future_spread_mean": 1906.17,
+                "future_spread_std": 22.2,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 8.8314,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 66.7
+              }
+            }
+          },
+          {
+            "decision_step": 3,
+            "prefix_windows": "W1..W3",
+            "target_window": "W4",
+            "eligible_nodes": 15436,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  102,
+                  56,
+                  2916,
+                  336,
+                  1872,
+                  2005,
+                  2016,
+                  570,
+                  734,
+                  267,
+                  680,
+                  4103,
+                  708,
+                  1038,
+                  205
+                ],
+                "future_spread_mean": 1361.74,
+                "future_spread_std": 13.66,
+                "diff_vs_glie_gt_mem": 288.44,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 3,
+                "subsequently_inactive_pct": 20.0,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  336,
+                  5488,
+                  56,
+                  1872,
+                  102,
+                  708,
+                  1001,
+                  3083,
+                  1515,
+                  3423,
+                  8684,
+                  3087,
+                  105,
+                  2151,
+                  734
+                ],
+                "future_spread_mean": 1704.13,
+                "future_spread_std": 12.56,
+                "diff_vs_glie_gt_mem": -53.96,
+                "runtime_sec": 0.0895,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 73.3
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  336,
+                  732,
+                  6183,
+                  2151,
+                  2134,
+                  7228,
+                  2016,
+                  1295,
+                  4503,
+                  4103,
+                  2916,
+                  3078,
+                  2406,
+                  3423,
+                  5918
+                ],
+                "future_spread_mean": 1238.35,
+                "future_spread_std": 31.14,
+                "diff_vs_glie_gt_mem": 411.83,
+                "runtime_sec": 9.9846,
+                "subsequently_inactive_count": 1,
+                "subsequently_inactive_pct": 6.7,
+                "repeat_selection_pct": 53.3
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  102,
+                  336,
+                  708,
+                  5488,
+                  56,
+                  1872,
+                  105,
+                  1458,
+                  1001,
+                  570,
+                  2151,
+                  205,
+                  8684,
+                  734,
+                  4503
+                ],
+                "future_spread_mean": 1638.34,
+                "future_spread_std": 24.08,
+                "diff_vs_glie_gt_mem": 11.83,
+                "runtime_sec": 3.0396,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 80.0
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  102,
+                  708,
+                  336,
+                  5488,
+                  56,
+                  105,
+                  1872,
+                  1001,
+                  1458,
+                  570,
+                  3083,
+                  8684,
+                  205,
+                  734,
+                  2151
+                ],
+                "future_spread_mean": 1645.73,
+                "future_spread_std": 18.89,
+                "diff_vs_glie_gt_mem": 4.44,
+                "runtime_sec": 12.2993,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 86.7
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  102,
+                  708,
+                  336,
+                  5488,
+                  56,
+                  105,
+                  1872,
+                  1458,
+                  570,
+                  2151,
+                  205,
+                  8684,
+                  267,
+                  1001,
+                  3087
+                ],
+                "future_spread_mean": 1650.17,
+                "future_spread_std": 21.06,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 13.6671,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 73.3
+              }
+            }
+          },
+          {
+            "decision_step": 4,
+            "prefix_windows": "W1..W4",
+            "target_window": "W5",
+            "eligible_nodes": 20323,
+            "methods": {
+              "Static-Freeze": {
+                "selected_global_ids": [
+                  102,
+                  56,
+                  2916,
+                  336,
+                  1872,
+                  2005,
+                  2016,
+                  570,
+                  734,
+                  267,
+                  680,
+                  4103,
+                  708,
+                  1038,
+                  205
+                ],
+                "future_spread_mean": 1144.55,
+                "future_spread_std": 32.4,
+                "diff_vs_glie_gt_mem": 465.42,
+                "runtime_sec": 0.0,
+                "subsequently_inactive_count": 3,
+                "subsequently_inactive_pct": 20.0,
+                "repeat_selection_pct": 100.0
+              },
+              "Degree": {
+                "selected_global_ids": [
+                  5488,
+                  336,
+                  56,
+                  1872,
+                  102,
+                  708,
+                  1001,
+                  3083,
+                  1515,
+                  3087,
+                  8684,
+                  105,
+                  1500,
+                  4188,
+                  6183
+                ],
+                "future_spread_mean": 1698.28,
+                "future_spread_std": 30.29,
+                "diff_vs_glie_gt_mem": -88.31,
+                "runtime_sec": 0.1145,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 80.0
+              },
+              "CELF": {
+                "selected_global_ids": [
+                  102,
+                  336,
+                  56,
+                  2016,
+                  6183,
+                  4503,
+                  6465,
+                  7228,
+                  5447,
+                  6877,
+                  3087,
+                  1500,
+                  1667,
+                  2151,
+                  10176
+                ],
+                "future_spread_mean": 1647.29,
+                "future_spread_std": 42.98,
+                "diff_vs_glie_gt_mem": -37.32,
+                "runtime_sec": 13.6886,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 40.0
+              },
+              "GLIE": {
+                "selected_global_ids": [
+                  102,
+                  336,
+                  708,
+                  5488,
+                  56,
+                  1872,
+                  105,
+                  1500,
+                  1001,
+                  8684,
+                  3083,
+                  205,
+                  2151,
+                  3087,
+                  1458
+                ],
+                "future_spread_mean": 1641.79,
+                "future_spread_std": 26.49,
+                "diff_vs_glie_gt_mem": -31.82,
+                "runtime_sec": 3.8922,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 80.0
+              },
+              "GLIE-GT (NoMem)": {
+                "selected_global_ids": [
+                  102,
+                  336,
+                  708,
+                  5488,
+                  56,
+                  1872,
+                  105,
+                  1500,
+                  1001,
+                  8684,
+                  3083,
+                  1458,
+                  205,
+                  3087,
+                  570
+                ],
+                "future_spread_mean": 1591.07,
+                "future_spread_std": 33.05,
+                "diff_vs_glie_gt_mem": 18.9,
+                "runtime_sec": 15.6278,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 86.7
+              },
+              "GLIE-GT (Mem)": {
+                "selected_global_ids": [
+                  102,
+                  708,
+                  5488,
+                  56,
+                  336,
+                  105,
+                  1872,
+                  1500,
+                  3083,
+                  1001,
+                  1458,
+                  8684,
+                  734,
+                  570,
+                  1515
+                ],
+                "future_spread_mean": 1609.97,
+                "future_spread_std": 27.31,
+                "diff_vs_glie_gt_mem": 0.0,
+                "runtime_sec": 15.7092,
+                "subsequently_inactive_count": 0,
+                "subsequently_inactive_pct": 0.0,
+                "repeat_selection_pct": 73.3
+              }
+            }
+          }
+        ],
+        "summary": {
+          "Static-Freeze": {
+            "mean_future_spread": 1496.73,
+            "std_future_spread": 8.05,
+            "paired_diff_glie_gt_mem_minus_method": 243.68,
+            "paired_diff_std": 5.01,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.0,
+            "mean_inactive_pct": 13.3,
+            "mean_repeat_pct": 100.0
+          },
+          "Degree": {
+            "mean_future_spread": 1780.81,
+            "std_future_spread": 7.69,
+            "paired_diff_glie_gt_mem_minus_method": -40.39,
+            "paired_diff_std": 3.31,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 0.0812,
+            "mean_inactive_pct": 3.3,
+            "mean_repeat_pct": 73.3
+          },
+          "CELF": {
+            "mean_future_spread": 1614.87,
+            "std_future_spread": 10.55,
+            "paired_diff_glie_gt_mem_minus_method": 125.55,
+            "paired_diff_std": 11.25,
+            "wilcoxon_p_vs_mem": 0.0625,
+            "mean_runtime_sec": 8.1413,
+            "mean_inactive_pct": 5.0,
+            "mean_repeat_pct": 51.1
+          },
+          "GLIE": {
+            "mean_future_spread": 1738.73,
+            "std_future_spread": 4.71,
+            "paired_diff_glie_gt_mem_minus_method": 1.68,
+            "paired_diff_std": 3.74,
+            "wilcoxon_p_vs_mem": 0.4375,
+            "mean_runtime_sec": 2.6556,
+            "mean_inactive_pct": 1.7,
+            "mean_repeat_pct": 77.8
+          },
+          "GLIE-GT (NoMem)": {
+            "mean_future_spread": 1739.15,
+            "std_future_spread": 5.77,
+            "paired_diff_glie_gt_mem_minus_method": 1.27,
+            "paired_diff_std": 4.01,
+            "wilcoxon_p_vs_mem": 0.625,
+            "mean_runtime_sec": 10.182,
+            "mean_inactive_pct": 1.7,
+            "mean_repeat_pct": 80.0
+          },
+          "GLIE-GT (Mem)": {
+            "mean_future_spread": 1740.42,
+            "std_future_spread": 5.35,
+            "paired_diff_glie_gt_mem_minus_method": 0.0,
+            "paired_diff_std": 0.0,
+            "wilcoxon_p_vs_mem": null,
+            "mean_runtime_sec": 10.6676,
+            "mean_inactive_pct": 1.7,
+            "mean_repeat_pct": 71.1
+          }
+        }
+      },
+      "regime_b_cumulative_staged": {
+        "total_budget": 15,
+        "step_budgets": [
+          4,
+          4,
+          4,
+          3
+        ],
+        "first_future_cutoff_ts": 1294805291,
+        "summary": {
+          "Static-Freeze": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              15
+            ],
+            "mean_chronological_spread": 4207.61,
+            "std_chronological_spread": 8.84,
+            "edge_prob": 0.05,
+            "paired_diff_mem_minus_method": -164.39
+          },
+          "Degree": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 4079.13,
+            "std_chronological_spread": 10.34,
+            "edge_prob": 0.05,
+            "paired_diff_mem_minus_method": -35.91
+          },
+          "CELF": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 3980.77,
+            "std_chronological_spread": 11.73,
+            "edge_prob": 0.05,
+            "paired_diff_mem_minus_method": 62.45
+          },
+          "GLIE": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 4079.11,
+            "std_chronological_spread": 10.33,
+            "edge_prob": 0.05,
+            "paired_diff_mem_minus_method": -35.89
+          },
+          "GLIE-GT (NoMem)": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 4043.27,
+            "std_chronological_spread": 10.82,
+            "edge_prob": 0.05,
+            "paired_diff_mem_minus_method": -0.05
+          },
+          "GLIE-GT (Mem)": {
+            "total_unique_seeds": 15,
+            "step_budgets": [
+              4,
+              4,
+              4,
+              3
+            ],
+            "mean_chronological_spread": 4043.22,
+            "std_chronological_spread": 10.8,
+            "edge_prob": 0.05,
+            "paired_diff_mem_minus_method": 0.0
+          }
+        }
+      }
+    }
+  }
+}

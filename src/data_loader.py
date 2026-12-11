@@ -22,6 +22,7 @@ SNAP_URLS: Dict[str, str] = {
     "sx-mathoverflow": "https://snap.stanford.edu/data/sx-mathoverflow.txt.gz",
     "Email-Enron": "https://snap.stanford.edu/data/email-Enron.txt.gz",
     "soc-Epinions1": "https://snap.stanford.edu/data/soc-Epinions1.txt.gz",
+    "email-Eu-core-department-labels": "https://snap.stanford.edu/data/email-Eu-core-department-labels.txt.gz",
 }
 
 UNDIRECTED_STATIC_DATASETS = {"ego-Facebook", "CA-HepTh", "CA-GrQc", "Email-Enron"}
@@ -50,7 +51,7 @@ def download_snap_dataset(name: str, data_dir: Path = DATA_DIR) -> Path:
 
 
 def assign_weighted_cascade_probs(G: nx.DiGraph, min_p: float = 0.01, max_p: float = 0.5) -> nx.DiGraph:
-    """Assign standard Weighted Cascade (WC) probabilities p(u, v) = 1 / in_degree(v)."""
+    """Assign reciprocal target in-degree probabilities clipped to [min_p, max_p]."""
     in_deg = dict(G.in_degree())
     for u, v in G.edges():
         deg_v = max(1, in_deg.get(v, 1))
@@ -123,16 +124,43 @@ def load_static_graph(
     return assign_weighted_cascade_probs(G)
 
 
+def _compute_window_bins(timestamps: np.ndarray, num_snapshots: int, window_mode: str) -> List[np.ndarray]:
+    n_events = len(timestamps)
+    if n_events == 0:
+        return []
+    if window_mode == "equal_events":
+        return [arr for arr in np.array_split(np.arange(n_events), num_snapshots) if len(arr) > 0]
+    if window_mode == "equal_duration":
+        t_min, t_max = float(timestamps[0]), float(timestamps[-1])
+        if t_max <= t_min:
+            return [np.arange(n_events)]
+        edges = np.linspace(t_min, t_max, num_snapshots + 1)
+        bins: List[np.ndarray] = []
+        for idx in range(num_snapshots):
+            lo = edges[idx]
+            hi = edges[idx + 1]
+            if idx < num_snapshots - 1:
+                mask = (timestamps >= lo) & (timestamps < hi)
+            else:
+                mask = (timestamps >= lo) & (timestamps <= hi)
+            arr = np.nonzero(mask)[0]
+            bins.append(arr)
+        return bins
+    raise ValueError(f"Unknown window_mode '{window_mode}'. Use 'equal_events' or 'equal_duration'.")
+
+
 def load_dynamic_snapshots(
     name: str,
     num_snapshots: int = 5,
     cumulative: bool = False,
-    min_nodes_per_snap: int = 50,
+    min_nodes_per_snap: int = 10,
     frequency_weighted: bool = False,
+    window_mode: str = "equal_events",
 ) -> List[Tuple[str, nx.DiGraph]]:
     """
-    Load a temporal SNAP dataset (CollegeMsg or email-Eu-core-temporal) and split
-    into chronological time-based snapshots over the shared node universe.
+    Load a temporal SNAP dataset and split into chronological windows over the
+    shared global node universe (`equal_events` or `equal_duration`), recording
+    active users, new arrivals, and returning users in G.graph metadata.
     """
     txt_path = download_snap_dataset(name)
     edges_with_ts: List[Tuple[int, int, int]] = []
@@ -158,11 +186,11 @@ def load_dynamic_snapshots(
     n_total = len(node_map)
 
     timestamps = np.array([e[2] for e in edges_with_ts], dtype=np.int64)
-    # Equal-count edge windows ensure balanced snapshots even with bursty traffic
-    bins = np.array_split(np.arange(len(edges_with_ts)), num_snapshots)
+    bins = _compute_window_bins(timestamps, num_snapshots, window_mode)
 
     snapshots: List[Tuple[str, nx.DiGraph]] = []
     accum_edges: List[Tuple[int, int]] = []
+    seen_ever: set[int] = set()
 
     for idx, idxs in enumerate(bins):
         if len(idxs) == 0:
@@ -170,7 +198,7 @@ def load_dynamic_snapshots(
         window_edges = [(node_map[edges_with_ts[i][0]], node_map[edges_with_ts[i][1]]) for i in idxs]
         if cumulative:
             accum_edges.extend(window_edges)
-            cur_edges = accum_edges
+            cur_edges = list(accum_edges)
         else:
             cur_edges = window_edges
 
@@ -181,10 +209,13 @@ def load_dynamic_snapshots(
         if frequency_weighted:
             for e in cur_edges:
                 edge_counts[e] = edge_counts.get(e, 0) + 1
-        # Remove isolated nodes only if evaluating per-snapshot active subnetwork
         active_nodes = [n for n in G.nodes() if G.degree(n) > 0]
         if len(active_nodes) >= min_nodes_per_snap:
-            # Keep original node IDs in node attribute 'global_id' for cross-snapshot tracking
+            active_set = set(active_nodes)
+            new_arrivals = len(active_set - seen_ever)
+            returning_users = len(active_set & seen_ever)
+            seen_ever.update(active_set)
+
             G_sub = G.subgraph(active_nodes).copy()
             for n in G_sub.nodes():
                 G_sub.nodes[n]["global_id"] = n
@@ -203,6 +234,12 @@ def load_dynamic_snapshots(
             label = f"T{idx + 1} ({G_sub.number_of_nodes()}N/{G_sub.number_of_edges()}E)"
             G_sub.graph["t_start"] = t_start
             G_sub.graph["t_end"] = t_end
+            G_sub.graph["window_mode"] = window_mode
+            G_sub.graph["window_index"] = idx
+            G_sub.graph["active_users"] = len(active_set)
+            G_sub.graph["new_arrivals"] = new_arrivals
+            G_sub.graph["returning_users"] = returning_users
+            G_sub.graph["num_events"] = int(len(idxs))
             snapshots.append((label, G_sub))
 
     return snapshots
@@ -211,6 +248,7 @@ def load_dynamic_snapshots(
 def load_temporal_edge_stream(
     name: str,
     num_snapshots: int = 5,
+    window_mode: str = "equal_events",
 ) -> Tuple[int, List[Tuple[int, int, int]], List[Tuple[int, int]]]:
     """Return (num_global_nodes, sorted_events[(u, v, ts)], snapshot_time_bounds[(t_start, t_end)])."""
     txt_path = download_snap_dataset(name)
@@ -235,9 +273,37 @@ def load_temporal_edge_stream(
     edges_with_ts.sort(key=lambda x: x[2])
     node_map = {old_id: idx for idx, old_id in enumerate(sorted(all_nodes))}
     events = [(node_map[u], node_map[v], ts) for u, v, ts in edges_with_ts]
-    bins = np.array_split(np.arange(len(events)), num_snapshots)
+    timestamps = np.array([e[2] for e in events], dtype=np.int64)
+    bins = _compute_window_bins(timestamps, num_snapshots, window_mode)
     bounds = [(int(events[idxs[0]][2]), int(events[idxs[-1]][2])) for idxs in bins if len(idxs) > 0]
     return len(node_map), events, bounds
+
+
+def load_email_eu_department_labels() -> Dict[int, int]:
+    """
+    Map contiguous `email-Eu-core-temporal` global_id -> ground-truth SNAP department ID.
+    """
+    stream_txt = download_snap_dataset("email-Eu-core-temporal")
+    dept_txt = download_snap_dataset("email-Eu-core-department-labels")
+    all_nodes = set()
+    with open(stream_txt, "r", encoding="utf-8", errors="ignore") as f:
+        for line in f:
+            parts = line.strip().split()
+            if len(parts) >= 3 and not line.startswith("#"):
+                u, v = int(parts[0]), int(parts[1])
+                if u != v:
+                    all_nodes.add(u)
+                    all_nodes.add(v)
+    node_map = {old_id: idx for idx, old_id in enumerate(sorted(all_nodes))}
+    gid_to_dept: Dict[int, int] = {}
+    with open(dept_txt, "r", encoding="utf-8", errors="ignore") as f:
+        for line in f:
+            parts = line.strip().split()
+            if len(parts) >= 2 and not line.startswith("#"):
+                raw_u, dept = int(parts[0]), int(parts[1])
+                if raw_u in node_map:
+                    gid_to_dept[node_map[raw_u]] = dept
+    return gid_to_dept
 
 
 def generate_synthetic_training_graphs(

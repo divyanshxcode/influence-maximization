@@ -22,6 +22,9 @@ data/*.gz
 # External baseline clones (cloned locally for optional verification)
 external_baselines/ToupleGDD/
 
+# Compiled local C++ IMM binary (auto-compiled from src/cpp_imm/imm_solver.cpp on demand)
+src/cpp_imm/imm_solver
+
 # LaTeX build artifacts
 paper/*.aux
 paper/*.bbl
