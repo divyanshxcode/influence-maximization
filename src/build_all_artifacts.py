@@ -517,6 +517,55 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         lines_tc.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
         (TABLES_DIR / "tab_three_changes.tex").write_text("\n".join(lines_tc) + "\n", encoding="utf-8")
 
+    # 9. Controlled 2x2 Factorial Verdict Table (Memory Off/On x Block b=1/b=4 vs FW-CELF & Degree + Untouched Final Period)
+    fv_path = RESULTS_DIR / "factorial_2x2_verdict.json"
+    if fv_path.exists():
+        fv = _load_json(fv_path)
+        rows_cfg = [
+            ("HighSchool 2013 ($k=5$, 4d)", fv["school"]["all_windows"]),
+            ("HighSchool Untouched Day 4$\\to$5", fv["school"]["untouched_final"]),
+            ("AskUbuntu 2015 ($k=5$, 11m)", fv["ubuntu"]["dev_2015"]),
+            ("AskUbuntu Untouched 2016 ($k=5$, 2m)", fv["ubuntu"]["untouched_2016"]),
+            ("\\texttt{CollegeMsg} ($k=15$, $W_2$--$W_5$)", fv["snap_k15"]["CollegeMsg"]["all_windows"]),
+            ("\\texttt{CollegeMsg} Untouched $W_5$", fv["snap_k15"]["CollegeMsg"]["untouched_final"]),
+            ("\\texttt{email-Eu-core} ($k=15$, $W_2$--$W_5$)", fv["snap_k15"]["email-Eu-core-temporal"]["all_windows"]),
+            ("\\texttt{email-Eu-core} Untouched $W_5$", fv["snap_k15"]["email-Eu-core-temporal"]["untouched_final"]),
+            ("\\texttt{sx-mathoverflow} ($k=15$, $W_2$--$W_5$)", fv["snap_k15"]["sx-mathoverflow"]["all_windows"]),
+            ("\\texttt{sx-mathoverflow} Untouched $W_5$", fv["snap_k15"]["sx-mathoverflow"]["untouched_final"]),
+        ]
+        lines_fv = [
+            r"\begin{table*}[t]",
+            r"\centering",
+            r"\caption{Controlled $2\times 2$ Factorial Evaluation Separating Temporal Memory (\texttt{NoMem} vs.\ \texttt{Mem}) and Block Selection ($b=1$ vs.\ $b=4$) on Frozen \texttt{glie\_gt.pt}, Against Fixed-World CELF and Degree Ranking on Idle Single-Thread Apple M4 CPU (\texttt{reps}=3 median timings). Untouched Final Periods Show Isolated Post-Development Generalization.}",
+            r"\label{tab:factorial_2x2}",
+            r"\setlength{\tabcolsep}{3.0pt}",
+            r"\footnotesize",
+            r"\resizebox{\textwidth}{!}{%",
+            r"\begin{tabular}{lcccccccc}",
+            r"\toprule",
+            r"Dataset \& Period & Degree & CELF (FW) & \texttt{NoMem, b=1} & \texttt{Mem, b=1} & \texttt{NoMem, b=4} & \texttt{Mem, b=4} & Mem $\Delta$ ($p$) & $b=4$ Speedup \\",
+            r"\midrule",
+        ]
+        for idx_r, (lbl, blk) in enumerate(rows_cfg):
+            a = blk["arms"]
+            fc = blk["factorial"]
+            best_v = max(a[m]["mean_reach"] for m in a)
+            def _c(m_key):
+                v = a[m_key]["mean_reach"]
+                t = a[m_key]["mean_time_sec"]
+                vs = rf"\textbf{{{v:.2f}}}" if abs(v - best_v) < 1e-6 else f"{v:.2f}"
+                return f"{vs} ({t:.2f}s)" if t >= 0.01 else f"{vs} ({t:.3f}s)"
+            p_m = _fmt_p(fc["memory_wilcoxon_p_b1"])
+            lines_fv.append(
+                f"{lbl} & {_c('Degree')} & {_c('CELF (Fixed-World)')} & {_c('GLIE-GT (NoMem, b=1)')} & "
+                f"{_c('GLIE-GT (Mem, b=1)')} & {_c('GLIE-GT (NoMem, b=4)')} & {_c('GLIE-GT (Mem, b=4)')} & "
+                f"{fc['memory_main_effect']:+.2f} ({p_m}) & {fc['block_speedup_nomem']:.2f}$\\times$ \\\\"
+            )
+            if idx_r in (3, 5, 7):
+                lines_fv.append(r"\midrule")
+        lines_fv.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
+        (TABLES_DIR / "tab_factorial_2x2.tex").write_text("\n".join(lines_fv) + "\n", encoding="utf-8")
+
 
 # ---------------------------------------------------------------------------
 # Plot Generators (Item 7, 13, 14, 24, 25)
@@ -788,6 +837,51 @@ def generate_all_plots(data: Dict[str, Any]) -> None:
         ax_c23.grid(axis="y", linestyle=":", alpha=0.4)
         fig_tc.tight_layout()
         _save_fig(fig_tc, "three_changes_comparison")
+
+    fv_path = RESULTS_DIR / "factorial_2x2_verdict.json"
+    if fv_path.exists():
+        fv = _load_json(fv_path)
+        unt = fv["verdict"]["untouched_summary"]
+        names_u = ["School\nDay 4->5\n(k=5)", "AskUbuntu\n2016\n(k=5)", "CollegeMsg\nW5\n(k=15)", "email-Eu\nW5\n(k=15)", "sx-math\nW5\n(k=15)"]
+        mem_effs = [u["memory_main_effect"] for u in unt]
+        sp_ups = [u["block_speedup_nomem"] for u in unt]
+        ret_pcts = [100.0 * (1.0 + u["block4_vs_1_main_effect"] / max(1.0, [
+            fv["school"]["untouched_final"]["arms"]["GLIE-GT (NoMem, b=1)"]["mean_reach"],
+            fv["ubuntu"]["untouched_2016"]["arms"]["GLIE-GT (NoMem, b=1)"]["mean_reach"],
+            fv["snap_k15"]["CollegeMsg"]["untouched_final"]["arms"]["GLIE-GT (NoMem, b=1)"]["mean_reach"],
+            fv["snap_k15"]["email-Eu-core-temporal"]["untouched_final"]["arms"]["GLIE-GT (NoMem, b=1)"]["mean_reach"],
+            fv["snap_k15"]["sx-mathoverflow"]["untouched_final"]["arms"]["GLIE-GT (NoMem, b=1)"]["mean_reach"],
+        ][i])) for i, u in enumerate(unt)]
+
+        fig_fv, (ax_m, ax_b) = plt.subplots(1, 2, figsize=(11.4, 4.2))
+        x = np.arange(len(names_u))
+        m_cols = ["#16a34a" if v > 0.5 else ("#dc2626" if v < -0.5 else "#64748b") for v in mem_effs]
+        ax_m.axhline(0.0, color="#0f172a", linewidth=1.0)
+        bars_m = ax_m.bar(x, mem_effs, color=m_cols, alpha=0.88)
+        for bar, val in zip(bars_m, mem_effs):
+            off = 0.8 if val >= 0 else -1.8
+            ax_m.text(bar.get_x() + bar.get_width() / 2.0, val + off, f"{val:+.2f}", ha="center", va="bottom", fontsize=8.0, fontweight="bold")
+        ax_m.set_xticks(x)
+        ax_m.set_xticklabels(names_u, fontsize=7.8)
+        ax_m.set_ylabel("Memory Main Effect (Mem - NoMem Reach)")
+        ax_m.set_title("Factor A (Untouched Periods): Temporal Memory Effect", fontweight="bold")
+        ax_m.grid(axis="y", linestyle=":", alpha=0.4)
+
+        bars_s = ax_b.bar(x, sp_ups, width=0.52, color="#2563eb", alpha=0.88, label="b=4 Speedup vs. b=1 (x)")
+        ax_b2 = ax_b.twinx()
+        ax_b2.plot(x, ret_pcts, color="#dc2626", marker="o", linewidth=2.0, markersize=6, label="Reach Retention (%)")
+        ax_b2.axhline(100.0, linestyle=":", color="#94a3b8")
+        ax_b2.set_ylim(92, 108)
+        ax_b2.set_ylabel("b=4 Reach Retention (% of b=1)", color="#dc2626")
+        for bar, val in zip(bars_s, sp_ups):
+            ax_b.text(bar.get_x() + bar.get_width() / 2.0, val + 0.08, f"{val:.2f}x", ha="center", va="bottom", fontsize=8.0, color="#1e3a8a", fontweight="bold")
+        ax_b.set_xticks(x)
+        ax_b.set_xticklabels(names_u, fontsize=7.8)
+        ax_b.set_ylabel("Idle 1-Thread Selection Speedup (b=4 vs. b=1)", color="#1e3a8a")
+        ax_b.set_title("Factor B (Untouched Periods): Block-4 Speedup & Retention", fontweight="bold")
+        ax_b.grid(axis="y", linestyle=":", alpha=0.4)
+        fig_fv.tight_layout()
+        _save_fig(fig_fv, "factorial_2x2_verdict")
 
     # Also update training_curves.png/.pdf if GLIE-Orig or multi-seed data exists, else keep existing valid file
     print(f"[artifacts] Generated all vector PDF/PNG figures into {FIGURES_DIR}", flush=True)

@@ -3,15 +3,21 @@
 **DTU/CSE/BTP/GP067** — Divyansh Singh, Garvit Gandhi, Kartikey Jindal  
 **Supervisor:** Dr. Sanjay Kumar, Department of Computer Science & Engineering, Delhi Technological University (DTU)
 
-This repository implements an inductive **Graph Neural Network (`GLIE`) and Sparse Edge-Conditioned Graph Transformer (`GLIE-GT`)** framework with **strictly causal prospective dynamic evaluation**, matched single-thread CPU and compiled `C++17 (-O3)` IMM baselines, fixed-world CELF verification, mechanistic hop/bridge diagnostics, and a group-fair outreach extension on SNAP department labels.
+This repository implements **Block-Greedy Sparse Edge-Conditioned Graph Transformers (`GLIE-GT`)** for static and prospective influence maximization, anchored by a **controlled $2 \times 2$ factorial evaluation (`NoMem` vs. `Mem` $\times$ `b=1` vs. `b=4`)**, matched idle 1-thread CPU & native `C++17 (-O3)` IMM baselines, fixed-world CELF verification, mechanistic hop/bridge diagnostics, and a group-fair outreach extension on SNAP department labels.
 
-> **Single-Source Reproducibility (`PAPER_RUN_ID`):** Every reported number, LaTeX table (`paper/tables/*.tex`), macro (`paper/generated_tables.tex`), figure (`paper/figures/`), Word report, PowerPoint deck, and Streamlit provenance summary (`results/demo_summary.json`) is generated automatically from the immutable run directory [`results/runs/20261211_170637Z_full_conference_suite`](results/runs/20261211_170637Z_full_conference_suite) pointed to by [`results/PAPER_RUN_ID.txt`](results/PAPER_RUN_ID.txt).
+> **Single-Source Reproducibility (`PAPER_RUN_ID`):** Every reported number, LaTeX table (`paper/tables/*.tex`), macro (`paper/generated_tables.tex`), figure (`paper/figures/`), Word report, PowerPoint deck, and Streamlit provenance summary (`results/demo_summary.json`) is generated automatically from immutable run artifacts pointed to by [`results/PAPER_RUN_ID.txt`](results/PAPER_RUN_ID.txt) plus [`results/factorial_2x2_verdict.json`](results/factorial_2x2_verdict.json) and [`results/three_changes_results.json`](results/three_changes_results.json).
 
 ---
 
-## Key Verified Findings (`20261211_170637Z_full_conference_suite`)
+## Key Verified Findings
 
-### 1. Strictly Causal Prospective Dynamic IM (Main Contribution, `k = 15`/window)
+### 1. Controlled $2\times 2$ Verdict: Memoryless Block Selection vs. Temporal Memory (`python -m src.factorial_verdict`)
+Using frozen `glie_gt.pt` on idle single-thread Apple M4 CPU (`reps=3` median timings) with identical past windows, future simulations, and **untouched final evaluation periods**:
+- **Detached Temporal Memory ($H_{t-1}$) Gives Unreliable Gains & Extra Cost:** Adds `5%–15%` runtime while yielding insignificant or zero effect on SocioPatterns High School (`+0.61, p=0.314` across 4 days; **`+0.00`** on untouched Day `4->5`) and Ask Ubuntu (`+1.06, p=0.844` in `2015`; **`+0.00`** in untouched `2016`), and negative effects on untouched `CollegeMsg W5` (`-4.78`) and `email-Eu-core W5` (`-3.65`), despite `+35.58` on isolated `sx-mathoverflow W5` (`-2.40` overall).
+- **Block Selection (`NoMem, b=4`) Drives Consistent `2.3x–3.6x` Speedups:** Cuts idle 1-thread latency across all 5 temporal datasets (`2.33x–2.47x` at `k=5`, `3.59x–3.63x` at `k=15`) and ties or exceeds `b=1` reach on untouched High School (`239.51` in `0.10s` vs `CELF 0.34s`), untouched Ask Ubuntu `2016` (`200.20`, `+16.39` over `Degree`), untouched `CollegeMsg W5` (`186.27`), and untouched `email-Eu-core W5` (`249.25 vs 239.91`).
+- **Candid Classical Baselines:** `CELF (Fixed-World)` runs faster on 1-thread Ask Ubuntu (`0.38s` vs `0.64s`) and leads 4-day High School (`255.44 vs 250.69`), while prefix `Degree` leads `CollegeMsg` (`234.30`/`197.15`), `email-Eu-core W5` (`251.43`), and `sx-mathoverflow` (`1861.71`).
+
+### 2. Strictly Causal Prospective Dynamic IM (`20261211_170637Z_full_conference_suite`, `k = 15`/window)
 All dynamic policies observe **only** prefix history $W_1 \dots W_t$ and vertices seen by cutoff $t_{\mathrm{cut}}$, and are scored **strictly** on future events ($> t_{\mathrm{cut}}$) under both `equal_events` and `equal_duration` windows:
 
 | Windowing | Dataset | `Static-Freeze` (Inact %) | `Degree` | `CELF` (Fixed-World) | `GLIE` (Adapted) | `GLIE-GT` (Reset $H_{t-1}$) | `GLIE-GT` (Mem $H_{t-1}$) |
