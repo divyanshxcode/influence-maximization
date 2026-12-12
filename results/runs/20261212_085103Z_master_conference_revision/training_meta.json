@@ -1,0 +1,23 @@
+{
+  "offline_times": {
+    "GLIE": 22.99,
+    "GLIE-GT": 161.58,
+    "GLIE-GT-Lite": 25.98
+  },
+  "extra_ckpts": {},
+  "lite_distill_meta": {
+    "params": 24665,
+    "lite_train_sec": 25.98,
+    "lite_val_mae": 0.9053,
+    "distilled_train_sec": 38.25,
+    "distilled_val_mae": 0.9106,
+    "retrained": true
+  },
+  "mem_f_meta": {
+    "params": 129996,
+    "train_sec": 69.63,
+    "best_val_mae": 0.8692,
+    "ckpt": "/Users/kartikey/Documents/coding/btech project/BTP_Phase1_Package/checkpoints/glie_gt_mem_f.pt",
+    "retrained": true
+  }
+}

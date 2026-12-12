@@ -1,25 +1,26 @@
+% Run-ID: 20261212_085103Z_master_conference_revision
 \begin{table*}[t]
 \centering
-\caption{Ablation of Three Sequential Improvements: (a) Same-Checkpoint Block Sizes $b \in \{1,2,4\}$ at $k=5$ (5, 3, and 2 Rounds, Zero Retraining); (b) Tomorrow-Target ($G_t \to G_{t+1}$) and Offline Class-A/B Marginal-Gain Training Evaluated at $b=2$, $k=15$.}
+\caption{Historical Baseline Objective Ablation (Prior to Controlled 5-Seed Study): (a) Same-Checkpoint Block Sizes $b \in \{1,2,4\}$ at $k=5$; (b) Next-Period Supervision ($G_t \to G_{t+1}$) and Cross-Community Marginal-Gain Supervision Evaluated at $b=2$, $k=15$.}
 \label{tab:three_changes}
 \setlength{\tabcolsep}{3.5pt}
 \footnotesize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llccccccc}
 \toprule
-\multicolumn{9}{l}{\textit{(a) Change 1 — Same-Checkpoint $b\in\{1,2,4\}$ at $k=5$ (Zero Retraining; Static 2K Paired / Prospective Eq-Events)}} \\
+\multicolumn{9}{l}{\textit{(a) Same-Checkpoint $b\in\{1,2,4\}$ at $k=5$ (Zero Retraining; Static 2K Paired / Prospective Eq-Events)}} \\
 Block Size (Rounds) & \texttt{ego-FB} ($k=5$) & Time & \texttt{Wiki-Vote} ($k=5$) & Time & \texttt{CollegeMsg} Prosp & Time & \texttt{sx-math} Prosp & Time \\
 \midrule
 $b=1$ (5 rnds) & 934.12 & 8.04s & 205.83 & 5.41s & 114.78 (+0.00) & 0.61s & 1195.36 & 7.45s \\
 $b=2$ (3 rnds) & 934.12 & 4.94s & 205.83 & 3.40s & 121.74 (+6.95) & 0.38s & 1195.36 & 4.49s \\
 $b=4$ (2 rnds) & 934.12 & 3.55s & 205.83 & 2.33s & 118.23 (+3.45) & 0.26s & 1195.36 & 3.17s \\
 \midrule
-\multicolumn{9}{l}{\textit{(b) Changes 2 \& 3 — Next-Period Training \& Class-A/B Contrast Evaluated at $b=2, k=15$ ($\Delta$ vs.\ Same-Graph)}} \\
-Training Objective & Tom.\ MAE & Class-B Acc & \texttt{CollegeMsg} (Ev) & \texttt{CollegeMsg} (Dur) & \texttt{email-Eu} (Ev) & \texttt{email-Eu} (Dur) & \texttt{sx-math} (Ev) & \texttt{sx-math} (Dur) \\
+\multicolumn{9}{l}{\textit{(b) Next-Period Supervision \& Cross-Community Marginal-Gain Contrast at $b=2, k=15$ ($\Delta$ vs.\ Same-Graph)}} \\
+Training Objective & Next-Per.\ MAE & Cross-Comm.\ Acc & \texttt{CollegeMsg} (Ev) & \texttt{CollegeMsg} (Dur) & \texttt{email-Eu} (Ev) & \texttt{email-Eu} (Dur) & \texttt{sx-math} (Ev) & \texttt{sx-math} (Dur) \\
 \midrule
 Same-Graph (Base) & 2.325 & 97.3\% & 228.41 & 137.93 & 249.95 & 218.93 & 1839.20 & 1751.24 \\
-+Tomorrow Target & 2.217 & 98.7\% & 233.47 (+5.06) & 142.39 (+4.46) & 247.56 (-2.39) & 219.10 (+0.17) & 1847.73 (+8.53) & 1745.36 (-5.88) \\
-+Tom.+Marginal & 2.362 & 98.7\% & 233.47 (+5.06) & 141.30 (+3.36) & 248.55 (-1.40) & 221.45 (+2.52) & 1844.10 (+4.90) & 1754.14 (+2.90) \\
++Next-Period Target & 2.217 & 98.7\% & 233.47 (+5.06) & 142.39 (+4.46) & 247.56 (-2.39) & 219.10 (+0.17) & 1847.73 (+8.53) & 1745.36 (-5.88) \\
++Next-Per.+Marginal & 2.362 & 98.7\% & 233.47 (+5.06) & 141.30 (+3.36) & 248.55 (-1.40) & 221.45 (+2.52) & 1844.10 (+4.90) & 1754.14 (+2.90) \\
 \bottomrule
 \end{tabular}}
 \end{table*}

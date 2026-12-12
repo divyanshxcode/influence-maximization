@@ -10,7 +10,16 @@ import torch
 
 from src.baselines import degree_seeds, celf_seeds
 from src.data_loader import _compute_window_bins
-from src.models import GLIEEstimator, GLIEGraphTransformer, align_prev_node_states, neural_adaptive_select
+from src.factorial_verdict import apply_holm_bonferroni
+from src.models import (
+    GLIEEstimator,
+    GLIEGraphTransformer,
+    align_prev_node_states,
+    build_glie_gt_lite,
+    compute_node_structural_features,
+    glie_gt_hybrid_select,
+    neural_adaptive_select,
+)
 from src.run_manifest import count_model_parameters, write_run_manifest
 from src.train import build_marginal_contrastive_dataset, build_prospective_tomorrow_dataset
 
@@ -170,3 +179,42 @@ class TemporalCorrectnessTests(unittest.TestCase):
         self.assertEqual(len(seeds), 5)
         self.assertEqual(len(set(seeds)), 5)
         self.assertEqual(int(info["rounds"]), 3)
+
+    def test_adaptive_block_lite_hybrid_and_memory_modes(self):
+        """Verify Adaptive-Block, Lite (24,665 params), Hybrid CELF, Holm-Bonferroni, and Memory modes A..F."""
+        G = nx.gnp_random_graph(24, 0.20, seed=19, directed=True)
+        for u, v in G.edges():
+            G[u][v]["weight"] = 0.25
+
+        lite = build_glie_gt_lite().eval()
+        self.assertEqual(count_model_parameters(lite)["total"], 24665)
+
+        s_ad, _, inf_ad = neural_adaptive_select(lite, G, k=6, top_m_verify=4, adaptive_block=True)
+        self.assertEqual(len(s_ad), 6)
+        self.assertEqual(len(set(s_ad)), 6)
+        self.assertEqual(sum(inf_ad["block_sizes_history"]), 6)
+
+        s_hy, _, inf_hy = glie_gt_hybrid_select(lite, G, k=5, filter_k=12, mc_sims=20, seed=7)
+        self.assertEqual(len(s_hy), 5)
+        self.assertEqual(len(set(s_hy)), 5)
+        self.assertIn("neural_filter_sec", inf_hy)
+
+        # Holm-Bonferroni monotonicity & bounds
+        adj = apply_holm_bonferroni([0.001, 0.020, 0.040, 0.500])
+        self.assertEqual(adj, [0.004, 0.06, 0.08, 0.5])
+
+        # Memory mode isolation: `none` zeroes temporal column 4 even if prev signals provided
+        pm = np.ones(G.number_of_nodes(), dtype=np.float32)
+        pd = np.ones(G.number_of_nodes(), dtype=np.float32)
+        f_none = compute_node_structural_features(G, prev_seed_mask=pm, prev_out_deg=pd, memory_mode="none")
+        f_all = compute_node_structural_features(G, prev_seed_mask=pm, prev_out_deg=pd, memory_mode="all")
+        self.assertTrue(np.allclose(f_none[:, 4], 0.0))
+        self.assertFalse(np.allclose(f_all[:, 4], 0.0))
+
+    def test_bitcoin_otc_negative_trust_exclusion(self):
+        """Negative trust ratings in Bitcoin OTC loader must never produce positive diffusion edges."""
+        from src.data_loader import load_bitcoin_otc_stream
+
+        _, events, _ = load_bitcoin_otc_stream(num_snapshots=5)
+        self.assertGreater(len(events), 0)
+        self.assertTrue(all(e[3] > 0.0 for e in events))

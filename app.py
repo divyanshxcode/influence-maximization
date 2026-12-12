@@ -30,6 +30,8 @@ from src.models import (
     GLIEEstimator,
     GLIEGraphTransformer,
     GLIEOriginalBaseline,
+    build_glie_gt_lite,
+    glie_gt_hybrid_select,
     graph_to_tensor_data,
     neural_adaptive_select,
     neural_celf_select,
@@ -56,9 +58,11 @@ def load_models():
     glie = GLIEEstimator(in_dim=6, hidden_dim=64, num_layers=3)
     glie_gt = GLIEGraphTransformer(in_dim=6, hidden_dim=64, num_layers=3, num_heads=4, dropout=0.1)
     glie_orig = GLIEOriginalBaseline(in_dim=2, hidden_dim=64, num_layers=3)
+    glie_lite = build_glie_gt_lite()
     glie_p = CKPT_DIR / "glie.pt"
     gt_p = CKPT_DIR / "glie_gt.pt"
     orig_p = CKPT_DIR / "glie_orig.pt"
+    lite_p = CKPT_DIR / "glie_gt_lite.pt"
     meta: Dict[str, Dict] = {}
     if glie_p.exists() and gt_p.exists():
         glie.load_state_dict(torch.load(glie_p, map_location=DEVICE, weights_only=True))
@@ -85,8 +89,16 @@ def load_models():
                 "params": count_model_parameters(glie_orig)["total"],
                 "sha256": (sha256_file(orig_p) or "")[:10],
             }
-        return glie, glie_gt, (glie_orig if orig_loaded else None), meta, True
-    return glie.to(DEVICE), glie_gt.to(DEVICE), None, meta, False
+        if lite_p.exists():
+            glie_lite.load_state_dict(torch.load(lite_p, map_location=DEVICE, weights_only=True))
+            glie_lite.to(DEVICE).eval()
+            meta["glie_gt_lite"] = {
+                "file": lite_p.name,
+                "params": count_model_parameters(glie_lite)["total"],
+                "sha256": (sha256_file(lite_p) or "")[:10],
+            }
+        return glie, glie_gt, (glie_orig if orig_loaded else None), (glie_lite if lite_p.exists() else None), meta, True
+    return glie.to(DEVICE), glie_gt.to(DEVICE), None, None, meta, False
 
 
 @st.cache_resource
@@ -164,7 +176,7 @@ def main():
     st.title("Dynamic Influence Maximization: GNN (GLIE) & Graph Transformer")
     st.caption("DTU/CSE/BTP/GP067 | Guide: Dr. Sanjay Kumar | Comparative Study on Static & Temporal SNAP Networks")
 
-    glie, glie_gt, glie_orig, ckpt_meta, ckpts_ok = load_models()
+    glie, glie_gt, glie_orig, glie_lite, ckpt_meta, ckpts_ok = load_models()
     if not ckpts_ok:
         st.warning("Model checkpoints not found in `checkpoints/`. Run `python -m src.train` or `python -m src.quick_reproduce` first.")
 
@@ -319,6 +331,7 @@ def main():
                 "Wiki-Vote (Static)",
                 "CA-HepTh (Static)",
                 "CA-GrQc (Static)",
+                "p2p-Gnutella08 (Static Unseen)",
                 "CollegeMsg (Dynamic)",
                 "email-Eu-core-temporal (Dynamic)",
                 "sx-mathoverflow (Dynamic)",
@@ -327,7 +340,10 @@ def main():
         method_choice = c2.selectbox(
             "Algorithm",
             [
-                "GLIE-GT Adaptive (Proposed)",
+                "GLIE-GT Adaptive-Block (Proposed)",
+                "GLIE-GT Fixed-Block",
+                "GLIE-GT Hybrid (Neural+CELF)",
+                "GLIE-GT-Lite Adaptive (24.7K)",
                 "GLIE-GT CELF",
                 "GLIE Adaptive (Base)",
                 "GLIE-Orig (CELF)",
@@ -348,7 +364,7 @@ def main():
             ],
         )
         budget_k = c4.slider("Seed Budget (k)", min_value=5, max_value=50, value=20, step=5)
-        block_size = c5.selectbox("GLIE-GT Block Size (b)", [1, 2, 4], index=0)
+        block_size = c5.selectbox("Fixed Block Size (b)", [1, 2, 4, 8], index=0)
         mc_trials = st.slider("Verification Live-Edge Trials", min_value=100, max_value=1000, value=250, step=50)
 
         snap_idx = 0
@@ -375,9 +391,31 @@ def main():
                 prep_sec = 0.0
                 sel_sec = 0.0
                 used_ckpt = "Classical / Non-Neural"
-                if method_choice.startswith("GLIE-GT"):
+                if method_choice.startswith("GLIE-GT-Lite"):
+                    if glie_lite is None:
+                        st.error("checkpoints/glie_gt_lite.pt not found.")
+                        return
+                    used_ckpt = f"{ckpt_meta['glie_gt_lite']['file']} ({ckpt_meta['glie_gt_lite']['params']:,} params, sha256:{ckpt_meta['glie_gt_lite']['sha256']})"
+                    seeds, runtime, ninfo = neural_adaptive_select(
+                        glie_lite, G, budget_k, top_m_verify=4, adaptive_block=True, device=str(DEVICE)
+                    )
+                    prep_sec = float(ninfo.get("graph_prep_sec", 0.0))
+                    sel_sec = float(ninfo.get("selection_sec", runtime))
+                elif method_choice.startswith("GLIE-GT"):
                     used_ckpt = f"{ckpt_meta['glie_gt']['file']} ({ckpt_meta['glie_gt']['params']:,} params, sha256:{ckpt_meta['glie_gt']['sha256']})"
-                    if "Adaptive" in method_choice:
+                    if "Hybrid" in method_choice:
+                        seeds, runtime, ninfo = glie_gt_hybrid_select(
+                            glie_gt, G, budget_k, filter_k=100, mc_sims=150, device=str(DEVICE), simulator=sim
+                        )
+                        prep_sec = float(ninfo.get("neural_filter_sec", 0.0))
+                        sel_sec = float(ninfo.get("celf_verify_sec", runtime))
+                    elif "Adaptive-Block" in method_choice:
+                        seeds, runtime, ninfo = neural_adaptive_select(
+                            glie_gt, G, budget_k, top_m_verify=8, adaptive_block=True, device=str(DEVICE)
+                        )
+                        prep_sec = float(ninfo.get("graph_prep_sec", 0.0))
+                        sel_sec = float(ninfo.get("selection_sec", runtime))
+                    elif "Fixed-Block" in method_choice:
                         seeds, runtime, ninfo = neural_adaptive_select(
                             glie_gt, G, budget_k, top_m_verify=8, block_size=int(block_size), device=str(DEVICE)
                         )

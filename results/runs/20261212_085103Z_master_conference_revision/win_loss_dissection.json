@@ -1,0 +1,58 @@
+{
+  "Win: CA-GrQc Const-0.10": {
+    "seed_overlap_count": 4,
+    "seed_jaccard": 0.111,
+    "fixed_world_CELF": {
+      "unique_1hop_neighbors": 508,
+      "total_out_weight_sum": 67.4,
+      "adjacent_seed_edges": 12,
+      "sum_individual_spread": 1845.25,
+      "joint_paired_spread": 414.87,
+      "cascade_overlap_pct": 77.52,
+      "hop_reach_ic": {
+        "1": 63.17,
+        "2": 92.72,
+        "3": 100.31,
+        "4": 64.92,
+        "5+": 77.34
+      }
+    },
+    "GLIE_GT": {
+      "unique_1hop_neighbors": 644,
+      "total_out_weight_sum": 72.4,
+      "adjacent_seed_edges": 2,
+      "sum_individual_spread": 1283.95,
+      "joint_paired_spread": 456.15,
+      "cascade_overlap_pct": 64.47,
+      "hop_reach_ic": {
+        "1": 71.16,
+        "2": 104.89,
+        "3": 108.87,
+        "4": 69.48,
+        "5+": 81.63
+      }
+    }
+  },
+  "Loss: CollegeMsg-T1 LT": {
+    "seed_overlap_count": 15,
+    "seed_jaccard": 0.6,
+    "fixed_world_CELF": {
+      "unique_1hop_neighbors": 453,
+      "total_out_weight_sum": 178.03,
+      "adjacent_seed_edges": 15,
+      "sum_individual_spread": 495.75,
+      "joint_paired_spread": 405.73,
+      "cascade_overlap_pct": 18.16,
+      "hop_reach_ic": {}
+    },
+    "GLIE_GT": {
+      "unique_1hop_neighbors": 485,
+      "total_out_weight_sum": 195.45,
+      "adjacent_seed_edges": 28,
+      "sum_individual_spread": 526.18,
+      "joint_paired_spread": 393.48,
+      "cascade_overlap_pct": 25.22,
+      "hop_reach_ic": {}
+    }
+  }
+}

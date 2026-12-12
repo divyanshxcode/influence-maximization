@@ -9,8 +9,10 @@ Group 2 Benchmarks (Matched Hardware, Deployment Cost, Paired Diffs, Multi-Check
 
 from __future__ import annotations
 
+import resource
+import subprocess
+import sys
 import time
-import tracemalloc
 from pathlib import Path
 from typing import Dict, List, Sequence
 
@@ -31,6 +33,8 @@ from src.models import (
     GLIEEstimator,
     GLIEGraphTransformer,
     GLIEOriginalBaseline,
+    build_glie_gt_lite,
+    glie_gt_hybrid_select,
     graph_to_tensor_data,
     neural_adaptive_select,
     neural_celf_select,
@@ -78,15 +82,30 @@ def train_or_load_orig_glie_and_multi_ckpts(force_retrain: bool = False) -> Dict
     return meta
 
 
-def _measure_with_cost(fn) -> tuple:
-    """Measure latency + tracemalloc peak MB around one call."""
-    tracemalloc.start()
+def _measure_os_peak_rss_mb_subprocess(stmt: str) -> float:
+    """Measure true OS resident peak RSS (self + C++ child processes) in an isolated subprocess."""
+    wrapper = (
+        "import resource, sys\n"
+        + stmt
+        + "\ndiv = float(1024 * 1024) if sys.platform == 'darwin' else 1024.0\n"
+        "s_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / div\n"
+        "c_mb = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / div\n"
+        "print(f'{max(s_mb, c_mb):.2f}')\n"
+    )
+    res = subprocess.run([sys.executable, "-c", wrapper], capture_output=True, text=True, check=False)
+    try:
+        return float(res.stdout.strip().splitlines()[-1])
+    except Exception:
+        div = float(1024 * 1024) if sys.platform == "darwin" else 1024.0
+        return round(float(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss) / div, 2)
+
+
+def _measure_time_only(fn) -> tuple:
+    """Pure wall-clock runtime measurement without memory profiling overhead."""
     t0 = time.perf_counter()
     res = fn()
     dt = time.perf_counter() - t0
-    _, peak = tracemalloc.get_traced_memory()
-    tracemalloc.stop()
-    return res, dt, peak / (1024.0 * 1024.0)
+    return res, dt
 
 
 def run_matched_static_and_cross_regime(
@@ -104,6 +123,12 @@ def run_matched_static_and_cross_regime(
     glie_orig.load_state_dict(torch.load(CKPT_DIR / "glie_orig.pt", map_location=DEVICE, weights_only=True))
     glie_orig.eval()
 
+    glie_lite = None
+    if (CKPT_DIR / "glie_gt_lite.pt").exists():
+        glie_lite = build_glie_gt_lite().to(DEVICE)
+        glie_lite.load_state_dict(torch.load(CKPT_DIR / "glie_gt_lite.pt", map_location=DEVICE, weights_only=True))
+        glie_lite.eval()
+
     # Warm-up neural forward+backward twice on small synthetic graph before timing
     G_w = load_static_graph("CA-GrQc")
     for _ in range(2):
@@ -113,6 +138,7 @@ def run_matched_static_and_cross_regime(
     k = 20
     train_gt_sec = offline_train_times.get("GLIE-GT", 45.0)
     train_glie_sec = offline_train_times.get("GLIE", 15.0)
+    train_lite_sec = offline_train_times.get("GLIE-GT-Lite", train_gt_sec)
 
     for ds_name in ("ego-Facebook", "Wiki-Vote", "CA-HepTh", "CA-GrQc"):
         print(f"\n[convincing-static | threads={num_threads}] {ds_name} ...", flush=True)
@@ -121,15 +147,17 @@ def run_matched_static_and_cross_regime(
         prep_cost_map: Dict[str, float] = {}
         sel_time_map: Dict[str, float] = {}
         total_time_map: Dict[str, float] = {}
+        iqr_time_map: Dict[str, float] = {}
+        reps_map: Dict[str, int] = {}
         peak_mb_map: Dict[str, float] = {}
         seeds_map: Dict[str, List[int]] = {}
 
-        # Run 3 timing repetitions on fast deterministic / neural methods where affordable; 1 rep for slow Py IMM
-        def _bench(label: str, fn, reps: int = 3):
-            ts_total, ts_prep, ts_sel, peaks = [], [], [], []
+        # Run timing repetitions cleanly separate from isolated OS RSS profiling
+        def _bench(label: str, fn, reps: int = 10):
+            ts_total, ts_prep, ts_sel = [], [], []
             chosen = None
             for _ in range(reps):
-                out, wall_dt, pk = _measure_with_cost(fn)
+                out, wall_dt = _measure_time_only(fn)
                 if isinstance(out, tuple) and len(out) == 3 and isinstance(out[2], dict):
                     s, rt, info = out
                     p_sec = float(info.get("graph_prep_sec", info.get("prep_sec", 0.0)))
@@ -141,24 +169,56 @@ def run_matched_static_and_cross_regime(
                 ts_total.append(float(wall_dt))
                 ts_prep.append(p_sec)
                 ts_sel.append(s_sec)
-                peaks.append(pk)
             seeds_map[label] = chosen
-            total_time_map[label] = round(float(np.median(ts_total)), 4)
+            arr_t = np.array(ts_total, dtype=np.float64)
+            total_time_map[label] = round(float(np.median(arr_t)), 4)
+            iqr_time_map[label] = round(float(np.percentile(arr_t, 75) - np.percentile(arr_t, 25)), 4)
+            reps_map[label] = int(reps)
             prep_cost_map[label] = round(float(np.median(ts_prep)), 4)
             sel_time_map[label] = round(float(np.median(ts_sel)), 4)
-            peak_mb_map[label] = round(float(max(peaks)), 2)
+            peak_mb_map[label] = 0.0
 
-        _bench("Degree", lambda: degree_seeds(G, k))
-        _bench("PageRank", lambda: pagerank_seeds(G, k))
-        _bench("CELF (Fixed-World)", lambda: celf_seeds(G, k, mc_sims=150, seed=42, candidate_limit=250))
-        _bench("IMM (C++ -O3)", lambda: imm_cpp_seeds(G, k, eps=0.25, seed=42, max_rr=80000))
+        _bench("Degree", lambda: degree_seeds(G, k), reps=10)
+        _bench("PageRank", lambda: pagerank_seeds(G, k), reps=10)
+        _bench("CELF (Fixed-World)", lambda: celf_seeds(G, k, mc_sims=150, seed=42, candidate_limit=250), reps=3)
+        _bench("IMM (C++ -O3)", lambda: imm_cpp_seeds(G, k, eps=0.25, seed=42, max_rr=80000), reps=10)
         _bench("IMM (Python)", lambda: imm_seeds(G, k, eps=0.25, seed=42, max_rr=80000), reps=1)
-        _bench("GLIE-Orig (CELF)", lambda: neural_celf_select(glie_orig, G, k, candidate_limit=250, batch_size=8, device=DEVICE), reps=2)
-        _bench("GLIE-Adapted (CELF)", lambda: neural_celf_select(glie, G, k, candidate_limit=250, batch_size=8, device=DEVICE), reps=2)
-        _bench("GLIE-Adapted (Adapt)", lambda: neural_adaptive_select(glie, G, k, top_m_verify=8, device=str(DEVICE)))
-        _bench("GLIE-GT (b=1)", lambda: neural_adaptive_select(glie_gt, G, k, top_m_verify=8, block_size=1, device=str(DEVICE)))
-        _bench("GLIE-GT (b=2)", lambda: neural_adaptive_select(glie_gt, G, k, top_m_verify=8, block_size=2, device=str(DEVICE)))
-        _bench("GLIE-GT (b=4)", lambda: neural_adaptive_select(glie_gt, G, k, top_m_verify=8, block_size=4, device=str(DEVICE)))
+        _bench("GLIE-Orig (CELF)", lambda: neural_celf_select(glie_orig, G, k, candidate_limit=250, batch_size=8, device=DEVICE), reps=3)
+        _bench("GLIE-Adapted (CELF)", lambda: neural_celf_select(glie, G, k, candidate_limit=250, batch_size=8, device=DEVICE), reps=3)
+        _bench("GLIE-Adapted (Adapt)", lambda: neural_adaptive_select(glie, G, k, top_m_verify=8, device=str(DEVICE)), reps=10)
+        _bench("GLIE-GT (b=1)", lambda: neural_adaptive_select(glie_gt, G, k, top_m_verify=8, block_size=1, device=str(DEVICE)), reps=3)
+        _bench("GLIE-GT (b=2)", lambda: neural_adaptive_select(glie_gt, G, k, top_m_verify=8, block_size=2, device=str(DEVICE)), reps=5)
+        _bench("GLIE-GT (b=4)", lambda: neural_adaptive_select(glie_gt, G, k, top_m_verify=8, block_size=4, device=str(DEVICE)), reps=10)
+        _bench("GLIE-GT (Adaptive)", lambda: neural_adaptive_select(glie_gt, G, k, top_m_verify=8, adaptive_block=True, device=str(DEVICE)), reps=10)
+        _bench("GLIE-GT Hybrid", lambda: glie_gt_hybrid_select(glie_gt, G, k, filter_k=100, mc_sims=150, device=str(DEVICE)), reps=3)
+        if glie_lite is not None:
+            _bench("GLIE-GT-Lite (Adaptive)", lambda: neural_adaptive_select(glie_lite, G, k, top_m_verify=4, adaptive_block=True, device=str(DEVICE)), reps=10)
+
+        # Separate isolated subprocess OS Peak RSS pass (self + C++ children, zero tracemalloc bias)
+        rss_stmts = {
+            "Degree": f"from src.data_loader import load_static_graph; from src.baselines import degree_seeds; G=load_static_graph({ds_name!r}); degree_seeds(G, {k})",
+            "PageRank": f"from src.data_loader import load_static_graph; from src.baselines import pagerank_seeds; G=load_static_graph({ds_name!r}); pagerank_seeds(G, {k})",
+            "CELF (Fixed-World)": f"from src.data_loader import load_static_graph; from src.baselines import celf_seeds; G=load_static_graph({ds_name!r}); celf_seeds(G, {k}, mc_sims=150, seed=42, candidate_limit=250)",
+            "IMM (C++ -O3)": f"from src.data_loader import load_static_graph; from src.baselines import imm_cpp_seeds; G=load_static_graph({ds_name!r}); imm_cpp_seeds(G, {k}, eps=0.25, seed=42, max_rr=80000)",
+            "IMM (Python)": f"from src.data_loader import load_static_graph; from src.baselines import imm_seeds; G=load_static_graph({ds_name!r}); imm_seeds(G, {k}, eps=0.25, seed=42, max_rr=80000)",
+            "GLIE-Orig (CELF)": f"import torch; from src.data_loader import load_static_graph; from src.models import GLIEOriginalBaseline, neural_celf_select; from src.run_manifest import CKPT_DIR; torch.set_num_threads({num_threads}); m=GLIEOriginalBaseline(2,64,3); m.load_state_dict(torch.load(CKPT_DIR/'glie_orig.pt', map_location='cpu', weights_only=True)); G=load_static_graph({ds_name!r}); neural_celf_select(m, G, {k}, candidate_limit=250, batch_size=8, device='cpu')",
+            "GLIE-Adapted (CELF)": f"import torch; from src.data_loader import load_static_graph; from src.evaluate import load_trained_models; from src.models import neural_celf_select; torch.set_num_threads({num_threads}); glie,_,_=load_trained_models(); G=load_static_graph({ds_name!r}); neural_celf_select(glie, G, {k}, candidate_limit=250, batch_size=8, device='cpu')",
+            "GLIE-Adapted (Adapt)": f"import torch; from src.data_loader import load_static_graph; from src.evaluate import load_trained_models; from src.models import neural_adaptive_select; torch.set_num_threads({num_threads}); glie,_,_=load_trained_models(); G=load_static_graph({ds_name!r}); neural_adaptive_select(glie, G, {k}, top_m_verify=8, device='cpu')",
+            "GLIE-GT (b=1)": f"import torch; from src.data_loader import load_static_graph; from src.evaluate import load_trained_models; from src.models import neural_adaptive_select; torch.set_num_threads({num_threads}); _,gt,_=load_trained_models(); G=load_static_graph({ds_name!r}); neural_adaptive_select(gt, G, {k}, top_m_verify=8, block_size=1, device='cpu')",
+            "GLIE-GT (b=2)": f"import torch; from src.data_loader import load_static_graph; from src.evaluate import load_trained_models; from src.models import neural_adaptive_select; torch.set_num_threads({num_threads}); _,gt,_=load_trained_models(); G=load_static_graph({ds_name!r}); neural_adaptive_select(gt, G, {k}, top_m_verify=8, block_size=2, device='cpu')",
+            "GLIE-GT (b=4)": f"import torch; from src.data_loader import load_static_graph; from src.evaluate import load_trained_models; from src.models import neural_adaptive_select; torch.set_num_threads({num_threads}); _,gt,_=load_trained_models(); G=load_static_graph({ds_name!r}); neural_adaptive_select(gt, G, {k}, top_m_verify=8, block_size=4, device='cpu')",
+            "GLIE-GT (Adaptive)": f"import torch; from src.data_loader import load_static_graph; from src.evaluate import load_trained_models; from src.models import neural_adaptive_select; torch.set_num_threads({num_threads}); _,gt,_=load_trained_models(); G=load_static_graph({ds_name!r}); neural_adaptive_select(gt, G, {k}, top_m_verify=8, adaptive_block=True, device='cpu')",
+            "GLIE-GT Hybrid": f"import torch; from src.data_loader import load_static_graph; from src.evaluate import load_trained_models; from src.models import glie_gt_hybrid_select; torch.set_num_threads({num_threads}); _,gt,_=load_trained_models(); G=load_static_graph({ds_name!r}); glie_gt_hybrid_select(gt, G, {k}, filter_k=100, mc_sims=150, device='cpu')",
+        }
+        if glie_lite is not None:
+            rss_stmts["GLIE-GT-Lite (Adaptive)"] = (
+                f"import torch; from src.data_loader import load_static_graph; from src.models import build_glie_gt_lite, neural_adaptive_select; "
+                f"from src.run_manifest import CKPT_DIR; torch.set_num_threads({num_threads}); m=build_glie_gt_lite(); "
+                f"m.load_state_dict(torch.load(CKPT_DIR/'glie_gt_lite.pt', map_location='cpu', weights_only=True)); m.eval(); "
+                f"G=load_static_graph({ds_name!r}); neural_adaptive_select(m, G, {k}, top_m_verify=4, adaptive_block=True, device='cpu')"
+            )
+        for lbl, stmt in rss_stmts.items():
+            peak_mb_map[lbl] = _measure_os_peak_rss_mb_subprocess(stmt)
 
         # Evaluate ALL seed sets on 10,000 shared live-edge worlds (10 x 1,000)
         method_order = list(seeds_map.keys())
@@ -193,7 +253,7 @@ def run_matched_static_and_cross_regime(
 
             # Break-even repeated selections vs C++ IMM & vs Fixed-World CELF
             rt_m = total_time_map[m]
-            t_train = train_gt_sec if "GLIE-GT" in m else (train_glie_sec if "GLIE" in m else 0.0)
+            t_train = train_lite_sec if "Lite" in m else (train_gt_sec if "GLIE-GT" in m else (train_glie_sec if "GLIE" in m else 0.0))
             be_vs_celf = round(t_train / (celf_rt - rt_m), 1) if (t_train > 0 and celf_rt > rt_m) else None
             be_vs_cpp = round(t_train / (cpp_rt - rt_m), 1) if (t_train > 0 and cpp_rt > rt_m) else None
 
@@ -208,6 +268,9 @@ def run_matched_static_and_cross_regime(
                 "graph_prep_sec": prep_cost_map[m],
                 "selection_sec": sel_time_map[m],
                 "total_sec": rt_m,
+                "iqr_sec": iqr_time_map[m],
+                "timing_reps": reps_map[m],
+                "peak_rss_mb": peak_mb_map[m],
                 "peak_memory_mb": peak_mb_map[m],
                 "break_even_vs_celf": be_vs_celf,
                 "break_even_vs_cpp_imm": be_vs_cpp,

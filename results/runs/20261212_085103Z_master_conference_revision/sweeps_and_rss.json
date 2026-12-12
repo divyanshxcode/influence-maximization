@@ -1,0 +1,262 @@
+{
+  "budget_sweep_CA_GrQc": {
+    "k=5": {
+      "Degree": {
+        "reach": 110.09,
+        "time_sec": 0.0109
+      },
+      "CELF (FW)": {
+        "reach": 127.78,
+        "time_sec": 0.3191
+      },
+      "IMM (C++)": {
+        "reach": 127.78,
+        "time_sec": 0.043
+      },
+      "GLIE-GT (b=1)": {
+        "reach": 126.52,
+        "time_sec": 1.7509
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 126.14,
+        "time_sec": 1.0009
+      },
+      "GLIE-GT-Lite": {
+        "reach": 126.14,
+        "time_sec": 0.2192
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 127.78,
+        "time_sec": 0.2333
+      }
+    },
+    "k=10": {
+      "Degree": {
+        "reach": 206.98,
+        "time_sec": 0.0116
+      },
+      "CELF (FW)": {
+        "reach": 211.78,
+        "time_sec": 0.3467
+      },
+      "IMM (C++)": {
+        "reach": 212.51,
+        "time_sec": 0.0422
+      },
+      "GLIE-GT (b=1)": {
+        "reach": 214.06,
+        "time_sec": 3.362
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 205.82,
+        "time_sec": 0.7341
+      },
+      "GLIE-GT-Lite": {
+        "reach": 213.11,
+        "time_sec": 0.2691
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 211.78,
+        "time_sec": 0.2573
+      }
+    },
+    "k=20": {
+      "Degree": {
+        "reach": 347.71,
+        "time_sec": 0.0116
+      },
+      "CELF (FW)": {
+        "reach": 353.13,
+        "time_sec": 0.4149
+      },
+      "IMM (C++)": {
+        "reach": 359.45,
+        "time_sec": 0.0427
+      },
+      "GLIE-GT (b=1)": {
+        "reach": 358.67,
+        "time_sec": 6.6554
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 351.29,
+        "time_sec": 1.7176
+      },
+      "GLIE-GT-Lite": {
+        "reach": 342.23,
+        "time_sec": 0.4133
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 356.95,
+        "time_sec": 0.3039
+      }
+    },
+    "k=50": {
+      "Degree": {
+        "reach": 650.34,
+        "time_sec": 0.0116
+      },
+      "CELF (FW)": {
+        "reach": 672.75,
+        "time_sec": 0.6668
+      },
+      "IMM (C++)": {
+        "reach": 664.25,
+        "time_sec": 0.0422
+      },
+      "GLIE-GT (b=1)": {
+        "reach": 604.81,
+        "time_sec": 16.5751
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 607.46,
+        "time_sec": 4.0191
+      },
+      "GLIE-GT-Lite": {
+        "reach": 655.31,
+        "time_sec": 0.8831
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 659.72,
+        "time_sec": 0.5214
+      }
+    },
+    "k=100": {
+      "Degree": {
+        "reach": 966.52,
+        "time_sec": 0.0118
+      },
+      "CELF (FW)": {
+        "reach": 1007.34,
+        "time_sec": 0.91
+      },
+      "IMM (C++)": {
+        "reach": 1000.82,
+        "time_sec": 0.0407
+      },
+      "GLIE-GT (b=1)": {
+        "reach": 925.56,
+        "time_sec": 32.9595
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 923.92,
+        "time_sec": 8.0083
+      },
+      "GLIE-GT-Lite": {
+        "reach": 973.79,
+        "time_sec": 1.7267
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 980.14,
+        "time_sec": 0.7048
+      }
+    }
+  },
+  "prob_sweep_CA_GrQc_k20": {
+    "p=0.01": {
+      "Degree": {
+        "reach": 30.86,
+        "time_sec": 0.0107
+      },
+      "CELF (FW)": {
+        "reach": 32.98,
+        "time_sec": 0.2704
+      },
+      "IMM (C++)": {
+        "reach": 26.49,
+        "time_sec": 0.0266
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 32.66,
+        "time_sec": 6.3826
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 32.79,
+        "time_sec": 0.3072
+      }
+    },
+    "p=0.05": {
+      "Degree": {
+        "reach": 106.29,
+        "time_sec": 0.0107
+      },
+      "CELF (FW)": {
+        "reach": 187.25,
+        "time_sec": 0.3375
+      },
+      "IMM (C++)": {
+        "reach": 184.73,
+        "time_sec": 0.0394
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 186.73,
+        "time_sec": 4.7061
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 140.69,
+        "time_sec": 0.2911
+      }
+    },
+    "p=0.10": {
+      "Degree": {
+        "reach": 262.46,
+        "time_sec": 0.0107
+      },
+      "CELF (FW)": {
+        "reach": 416.96,
+        "time_sec": 0.444
+      },
+      "IMM (C++)": {
+        "reach": 462.53,
+        "time_sec": 0.0856
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 459.72,
+        "time_sec": 4.7497
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 298.83,
+        "time_sec": 0.3438
+      }
+    },
+    "p=0.20": {
+      "Degree": {
+        "reach": 1168.58,
+        "time_sec": 0.0107
+      },
+      "CELF (FW)": {
+        "reach": 1238.5,
+        "time_sec": 1.1279
+      },
+      "IMM (C++)": {
+        "reach": 1333.06,
+        "time_sec": 0.3921
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 1301.9,
+        "time_sec": 5.3847
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 1195.29,
+        "time_sec": 0.7454
+      }
+    }
+  },
+  "gate_hop_sweep_CA_GrQc": {
+    "hops=2": {
+      "reach": 330.31,
+      "time_sec": 1.3821
+    },
+    "hops=4": {
+      "reach": 348.92,
+      "time_sec": 1.789
+    },
+    "hops=6": {
+      "reach": 316.28,
+      "time_sec": 1.3978
+    },
+    "hops=8": {
+      "reach": 300.33,
+      "time_sec": 1.7385
+    }
+  }
+}

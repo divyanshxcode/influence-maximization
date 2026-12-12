@@ -29,6 +29,7 @@ from src.models import (
     GNNRanker,
     GraphTensorData,
     align_prev_node_states,
+    build_glie_gt_lite,
     graph_to_tensor_data,
 )
 
@@ -672,6 +673,217 @@ def main() -> None:
     print(f"\n[train] Checkpoints saved to {CKPT_DIR}")
     print(f"[train] GLIE best val MAE: {hist_glie['best_val_mae'][0]:.4f} | "
           f"GLIE-GT best val MAE: {hist_gt['best_val_mae'][0]:.4f}")
+
+
+def build_teacher_distillation_dataset(
+    graphs: List[nx.DiGraph],
+    k_steps: int = 8,
+    cand_top_m: int = 8,
+    mc_sims: int = 160,
+    seed: int = 555,
+    device: torch.device | str = "cpu",
+) -> List[Tuple[GraphTensorData, torch.Tensor, torch.Tensor]]:
+    """
+    Knowledge Distillation Dataset (Improvement 6):
+    Runs Fixed-World paired Monte Carlo greedy decisions step-by-step on training graphs,
+    recording top-M candidate counterfactuals (S_{r-1} + {c}, teacher_spread(S_{r-1} + {c}))
+    so GLIE-GT Lite directly imitates the CELF/paired-MC teacher ranking & marginal gains.
+    """
+    out: List[Tuple[GraphTensorData, torch.Tensor, torch.Tensor]] = []
+    for g_idx, G in enumerate(graphs):
+        ic = FastICGraph(G)
+        n = G.number_of_nodes()
+        g_tensor = graph_to_tensor_data(G, device=device)
+        w_out = np.array(
+            [sum(float(G[u][v].get("weight", 0.1)) for v in G.successors(u)) for u in range(n)],
+            dtype=np.float64,
+        )
+        ranked = [int(x) for x in np.argsort(-w_out)[: min(32, n)]]
+
+        selected: List[int] = []
+        selected_set = set()
+        masks_list, tgts_list = [], []
+        for step in range(min(k_steps, n)):
+            cands = [u for u in ranked if u not in selected_set][:cand_top_m]
+            if not cands:
+                break
+            seed_sets = [selected + [u] for u in cands]
+            spreads = paired_spreads(ic, seed_sets, trials=mc_sims, seed=seed + g_idx * 40 + step)
+            for u, sp in zip(cands, spreads):
+                m = np.zeros(n, dtype=np.float32)
+                m[selected + [u]] = 1.0
+                masks_list.append(m)
+                tgts_list.append(float(sp))
+            best_u = cands[int(np.argmax(spreads))]
+            selected.append(best_u)
+            selected_set.add(best_u)
+        if masks_list:
+            out.append((
+                g_tensor,
+                torch.from_numpy(np.stack(masks_list)).to(device),
+                torch.tensor(tgts_list, dtype=torch.float32, device=device),
+            ))
+    return out
+
+
+def train_glie_gt_lite_and_distilled(
+    force_retrain: bool = False,
+    epochs: int = 35,
+    seed: int = 42,
+) -> Dict[str, Dict]:
+    """Train GLIE-GT Lite (spread-supervised) and GLIE-GT Lite Distilled (teacher CELF-supervised)."""
+    CKPT_DIR.mkdir(parents=True, exist_ok=True)
+    p_lite = CKPT_DIR / "glie_gt_lite.pt"
+    p_dist = CKPT_DIR / "glie_gt_lite_distilled.pt"
+    if (not force_retrain) and p_lite.exists() and p_dist.exists():
+        m_l = build_glie_gt_lite()
+        m_d = build_glie_gt_lite()
+        m_l.load_state_dict(torch.load(p_lite, map_location="cpu", weights_only=True))
+        m_d.load_state_dict(torch.load(p_dist, map_location="cpu", weights_only=True))
+        return {
+            "params": sum(p.numel() for p in m_l.parameters()),
+            "lite_ckpt": str(p_lite),
+            "distilled_ckpt": str(p_dist),
+            "retrained": False,
+        }
+
+    graphs = generate_synthetic_training_graphs(num_graphs=64, min_nodes=60, max_nodes=200, seed=42)
+    train_graphs, val_graphs = graphs[:52], graphs[52:]
+    train_data = build_synthetic_dataset(train_graphs, samples_per_graph=16, mc_sims=180, seed=101)
+    val_data = build_synthetic_dataset(val_graphs, samples_per_graph=16, mc_sims=180, seed=202)
+    temp_seqs = generate_synthetic_temporal_sequences(num_sequences=10, num_steps=4, num_nodes=110, seed=303)
+    tom_train = build_prospective_tomorrow_dataset(temp_seqs, samples_per_step=10, mc_sims=160, seed=404)
+    distill_data = build_teacher_distillation_dataset(train_graphs[:32], k_steps=8, cand_top_m=8, mc_sims=150, seed=555)
+
+    torch.manual_seed(seed)
+    m_lite = build_glie_gt_lite()
+    h_lite = train_single_model("GLIE-GT-Lite", m_lite, train_data, val_data, temporal_seqs=tom_train, epochs=epochs, lr=2e-3, seed=seed)
+    torch.save(m_lite.state_dict(), p_lite)
+
+    torch.manual_seed(seed)
+    m_dist = build_glie_gt_lite()
+    h_dist = train_single_model("GLIE-GT-Lite-Distilled", m_dist, distill_data, val_data, epochs=epochs, lr=2e-3, seed=seed)
+    torch.save(m_dist.state_dict(), p_dist)
+
+    return {
+        "params": sum(p.numel() for p in m_lite.parameters()),
+        "lite_train_sec": h_lite["train_time_sec"][0],
+        "lite_val_mae": h_lite["best_val_mae"][0],
+        "distilled_train_sec": h_dist["train_time_sec"][0],
+        "distilled_val_mae": h_dist["best_val_mae"][0],
+        "retrained": True,
+    }
+
+
+def train_learned_decay_memory_model(
+    force_retrain: bool = False,
+    epochs: int = 35,
+    seed: int = 42,
+) -> Dict:
+    """
+    Train Config F: GLIE-GT with learned activity-decay gate (`use_learned_decay=True`)
+    on evolving high-turnover temporal sequences so stale inactive node memory decays.
+    """
+    CKPT_DIR.mkdir(parents=True, exist_ok=True)
+    p_mem = CKPT_DIR / "glie_gt_mem_f.pt"
+    if (not force_retrain) and p_mem.exists():
+        m_f = GLIEGraphTransformer(in_dim=6, hidden_dim=64, num_layers=3, num_heads=4, dropout=0.1, use_learned_decay=True)
+        return {"params": sum(p.numel() for p in m_f.parameters()), "ckpt": str(p_mem), "retrained": False}
+
+    graphs = generate_synthetic_training_graphs(num_graphs=64, min_nodes=60, max_nodes=200, seed=42)
+    train_data = build_synthetic_dataset(graphs[:52], samples_per_graph=16, mc_sims=180, seed=101)
+    val_data = build_synthetic_dataset(graphs[52:], samples_per_graph=16, mc_sims=180, seed=202)
+    temp_seqs = generate_synthetic_temporal_sequences(num_sequences=14, num_steps=4, num_nodes=110, seed=707)
+    tom_train = build_prospective_tomorrow_dataset(temp_seqs, samples_per_step=10, mc_sims=160, seed=808)
+
+    torch.manual_seed(seed)
+    m_f = GLIEGraphTransformer(in_dim=6, hidden_dim=64, num_layers=3, num_heads=4, dropout=0.1, use_learned_decay=True)
+    hist = train_single_model("GLIE-GT-MemF", m_f, train_data, val_data, temporal_seqs=tom_train, epochs=epochs, lr=2e-3, seed=seed)
+    torch.save(m_f.state_dict(), p_mem)
+    return {
+        "params": sum(p.numel() for p in m_f.parameters()),
+        "train_sec": hist["train_time_sec"][0],
+        "best_val_mae": hist["best_val_mae"][0],
+        "ckpt": str(p_mem),
+        "retrained": True,
+    }
+
+
+def run_controlled_5seed_objective_study(
+    seeds: Tuple[int, ...] = (42, 123, 456, 789, 999),
+    epochs: int = 35,
+) -> Dict:
+    """
+    Controlled 5-seed training objective comparison (Improvement 5):
+    Uses IDENTICAL training graphs, examples, epochs, validation split, optimizer, and LR schedule.
+    Compares 3 training objectives across 5 seeds:
+      1) Same-Graph Only
+      2) Next-Period Supervision
+      3) Next-Period + Cross-Community Marginal-Gain Supervision
+    """
+    graphs = generate_synthetic_training_graphs(num_graphs=64, min_nodes=60, max_nodes=180, seed=42)
+    tr_static = build_synthetic_dataset(graphs[:50], samples_per_graph=16, mc_sims=160, seed=111)
+    va_static = build_synthetic_dataset(graphs[50:], samples_per_graph=16, mc_sims=160, seed=222)
+
+    tseqs_tr = generate_synthetic_temporal_sequences(num_sequences=10, num_steps=4, num_nodes=100, seed=333)
+    tseqs_va = generate_synthetic_temporal_sequences(num_sequences=4, num_steps=4, num_nodes=100, seed=444)
+    tom_tr = build_prospective_tomorrow_dataset(tseqs_tr, samples_per_step=10, mc_sims=160, seed=555)
+    tom_va_seqs = build_prospective_tomorrow_dataset(tseqs_va, samples_per_step=10, mc_sims=160, seed=666)
+    tom_va_flat = [(g, m, t) for seq in tom_va_seqs for (_, g, m, t, _) in seq]
+
+    ev_pairs_tr = [(seq[t], seq[t + 1]) for seq in tseqs_tr for t in range(len(seq) - 1)]
+    contrast_tr = build_marginal_contrastive_dataset(pairs_per_graph=6, mc_sims=160, seed=777, evolving_pairs=ev_pairs_tr[:18])
+    contrast_va = build_marginal_contrastive_dataset(num_graphs=12, pairs_per_graph=6, mc_sims=160, seed=888)
+
+    loss_fn = nn.SmoothL1Loss(beta=2.0)
+    arms = ("Same-Graph", "Next-Period", "Next-Period+Marginal")
+    results: Dict[str, Dict] = {}
+
+    for arm in arms:
+        per_seed = []
+        for s in seeds:
+            torch.manual_seed(s)
+            model = GLIEGraphTransformer(in_dim=6, hidden_dim=64, num_layers=3, num_heads=4, dropout=0.1)
+            hist = train_single_model(
+                f"5Seed-{arm}-s{s}",
+                model,
+                tr_static,
+                va_static,
+                temporal_seqs=None if arm == "Same-Graph" else tom_tr,
+                marginal_contrast_data=contrast_tr if arm == "Next-Period+Marginal" else None,
+                epochs=epochs,
+                lr=2e-3,
+                seed=s,
+            )
+            _, static_mae, _ = evaluate_dataset(model, va_static, loss_fn)
+            _, fut_mae, fut_mape = evaluate_dataset(model, tom_va_flat, loss_fn)
+            mc_eval = evaluate_marginal_contrast_accuracy(model, contrast_va)
+            per_seed.append({
+                "seed": s,
+                "static_val_mae": round(float(static_mae), 4),
+                "future_val_mae": round(float(fut_mae), 4),
+                "future_val_mape": round(float(fut_mape), 2),
+                "contrast_acc_pct": mc_eval["contrast_accuracy_pct"],
+                "marginal_mae": mc_eval["marginal_gain_mae"],
+                "train_sec": hist["train_time_sec"][0],
+            })
+        f_maes = [r["future_val_mae"] for r in per_seed]
+        s_maes = [r["static_val_mae"] for r in per_seed]
+        c_accs = [r["contrast_acc_pct"] for r in per_seed]
+        results[arm] = {
+            "per_seed": per_seed,
+            "static_mae_mean": round(float(np.mean(s_maes)), 4),
+            "static_mae_std": round(float(np.std(s_maes)), 4),
+            "future_mae_mean": round(float(np.mean(f_maes)), 4),
+            "future_mae_std": round(float(np.std(f_maes)), 4),
+            "contrast_acc_mean": round(float(np.mean(c_accs)), 2),
+            "contrast_acc_std": round(float(np.std(c_accs)), 2),
+        }
+    return {
+        "protocol": "Controlled identical static/temporal/contrast data, epochs=35, AdamW lr=2e-3",
+        "seeds": list(seeds),
+        "arms": results,
+    }
 
 
 if __name__ == "__main__":

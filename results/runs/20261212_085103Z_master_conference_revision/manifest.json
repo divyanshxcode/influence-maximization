@@ -1,0 +1,200 @@
+{
+  "run_id": "20261212_085103Z_master_conference_revision",
+  "tag": "master_conference_revision",
+  "created_utc": "2026-12-12T09:52:12.286424+00:00",
+  "timestamp_unix": 1797069132.286453,
+  "git": {
+    "commit": "f6a4dfcc5fb1e50221d46f6b3723dff776819c0e",
+    "dirty": true
+  },
+  "hardware": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "python": "3.9.6",
+    "cpu_count": 10,
+    "torch_version": "2.8.0",
+    "torch_num_threads": 1,
+    "cuda_available": false,
+    "gpu_name": null
+  },
+  "checkpoints": {
+    "glie.pt": {
+      "path": "checkpoints/glie.pt",
+      "bytes": 138185,
+      "sha256": "e91ba1991ef7bb0cde0f17db9250eab9f6f236ef98da89fa661c9d03e4eb0903",
+      "params": 33537
+    },
+    "glie_gt.pt": {
+      "path": "checkpoints/glie_gt.pt",
+      "bytes": 543051,
+      "sha256": "c1b47497836b0a4253b635126516ec21accd649eb0f4cab600d38317bd6b4c37",
+      "params": 129929
+    },
+    "glie_gt_h2.pt": {
+      "path": "checkpoints/glie_gt_h2.pt",
+      "bytes": 543861,
+      "sha256": "a0f4488f23fe63a9026d4b1b26ab602e7f25754b6bee729397eaedb2264ce401",
+      "params": 129929
+    },
+    "glie_gt_h4.pt": {
+      "path": "checkpoints/glie_gt_h4.pt",
+      "bytes": 543861,
+      "sha256": "9a44eadb0873be498b1f62b74881d7d9800c71cdc8d29d3837281ca818523e53",
+      "params": 129929
+    },
+    "glie_gt_h6.pt": {
+      "path": "checkpoints/glie_gt_h6.pt",
+      "bytes": 543861,
+      "sha256": "e7fd17130fac5ef92f1b8612ede180b7d556b63c1ea8330776288c547ffb5bdb",
+      "params": 129929
+    },
+    "glie_gt_k50.pt": {
+      "path": "checkpoints/glie_gt_k50.pt",
+      "bytes": 544899,
+      "sha256": "63037f26aff70a542bbbbaf91b663d333c8fd15f3bf360e247e8048e603e1edb",
+      "params": 129929
+    },
+    "glie_gt_lite.pt": {
+      "path": "checkpoints/glie_gt_lite.pt",
+      "bytes": 116457,
+      "sha256": "c189de6d41f9bf0aea9e58c384f520f6d1bc2e0ac02a4833f90c4d4aa7a1e29b",
+      "params": 24665
+    },
+    "glie_gt_lite_distilled.pt": {
+      "path": "checkpoints/glie_gt_lite_distilled.pt",
+      "bytes": 117101,
+      "sha256": "364c66bff9024ebaf17c0ec0cb8b7eb9cbe266545d629988ec7a00223e427566",
+      "params": 24665
+    },
+    "glie_gt_mem_f.pt": {
+      "path": "checkpoints/glie_gt_mem_f.pt",
+      "bytes": 544933,
+      "sha256": "f8085668243cdbf220343d11f254fb1cbcc610abcdba54a14a0d27fe41f420b3",
+      "params": 129996
+    },
+    "glie_gt_s123.pt": {
+      "path": "checkpoints/glie_gt_s123.pt",
+      "bytes": 544017,
+      "sha256": "d490272f88293d7d666c01d9430a1fe41d8000a3f1e31347467e3a9fffb995d0",
+      "params": 129929
+    },
+    "glie_gt_s42.pt": {
+      "path": "checkpoints/glie_gt_s42.pt",
+      "bytes": 543939,
+      "sha256": "535656fb727fbec2bd4564bd24dcd9e85b37e11aa1e9a326956d06ee2cac8fcd",
+      "params": 129929
+    },
+    "glie_gt_s999.pt": {
+      "path": "checkpoints/glie_gt_s999.pt",
+      "bytes": 544017,
+      "sha256": "6485955cbbfe3c3bd869c4ba3740253352e21f58dfcd401b4b872afc14c7ce39",
+      "params": 129929
+    },
+    "glie_gt_tomorrow.pt": {
+      "path": "checkpoints/glie_gt_tomorrow.pt",
+      "bytes": 544329,
+      "sha256": "d3b2e6e900d69e1f6499bbe618d4c00095a93836f8c742577088ad5a4e4c9745",
+      "params": 129929
+    },
+    "glie_gt_tomorrow_marginal.pt": {
+      "path": "checkpoints/glie_gt_tomorrow_marginal.pt",
+      "bytes": 545095,
+      "sha256": "80e6fbe666cb4a51cc57ea2c13b1e68e9cee3a094da623a442b51acb0b7fc2cc",
+      "params": 129929
+    },
+    "glie_orig.pt": {
+      "path": "checkpoints/glie_orig.pt",
+      "bytes": 113059,
+      "sha256": "c171e90cb14a59e2ac0ae4294fe536a97029c113e5d070f26788f71dc09ea19c",
+      "params": 27073
+    },
+    "gnn_rank.pt": {
+      "path": "checkpoints/gnn_rank.pt",
+      "bytes": 138641,
+      "sha256": "3870c875ff945e928d52990323043df9769fa1de4c90f57e8f1b92678477add4",
+      "params": 33473
+    }
+  },
+  "datasets": {
+    "CA-GrQc": {
+      "path": "data/CA-GrQc.txt",
+      "bytes": 351704,
+      "sha256": "f8ce6e931e068b878044b783da99ef603f566c87bcbce7991cd53720879f1660"
+    },
+    "CA-HepTh": {
+      "path": "data/CA-HepTh.txt",
+      "bytes": 658826,
+      "sha256": "8ce8a9aa75f0617d574a8109a6f8b189a9e38d214a6698ceaf25b2eecc873e90"
+    },
+    "CollegeMsg": {
+      "path": "data/CollegeMsg.txt",
+      "bytes": 1150439,
+      "sha256": "e00ba2415373dee52c00616065bcceaa4750e78de60d1855c76470600f10740f"
+    },
+    "Wiki-Vote": {
+      "path": "data/Wiki-Vote.txt",
+      "bytes": 1095061,
+      "sha256": "d2afbedf262126f820c6b3dd9f39a6d68e6f5ea839c0508297032ca77578b28a"
+    },
+    "ego-Facebook": {
+      "path": "data/ego-Facebook.txt",
+      "bytes": 854362,
+      "sha256": "f41c026ed8af3cc3359f1ca5573d0605fb09ae0eefa34544b820fd8c6e2ef296"
+    },
+    "email-Eu-core-department-labels": {
+      "path": "data/email-Eu-core-department-labels.txt",
+      "bytes": 6537,
+      "sha256": "91a089f21ee35eb224066456fa5322c8ad57c0f07b2da7a58a3220c72b5d54b5"
+    },
+    "email-Eu-core-temporal": {
+      "path": "data/email-Eu-core-temporal.txt",
+      "bytes": 5517753,
+      "sha256": "1835c94dc6685dcf2a614a1b6a0275b323dd4002f7aa111fbe9f76db8864391f"
+    },
+    "p2p-Gnutella08": {
+      "path": "data/p2p-Gnutella08.txt",
+      "bytes": 215359,
+      "sha256": "fecc14ef3c36ac13210bf9618cec773d7354ec9b033fe716a3af3fb815049499"
+    },
+    "soc-sign-bitcoinotc": {
+      "path": "data/soc-sign-bitcoinotc.txt",
+      "bytes": 1011180,
+      "sha256": "76bd9d8f1d3ff9a1813d9fc8e6902a0ee4d0a2f8c1003842dbc9ec79149ab60c"
+    },
+    "sx-mathoverflow": {
+      "path": "data/sx-mathoverflow.txt",
+      "bytes": 10924386,
+      "sha256": "2bf52f784cdba69730f912633aa1414b381059406ded2c38bc37658ead5b0773"
+    },
+    "wiki-talk-temporal": {
+      "path": "data/wiki-talk-temporal.txt",
+      "bytes": 173541969,
+      "sha256": "d45012e758e26bc28f6b610f1146aee0e87728a79e69cc6d696dd180f19dff66"
+    }
+  },
+  "config": {
+    "torch_num_threads": 1,
+    "static_mc_worlds": 10000,
+    "preregistered_unseen_frozen": true,
+    "total_suite_sec": 4811.78
+  },
+  "artifacts": [
+    "prospective_dynamic.json",
+    "multi_checkpoint_variance.json",
+    "budget_by_block.json",
+    "hop_analysis.json",
+    "block_overlap_rescoring.json",
+    "causal_bridge_validation.json",
+    "win_loss_dissection.json",
+    "fairness_extension.json",
+    "three_changes_results.json",
+    "preregistered_unseen_hypotheses.json",
+    "training_meta.json",
+    "matched_benchmarks.json",
+    "factorial_2x2_verdict.json",
+    "adaptive_hybrid_lite_distill.json",
+    "memory_af_and_5seed.json",
+    "sweeps_and_rss.json",
+    "unseen_frozen_eval.json"
+  ]
+}

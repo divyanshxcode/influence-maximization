@@ -1,0 +1,29 @@
+% Run-ID: 20261212_085103Z_master_conference_revision
+\begin{table*}[t]
+\centering
+\caption{Supplementary Sensitivity Sweeps on \texttt{CA-GrQc}: Budget $k\in\{5,10,20,50,100\}$, Constant-IC Edge Probability $p\in\{0.01,0.05,0.10,0.20\}$, and Inference Gate Depth $L\in\{2,4,6,8\}$.}
+\label{tab:sweeps}
+\setlength{\tabcolsep}{3.0pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\multicolumn{8}{l}{\textit{(a) Seed Budget Sweep on \texttt{CA-GrQc} (Weighted Cascade, Paired 400 Worlds)}} \\
+Budget $k$ & \texttt{Degree} & \texttt{CELF (FW)} & \texttt{IMM (C++)} & \texttt{GLIE-GT (b=1)} & \texttt{GLIE-GT (Adapt)} & \texttt{GLIE-GT-Lite} & \texttt{GLIE-GT Hybrid} \\
+\midrule
+k=5 & 110.1 & 127.8 (0.32s) & 127.8 (0.04s) & 126.5 (1.75s) & 126.1 (1.00s) & 126.1 (0.22s) & 127.8 (0.23s) \\
+k=10 & 207.0 & 211.8 (0.35s) & 212.5 (0.04s) & 214.1 (3.36s) & 205.8 (0.73s) & 213.1 (0.27s) & 211.8 (0.26s) \\
+k=20 & 347.7 & 353.1 (0.41s) & 359.4 (0.04s) & 358.7 (6.66s) & 351.3 (1.72s) & 342.2 (0.41s) & 356.9 (0.30s) \\
+k=50 & 650.3 & 672.8 (0.67s) & 664.2 (0.04s) & 604.8 (16.58s) & 607.5 (4.02s) & 655.3 (0.88s) & 659.7 (0.52s) \\
+k=100 & 966.5 & 1007.3 (0.91s) & 1000.8 (0.04s) & 925.6 (32.96s) & 923.9 (8.01s) & 973.8 (1.73s) & 980.1 (0.70s) \\
+\midrule
+\multicolumn{8}{l}{\textit{(b) Uniform Probability Sweep ($k=20$) \& Inference Gate Radius Sweep ($L\in\{2,4,6,8\}$ on Weighted Cascade)}} \\
+Setting & \texttt{Degree} & \texttt{CELF (FW)} & \texttt{IMM (C++)} & \texttt{GLIE-GT (Adapt)} & \texttt{GLIE-GT Hybrid} & \multicolumn{2}{c}{Gate Depth Sensitivity ($L$ Hops)} \\
+\midrule
+p=0.01 & 30.9 & 33.0 & 26.5 & 32.7 (6.38s) & 32.8 (0.31s) & \multicolumn{2}{c}{L=2: 330.31 (1.38s)} \\
+p=0.05 & 106.3 & 187.2 & 184.7 & 186.7 (4.71s) & 140.7 (0.29s) & \multicolumn{2}{c}{L=4: 348.92 (1.79s)} \\
+p=0.10 & 262.5 & 417.0 & 462.5 & 459.7 (4.75s) & 298.8 (0.34s) & \multicolumn{2}{c}{L=6: 316.28 (1.40s)} \\
+p=0.20 & 1168.6 & 1238.5 & 1333.1 & 1301.9 (5.38s) & 1195.3 (0.75s) & \multicolumn{2}{c}{L=8: 300.33 (1.74s)} \\
+\bottomrule
+\end{tabular}}
+\end{table*}

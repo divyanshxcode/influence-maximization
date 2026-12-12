@@ -166,71 +166,135 @@ def _run_six_arms_timed(
     return seeds_out, times_out, next_states
 
 
+def _paired_ci_and_p(diff: np.ndarray, window_diffs: Optional[np.ndarray] = None) -> Dict[str, float]:
+    """Compute paired mean, 95% CI, within-MC SE, optional across-window SE, and exact Wilcoxon p."""
+    diff = np.asarray(diff, dtype=np.float64)
+    n = len(diff)
+    mean_v = float(np.mean(diff))
+    se_mc = float(np.std(diff, ddof=1) / np.sqrt(n)) if n > 1 else 0.0
+    ci_lo = mean_v - 1.96 * se_mc
+    ci_hi = mean_v + 1.96 * se_mc
+    se_win = None
+    if window_diffs is not None and len(window_diffs) > 1:
+        se_win = round(float(np.std(window_diffs, ddof=1) / np.sqrt(len(window_diffs))), 3)
+    if np.allclose(diff, 0.0):
+        p_val = 1.0
+    else:
+        try:
+            _, p_val = wilcoxon(diff)
+        except ValueError:
+            p_val = 1.0
+    return {
+        "mean": round(mean_v, 2),
+        "ci95_low": round(ci_lo, 2),
+        "ci95_high": round(ci_hi, 2),
+        "se_mc": round(se_mc, 3),
+        "se_window": se_win,
+        "p_raw": round(float(p_val), 6),
+    }
+
+
+def apply_holm_bonferroni(p_values: List[float]) -> List[float]:
+    """Step-down Holm-Bonferroni multiple-comparison p-value correction."""
+    m = len(p_values)
+    if m == 0:
+        return []
+    order = sorted(range(m), key=lambda i: p_values[i])
+    adjusted = [1.0] * m
+    prev_max = 0.0
+    for rank, idx in enumerate(order):
+        val = min(1.0, p_values[idx] * (m - rank))
+        prev_max = max(prev_max, val)
+        adjusted[idx] = round(float(prev_max), 6)
+    return adjusted
+
+
 def _summarize_windows(win_rows: List[Dict], label: str) -> Dict:
-    """Compute mean spread, mean selection time, and 2x2 factorial contrasts on `win_rows`."""
+    """Compute mean spread, median/IQR runtime, retention stats, and statistically valid 2x2 contrasts."""
     summary: Dict[str, Dict] = {}
     per_win_arr = {arm: np.asarray([w["means"][arm] for w in win_rows], dtype=np.float64) for arm in ARMS}
-    # Use per-trial concatenated matrix when available for exact paired stats across all worlds
     all_trials = {
         arm: np.concatenate([np.asarray(w["trial_counts"][arm], dtype=np.float64) for w in win_rows])
         for arm in ARMS
     }
     for arm in ARMS:
-        times = [w["times"][arm] for w in win_rows]
+        times = np.asarray([w["times"][arm] for w in win_rows], dtype=np.float64)
         inact = [w["inactive_pct"][arm] for w in win_rows]
+        q25, q75 = np.percentile(times, [25, 75]) if len(times) > 1 else (times[0], times[0])
         summary[arm] = {
             "mean_reach": round(float(np.mean(per_win_arr[arm])), 2),
+            "across_window_sd": round(float(np.std(per_win_arr[arm], ddof=1)), 2) if len(win_rows) > 1 else 0.0,
             "mean_time_sec": round(float(np.mean(times)), 4),
             "median_time_sec": round(float(np.median(times)), 4),
+            "iqr_time_sec": round(float(q75 - q25), 4),
             "mean_inactive_pct": round(float(np.mean(inact)), 1),
         }
 
-    # Exact 2x2 factorial decomposition on shared per-trial reach
-    mem_eff_b1 = float(np.mean(all_trials["GLIE-GT (Mem, b=1)"] - all_trials["GLIE-GT (NoMem, b=1)"]))
-    mem_eff_b4 = float(np.mean(all_trials["GLIE-GT (Mem, b=4)"] - all_trials["GLIE-GT (NoMem, b=4)"]))
-    mem_main = 0.5 * (mem_eff_b1 + mem_eff_b4)
-    blk_eff_nomem = float(np.mean(all_trials["GLIE-GT (NoMem, b=4)"] - all_trials["GLIE-GT (NoMem, b=1)"]))
-    blk_eff_mem = float(np.mean(all_trials["GLIE-GT (Mem, b=4)"] - all_trials["GLIE-GT (Mem, b=1)"]))
-    blk_main = 0.5 * (blk_eff_nomem + blk_eff_mem)
+    # Exact paired contrast vectors tested individually AND combined
+    diff_mem_b1 = all_trials["GLIE-GT (Mem, b=1)"] - all_trials["GLIE-GT (NoMem, b=1)"]
+    diff_mem_b4 = all_trials["GLIE-GT (Mem, b=4)"] - all_trials["GLIE-GT (NoMem, b=4)"]
+    diff_mem_avg = 0.5 * (diff_mem_b1 + diff_mem_b4)
+    diff_interaction = diff_mem_b4 - diff_mem_b1
+
+    win_mem_b1 = per_win_arr["GLIE-GT (Mem, b=1)"] - per_win_arr["GLIE-GT (NoMem, b=1)"]
+    win_mem_b4 = per_win_arr["GLIE-GT (Mem, b=4)"] - per_win_arr["GLIE-GT (NoMem, b=4)"]
+    win_mem_avg = 0.5 * (win_mem_b1 + win_mem_b4)
+    win_inter = win_mem_b4 - win_mem_b1
+
+    diff_blk_nomem = all_trials["GLIE-GT (NoMem, b=4)"] - all_trials["GLIE-GT (NoMem, b=1)"]
+    diff_blk_mem = all_trials["GLIE-GT (Mem, b=4)"] - all_trials["GLIE-GT (Mem, b=1)"]
+    diff_blk_avg = 0.5 * (diff_blk_nomem + diff_blk_mem)
+
+    st_b1 = _paired_ci_and_p(diff_mem_b1, win_mem_b1)
+    st_b4 = _paired_ci_and_p(diff_mem_b4, win_mem_b4)
+    st_avg = _paired_ci_and_p(diff_mem_avg, win_mem_avg)
+    st_inter = _paired_ci_and_p(diff_interaction, win_inter)
+    st_blk = _paired_ci_and_p(diff_blk_avg, 0.5 * (per_win_arr["GLIE-GT (NoMem, b=4)"] - per_win_arr["GLIE-GT (NoMem, b=1)"] + per_win_arr["GLIE-GT (Mem, b=4)"] - per_win_arr["GLIE-GT (Mem, b=1)"]))
+
+    # Per-window spread retention of b=4 vs b=1 (NoMem)
+    ret_pcts = [
+        100.0 * w["means"]["GLIE-GT (NoMem, b=4)"] / max(1e-6, w["means"]["GLIE-GT (NoMem, b=1)"])
+        for w in win_rows
+    ]
+    retention_stats = {
+        "mean_pct": round(float(np.mean(ret_pcts)), 2),
+        "min_pct": round(float(np.min(ret_pcts)), 2),
+        "max_pct": round(float(np.max(ret_pcts)), 2),
+        "windows_losing_gt_5pct": int(sum(1 for r in ret_pcts if r < 95.0)),
+        "num_windows": len(ret_pcts),
+    }
 
     speedup_nomem = round(
-        summary["GLIE-GT (NoMem, b=1)"]["mean_time_sec"] / max(1e-6, summary["GLIE-GT (NoMem, b=4)"]["mean_time_sec"]),
+        summary["GLIE-GT (NoMem, b=1)"]["median_time_sec"] / max(1e-6, summary["GLIE-GT (NoMem, b=4)"]["median_time_sec"]),
         2,
     )
     speedup_mem = round(
-        summary["GLIE-GT (Mem, b=1)"]["mean_time_sec"] / max(1e-6, summary["GLIE-GT (Mem, b=4)"]["mean_time_sec"]),
+        summary["GLIE-GT (Mem, b=1)"]["median_time_sec"] / max(1e-6, summary["GLIE-GT (Mem, b=4)"]["median_time_sec"]),
         2,
     )
-    vs_celf_b1_mem = round(float(np.mean(all_trials["GLIE-GT (Mem, b=1)"] - all_trials["CELF (Fixed-World)"])), 2)
-    vs_celf_b4_nomem = round(float(np.mean(all_trials["GLIE-GT (NoMem, b=4)"] - all_trials["CELF (Fixed-World)"])), 2)
-
-    p_mem = 1.0
-    try:
-        _, p_mem = wilcoxon(all_trials["GLIE-GT (Mem, b=1)"], all_trials["GLIE-GT (NoMem, b=1)"])
-    except ValueError:
-        p_mem = 1.0
 
     print(
-        f"  [{label}] Reach: Deg={summary['Degree']['mean_reach']:.2f}, CELF={summary['CELF (Fixed-World)']['mean_reach']:.2f} | "
-        f"NoMem(b1/b4)={summary['GLIE-GT (NoMem, b=1)']['mean_reach']:.2f}/{summary['GLIE-GT (NoMem, b=4)']['mean_reach']:.2f} | "
-        f"Mem(b1/b4)={summary['GLIE-GT (Mem, b=1)']['mean_reach']:.2f}/{summary['GLIE-GT (Mem, b=4)']['mean_reach']:.2f} | "
-        f"MemEffect={mem_main:+.2f} (p={p_mem:.3f}) | BlkEffect={blk_main:+.2f}, Speedup={speedup_nomem:.2f}x/{speedup_mem:.2f}x",
+        f"  [{label}] Mem(b=1)={st_b1['mean']:+.2f} [p={st_b1['p_raw']:.3f}] | "
+        f"Mem(b=4)={st_b4['mean']:+.2f} [p={st_b4['p_raw']:.3f}] | "
+        f"Mem(2x2 avg)={st_avg['mean']:+.2f} CI=[{st_avg['ci95_low']:+.2f},{st_avg['ci95_high']:+.2f}] (p={st_avg['p_raw']:.3f}) | "
+        f"Ret={retention_stats['min_pct']:.1f}%..{retention_stats['max_pct']:.1f}% | Speedup={speedup_nomem:.2f}x",
         flush=True,
     )
     return {
         "arms": summary,
+        "retention_b4_vs_b1_nomem": retention_stats,
         "factorial": {
-            "memory_effect_b1": round(mem_eff_b1, 2),
-            "memory_effect_b4": round(mem_eff_b4, 2),
-            "memory_main_effect": round(mem_main, 2),
-            "memory_wilcoxon_p_b1": round(float(p_mem), 4),
-            "block4_vs_1_effect_nomem": round(blk_eff_nomem, 2),
-            "block4_vs_1_effect_mem": round(blk_eff_mem, 2),
-            "block4_vs_1_main_effect": round(blk_main, 2),
+            "memory_b1": st_b1,
+            "memory_b4": st_b4,
+            "memory_avg_contrast": st_avg,
+            "memory_block_interaction": st_inter,
+            "block4_vs_1_avg": st_blk,
+            "memory_effect_b1": st_b1["mean"],
+            "memory_effect_b4": st_b4["mean"],
+            "memory_main_effect": st_avg["mean"],
+            "block4_vs_1_main_effect": st_blk["mean"],
             "block_speedup_nomem": speedup_nomem,
             "block_speedup_mem": speedup_mem,
-            "glie_gt_mem_b1_minus_celf": vs_celf_b1_mem,
-            "glie_gt_nomem_b4_minus_celf": vs_celf_b4_nomem,
         },
     }
 
@@ -392,30 +456,48 @@ def evaluate_snap_temporal_2x2(model: GLIEGraphTransformer, budget: int = 15, re
 
 
 def compute_verdict(school: Dict, ubuntu: Dict, snap_k15: Dict) -> Dict:
-    """Summarize exact 2x2 verdict across untouched & full periods to choose the honest paper thesis."""
-    untouched_slices = [
-        ("HighSchool Day4->5 (k=5)", school["untouched_final"]["factorial"]),
-        ("AskUbuntu 2016 (k=5)", ubuntu["untouched_2016"]["factorial"]),
-        ("CollegeMsg W5 (k=15)", snap_k15["CollegeMsg"]["untouched_final"]["factorial"]),
-        ("email-Eu-core W5 (k=15)", snap_k15["email-Eu-core-temporal"]["untouched_final"]["factorial"]),
-        ("sx-mathoverflow W5 (k=15)", snap_k15["sx-mathoverflow"]["untouched_final"]["factorial"]),
+    """Summarize exact 2x2 verdict with Holm-Bonferroni correction across held-out final periods."""
+    slices = [
+        ("HighSchool Day4->5 (retrospective, k=5)", school["untouched_final"]),
+        ("AskUbuntu 2016 tail (k=5)", ubuntu["untouched_2016"]),
+        ("CollegeMsg W5 (retrospective, k=15)", snap_k15["CollegeMsg"]["untouched_final"]),
+        ("email-Eu-core W5 (retrospective, k=15)", snap_k15["email-Eu-core-temporal"]["untouched_final"]),
+        ("sx-mathoverflow W5 (retrospective, k=15)", snap_k15["sx-mathoverflow"]["untouched_final"]),
     ]
-    mem_deltas = [f["memory_main_effect"] for _, f in untouched_slices]
-    blk_deltas = [f["block4_vs_1_main_effect"] for _, f in untouched_slices]
-    blk_speedups = [0.5 * (f["block_speedup_nomem"] + f["block_speedup_mem"]) for _, f in untouched_slices]
+    raw_ps_avg = [s["factorial"]["memory_avg_contrast"]["p_raw"] for _, s in slices]
+    raw_ps_b1 = [s["factorial"]["memory_b1"]["p_raw"] for _, s in slices]
+    raw_ps_b4 = [s["factorial"]["memory_b4"]["p_raw"] for _, s in slices]
+    raw_ps_int = [s["factorial"]["memory_block_interaction"]["p_raw"] for _, s in slices]
+
+    holm_avg = apply_holm_bonferroni(raw_ps_avg)
+    holm_b1 = apply_holm_bonferroni(raw_ps_b1)
+    holm_b4 = apply_holm_bonferroni(raw_ps_b4)
+    holm_int = apply_holm_bonferroni(raw_ps_int)
+
+    rows = []
+    mem_deltas, blk_deltas, blk_speedups = [], [], []
+    for idx, (name, s) in enumerate(slices):
+        f = s["factorial"]
+        f["memory_avg_contrast"]["p_holm"] = holm_avg[idx]
+        f["memory_b1"]["p_holm"] = holm_b1[idx]
+        f["memory_b4"]["p_holm"] = holm_b4[idx]
+        f["memory_block_interaction"]["p_holm"] = holm_int[idx]
+        mem_deltas.append(f["memory_main_effect"])
+        blk_deltas.append(f["block4_vs_1_main_effect"])
+        blk_speedups.append(0.5 * (f["block_speedup_nomem"] + f["block_speedup_mem"]))
+        rows.append({"dataset": name, **f})
 
     mean_mem = round(float(np.mean(mem_deltas)), 2)
     mean_blk = round(float(np.mean(blk_deltas)), 2)
     mean_sp = round(float(np.mean(blk_speedups)), 2)
     pos_mem_count = sum(1 for d in mem_deltas if d > 0.5)
-    # Decide honestly: if memory helps meaningfully and consistently (>1 node & majority positive), lead with memory; else lead with block selection
     recommended_lead = "TEMPORAL_MEMORY" if (mean_mem > 1.0 and pos_mem_count >= 3) else "BLOCK_SELECTION"
 
     return {
-        "untouched_summary": [{"dataset": name, **f} for name, f in untouched_slices],
-        "mean_untouched_memory_effect": mean_mem,
-        "mean_untouched_block4_effect": mean_blk,
-        "mean_untouched_block4_speedup": mean_sp,
+        "final_period_summary": rows,
+        "mean_final_memory_effect": mean_mem,
+        "mean_final_block4_effect": mean_blk,
+        "mean_final_block4_speedup": mean_sp,
         "recommended_paper_lead": recommended_lead,
     }
 
@@ -431,18 +513,20 @@ def main() -> None:
     snap_k15 = evaluate_snap_temporal_2x2(model, budget=15, reps=3)
     verdict = compute_verdict(school, ubuntu, snap_k15)
 
-    print("\n=== [2x2 VERDICT ON UNTOUCHED FINAL PERIODS] ===", flush=True)
-    for row in verdict["untouched_summary"]:
+    print("\n=== [2x2 VERDICT ON FINAL PERIODS (HOLM-BONFERRONI CORRECTED)] ===", flush=True)
+    for row in verdict["final_period_summary"]:
+        ma = row["memory_avg_contrast"]
         print(
-            f"  {row['dataset']:28s}: MemEffect={row['memory_main_effect']:+6.2f} | "
-            f"BlkEffect={row['block4_vs_1_main_effect']:+6.2f} | Speedup={row['block_speedup_nomem']:.2f}x",
+            f"  {row['dataset']:42s}: MemAvg={ma['mean']:+6.2f} [{ma['ci95_low']:+.2f},{ma['ci95_high']:+.2f}] "
+            f"(p_holm={ma['p_holm']:.4f}) | Inter={row['memory_block_interaction']['mean']:+.2f} | "
+            f"Blk={row['block4_vs_1_main_effect']:+.2f} | Speedup={row['block_speedup_nomem']:.2f}x",
             flush=True,
         )
     print(
         f"  -> Recommended Paper Lead: {verdict['recommended_paper_lead']} "
-        f"(mean Mem={verdict['mean_untouched_memory_effect']:+.2f}, "
-        f"mean Blk4={verdict['mean_untouched_block4_effect']:+.2f}, "
-        f"mean Speedup={verdict['mean_untouched_block4_speedup']:.2f}x)",
+        f"(mean Mem={verdict['mean_final_memory_effect']:+.2f}, "
+        f"mean Blk4={verdict['mean_final_block4_effect']:+.2f}, "
+        f"mean Speedup={verdict['mean_final_block4_speedup']:.2f}x)",
         flush=True,
     )
 

@@ -86,30 +86,52 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     glie_params = ckpts.get("glie.pt", {}).get("params", 33537)
     orig_params = ckpts.get("glie_orig.pt", {}).get("params", 29057)
     gnn_params = ckpts.get("gnn_rank.pt", {}).get("params", 33473)
+    lite_params = ckpts.get("glie_gt_lite.pt", {}).get("params", 24665)
 
     # Compute exact headline numbers for paper macros
     fb = matched["static_paired_10k"]["ego-Facebook"]["methods"]
     fb_b1 = fb["GLIE-GT (b=1)"]
     fb_b4 = fb["GLIE-GT (b=4)"]
+    fb_ad = fb["GLIE-GT (Adaptive)"]
+    fb_hy = fb["GLIE-GT Hybrid"]
+    fb_li = fb["GLIE-GT-Lite (Adaptive)"]
     fb_celf = fb["CELF (Fixed-World)"]
     ca_const = matched["cross_regime_paired_2k"]["CA-GrQc (Constant-IC)"]
+    ah = data["adaptive_hybrid_lite"]
+    unseen = data["unseen_frozen"]
+
+    def _stamp(lines_list: List[str]) -> str:
+        return "\n".join([f"% Run-ID: {run_dir.name}"] + lines_list) + "\n"
 
     macros = [
         "% Auto-generated from immutable run directory: " + run_dir.name,
         rf"\newcommand{{\PaperRunId}}{{\texttt{{{_tex_escape(run_dir.name)}}}}}",
         rf"\newcommand{{\GlieParams}}{{{glie_params:,}}}",
         rf"\newcommand{{\GlieGtParams}}{{{gt_params:,}}}",
+        rf"\newcommand{{\GlieGtLiteParams}}{{{lite_params:,}}}",
         rf"\newcommand{{\GlieOrigParams}}{{{orig_params:,}}}",
         rf"\newcommand{{\GnnRankParams}}{{{gnn_params:,}}}",
         rf"\newcommand{{\FbBOneSpread}}{{{fb_b1['mean_10k']:.2f}}}",
         rf"\newcommand{{\FbBFourSpread}}{{{fb_b4['mean_10k']:.2f}}}",
-        rf"\newcommand{{\FbBOneTime}}{{{fb_b1['selection_sec']:.2f}}}",
-        rf"\newcommand{{\FbBFourTime}}{{{fb_b4['selection_sec']:.2f}}}",
+        rf"\newcommand{{\FbAdaptSpread}}{{{fb_ad['mean_10k']:.2f}}}",
+        rf"\newcommand{{\FbHybridSpread}}{{{fb_hy['mean_10k']:.2f}}}",
+        rf"\newcommand{{\FbLiteSpread}}{{{fb_li['mean_10k']:.2f}}}",
+        rf"\newcommand{{\FbBOneTime}}{{{fb_b1['total_sec']:.2f}}}",
+        rf"\newcommand{{\FbBFourTime}}{{{fb_b4['total_sec']:.2f}}}",
+        rf"\newcommand{{\FbAdaptTime}}{{{fb_ad['total_sec']:.2f}}}",
+        rf"\newcommand{{\FbHybridTime}}{{{fb_hy['total_sec']:.2f}}}",
+        rf"\newcommand{{\FbLiteTime}}{{{fb_li['total_sec']:.2f}}}",
         rf"\newcommand{{\FbCelfSpread}}{{{fb_celf['mean_10k']:.2f}}}",
         rf"\newcommand{{\CaConstGtSpread}}{{{ca_const['GLIE-GT (b=1)']['mean_2k']:.2f}}}",
         rf"\newcommand{{\CaConstCelfSpread}}{{{ca_const['CELF (Fixed-World)']['mean_2k']:.2f}}}",
+        rf"\newcommand{{\CsrSpeedup}}{{{ah['csr_optimization_benchmark']['speedup']:.2f}}}",
+        rf"\newcommand{{\GnutellaHybridSpread}}{{{unseen['p2p-Gnutella08']['methods']['GLIE-GT Hybrid']['mean_2k']:.2f}}}",
+        rf"\newcommand{{\GnutellaImmSpread}}{{{unseen['p2p-Gnutella08']['methods']['IMM (C++ -O3)']['mean_2k']:.2f}}}",
+        rf"\newcommand{{\WikiTalkAdaptSpread}}{{{unseen['wiki-talk-temporal']['summary']['GLIE-GT (Adaptive)']['mean_reach']:.2f}}}",
+        rf"\newcommand{{\WikiTalkBOneSpread}}{{{unseen['wiki-talk-temporal']['summary']['GLIE-GT (b=1)']['mean_reach']:.2f}}}",
         rf"\newcommand{{\TrainTimeGt}}{{{tmeta['offline_times'].get('GLIE-GT', 0.0):.1f}}}",
         rf"\newcommand{{\TrainTimeGlie}}{{{tmeta['offline_times'].get('GLIE', 0.0):.1f}}}",
+        rf"\newcommand{{\TrainTimeLite}}{{{tmeta['offline_times'].get('GLIE-GT-Lite', 0.0):.1f}}}",
     ]
     (PAPER_DIR / "generated_tables.tex").write_text("\n".join(macros) + "\n", encoding="utf-8")
 
@@ -229,18 +251,21 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         "GLIE-GT (b=1)",
         "GLIE-GT (b=2)",
         "GLIE-GT (b=4)",
+        "GLIE-GT (Adaptive)",
+        "GLIE-GT-Lite (Adaptive)",
+        "GLIE-GT Hybrid",
     ]
     lines_st = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Matched Single-Thread Apple M4 CPU Static Benchmarks ($k=20$, 10,000 Shared Live-Edge Worlds per Graph) with Paired Difference vs.\ Fixed-World CELF ($\pm$ SE) and Deployment Latency Breakdown (Graph Prep + Selection). Because Fixed-World CELF (`FastICGraph`, $1.31$--$3.69$\,s) and \texttt{IMM (C++ -O3)} ($0.10$--$0.63$\,s) run faster per graph than single-thread neural inference, no single-thread CPU training-cost break-even exists.}",
+        r"\caption{Matched Single-Thread Apple M4 CPU Static Benchmarks ($k=20$, 10,000 Shared Live-Edge Worlds per Graph) with Paired Difference vs.\ Fixed-World CELF ($\pm$ SE), Median Runtime [IQR], and True Isolated Subprocess OS Peak RSS (\texttt{ru\_maxrss}).}",
         r"\label{tab:matched_static}",
-        r"\setlength{\tabcolsep}{3.0pt}",
+        r"\setlength{\tabcolsep}{2.8pt}",
         r"\footnotesize",
         r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{llccccccc}",
+        r"\begin{tabular}{llcccccccc}",
         r"\toprule",
-        r"Graph & Method & Mean 10K & $\Delta$ vs.\ CELF ($\pm$ SE) & $p$-val & Prep(s) & Sel(s) & Total(s) & Peak MB \\",
+        r"Graph & Method & Mean 10K & $\Delta$ vs.\ CELF ($\pm$ SE) & $p$-val & Prep(s) & Sel(s) & Median [IQR] (s) & RSS (MB) \\",
         r"\midrule",
     ]
     static_ds_order = ["ego-Facebook", "Wiki-Vote", "CA-HepTh", "CA-GrQc"]
@@ -254,6 +279,8 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
             sp_s = rf"\textbf{{{r['mean_10k']:.2f}}}" if abs(r["mean_10k"] - best_sp) < 1e-6 else f"{r['mean_10k']:.2f}"
             d_s = "0.00 (ref)" if m == "CELF (Fixed-World)" else f"{r['diff_vs_celf']:+.2f} ($\\pm${r['diff_vs_celf_se']:.2f})"
             p_s = "--" if m == "CELF (Fixed-World)" else _fmt_p(r["p_vs_celf"])
+            iqr_v = r.get("iqr_sec", 0.0)
+            rss_v = r.get("peak_rss_mb", r.get("peak_memory_mb", 0.0))
             row = [
                 rf"\texttt{{{_tex_escape(ds)}}}" if m_idx == 0 else "",
                 _tex_escape(m),
@@ -262,14 +289,14 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
                 p_s,
                 f"{r['graph_prep_sec']:.3f}",
                 f"{r['selection_sec']:.3f}",
-                f"{r['total_sec']:.3f}",
-                f"{r['peak_memory_mb']:.1f}",
+                f"{r['total_sec']:.3f} [{iqr_v:.3f}]",
+                f"{rss_v:.1f}",
             ]
             lines_st.append(" & ".join(row) + r" \\")
         if d_idx < len(static_ds_order) - 1:
             lines_st.append(r"\midrule")
     lines_st.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
-    (TABLES_DIR / "tab_matched_static.tex").write_text("\n".join(lines_st) + "\n", encoding="utf-8")
+    (TABLES_DIR / "tab_matched_static.tex").write_text(_stamp(lines_st), encoding="utf-8")
 
     # 4. Cross-Regime Paired 2K Table (Constant-IC p=0.10 & LT)
     cr_cols = ["CA-GrQc (Constant-IC)", "CollegeMsg-T1 (Constant-IC)", "CA-GrQc (LT)", "CollegeMsg-T1 (LT)"]
@@ -457,114 +484,324 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     lines_f.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table}"])
     (TABLES_DIR / "tab_fairness_extension.tex").write_text("\n".join(lines_f) + "\n", encoding="utf-8")
 
-    # 8. Optional Three-Changes Table (b=2 zero-retrain at k=5, Tomorrow G_{t+1}, Class-A/B Marginal Contrast)
-    tc_path = RESULTS_DIR / "three_changes_results.json"
-    if tc_path.exists():
-        tc = _load_json(tc_path)
-        ch1 = tc["change1_block_sizes_no_retrain_k5"]
-        ch23 = tc["changes2_and3_tomorrow_and_marginal"]
-        se = ch23["synthetic_verification"]
-        pc = ch23["prospective_snap_b2"]
-        lines_tc = [
-            r"\begin{table*}[t]",
-            r"\centering",
-            r"\caption{Ablation of Three Sequential Improvements: (a) Same-Checkpoint Block Sizes $b \in \{1,2,4\}$ at $k=5$ (5, 3, and 2 Rounds, Zero Retraining); (b) Tomorrow-Target ($G_t \to G_{t+1}$) and Offline Class-A/B Marginal-Gain Training Evaluated at $b=2$, $k=15$.}",
-            r"\label{tab:three_changes}",
-            r"\setlength{\tabcolsep}{3.5pt}",
-            r"\footnotesize",
-            r"\resizebox{\textwidth}{!}{%",
-            r"\begin{tabular}{llccccccc}",
-            r"\toprule",
-            r"\multicolumn{9}{l}{\textit{(a) Change 1 — Same-Checkpoint $b\in\{1,2,4\}$ at $k=5$ (Zero Retraining; Static 2K Paired / Prospective Eq-Events)}} \\",
-            r"Block Size (Rounds) & \texttt{ego-FB} ($k=5$) & Time & \texttt{Wiki-Vote} ($k=5$) & Time & \texttt{CollegeMsg} Prosp & Time & \texttt{sx-math} Prosp & Time \\",
-            r"\midrule",
-        ]
-        for b in (1, 2, 4):
-            bk = f"b={b}"
-            s_fb = ch1["static"]["ego-Facebook"][bk]
-            s_wv = ch1["static"]["Wiki-Vote"][bk]
-            p_cm = ch1["prospective_equal_events"]["CollegeMsg"][bk]
-            p_sx = ch1["prospective_equal_events"]["sx-mathoverflow"][bk]
-            lines_tc.append(
-                f"$b={b}$ ({s_fb['rounds']} rnds) & {s_fb['mean_2k']:.2f} & {s_fb['runtime_sec']:.2f}s & "
-                f"{s_wv['mean_2k']:.2f} & {s_wv['runtime_sec']:.2f}s & "
-                f"{p_cm['mean_future_spread']:.2f} ({p_cm['diff_vs_b1']:+.2f}) & {p_cm['mean_runtime_sec']:.2f}s & "
-                f"{p_sx['mean_future_spread']:.2f} & {p_sx['mean_runtime_sec']:.2f}s \\\\"
-            )
-        lines_tc.extend([
-            r"\midrule",
-            r"\multicolumn{9}{l}{\textit{(b) Changes 2 \& 3 — Next-Period Training \& Class-A/B Contrast Evaluated at $b=2, k=15$ ($\Delta$ vs.\ Same-Graph)}} \\",
-            r"Training Objective & Tom.\ MAE & Class-B Acc & \texttt{CollegeMsg} (Ev) & \texttt{CollegeMsg} (Dur) & \texttt{email-Eu} (Ev) & \texttt{email-Eu} (Dur) & \texttt{sx-math} (Ev) & \texttt{sx-math} (Dur) \\",
-            r"\midrule",
-        ])
-        for mkey, mlbl in [
-            ("GLIE-GT (Same-Graph)", "Same-Graph (Base)"),
-            ("GLIE-GT (Tomorrow)", "+Tomorrow Target"),
-            ("GLIE-GT (Tomorrow+Marginal)", "+Tom.+Marginal"),
-        ]:
-            sv = se[mkey]
-            vals = []
-            for ds in ("CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow"):
-                for md in ("equal_events", "equal_duration"):
-                    e = pc[ds][md]["k=15"][mkey]
-                    if mkey == "GLIE-GT (Same-Graph)":
-                        vals.append(f"{e['mean_future_spread']:.2f}")
-                    else:
-                        vals.append(f"{e['mean_future_spread']:.2f} ({e['diff_vs_same_graph']:+.2f})")
-            lines_tc.append(
-                f"{mlbl} & {sv['tomorrow_val_mae']:.3f} & {sv['contrast_accuracy_pct']:.1f}\% & " + " & ".join(vals) + r" \\"
-            )
-        lines_tc.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
-        (TABLES_DIR / "tab_three_changes.tex").write_text("\n".join(lines_tc) + "\n", encoding="utf-8")
+    # 8. Historical Objective Ablation (Loaded exclusively from run_dir, neutral labels)
+    tc = data["three_changes"]
+    ch1 = tc["change1_block_sizes_no_retrain_k5"]
+    ch23 = tc["changes2_and3_tomorrow_and_marginal"]
+    se = ch23["synthetic_verification"]
+    pc = ch23["prospective_snap_b2"]
+    lines_tc = [
+        r"\begin{table*}[t]",
+        r"\centering",
+        r"\caption{Historical Baseline Objective Ablation (Prior to Controlled 5-Seed Study): (a) Same-Checkpoint Block Sizes $b \in \{1,2,4\}$ at $k=5$; (b) Next-Period Supervision ($G_t \to G_{t+1}$) and Cross-Community Marginal-Gain Supervision Evaluated at $b=2$, $k=15$.}",
+        r"\label{tab:three_changes}",
+        r"\setlength{\tabcolsep}{3.5pt}",
+        r"\footnotesize",
+        r"\resizebox{\textwidth}{!}{%",
+        r"\begin{tabular}{llccccccc}",
+        r"\toprule",
+        r"\multicolumn{9}{l}{\textit{(a) Same-Checkpoint $b\in\{1,2,4\}$ at $k=5$ (Zero Retraining; Static 2K Paired / Prospective Eq-Events)}} \\",
+        r"Block Size (Rounds) & \texttt{ego-FB} ($k=5$) & Time & \texttt{Wiki-Vote} ($k=5$) & Time & \texttt{CollegeMsg} Prosp & Time & \texttt{sx-math} Prosp & Time \\",
+        r"\midrule",
+    ]
+    for b in (1, 2, 4):
+        bk = f"b={b}"
+        s_fb = ch1["static"]["ego-Facebook"][bk]
+        s_wv = ch1["static"]["Wiki-Vote"][bk]
+        p_cm = ch1["prospective_equal_events"]["CollegeMsg"][bk]
+        p_sx = ch1["prospective_equal_events"]["sx-mathoverflow"][bk]
+        lines_tc.append(
+            f"$b={b}$ ({s_fb['rounds']} rnds) & {s_fb['mean_2k']:.2f} & {s_fb['runtime_sec']:.2f}s & "
+            f"{s_wv['mean_2k']:.2f} & {s_wv['runtime_sec']:.2f}s & "
+            f"{p_cm['mean_future_spread']:.2f} ({p_cm['diff_vs_b1']:+.2f}) & {p_cm['mean_runtime_sec']:.2f}s & "
+            f"{p_sx['mean_future_spread']:.2f} & {p_sx['mean_runtime_sec']:.2f}s \\\\"
+        )
+    lines_tc.extend([
+        r"\midrule",
+        r"\multicolumn{9}{l}{\textit{(b) Next-Period Supervision \& Cross-Community Marginal-Gain Contrast at $b=2, k=15$ ($\Delta$ vs.\ Same-Graph)}} \\",
+        r"Training Objective & Next-Per.\ MAE & Cross-Comm.\ Acc & \texttt{CollegeMsg} (Ev) & \texttt{CollegeMsg} (Dur) & \texttt{email-Eu} (Ev) & \texttt{email-Eu} (Dur) & \texttt{sx-math} (Ev) & \texttt{sx-math} (Dur) \\",
+        r"\midrule",
+    ])
+    for mkey, mlbl in [
+        ("GLIE-GT (Same-Graph)", "Same-Graph (Base)"),
+        ("GLIE-GT (Tomorrow)", "+Next-Period Target"),
+        ("GLIE-GT (Tomorrow+Marginal)", "+Next-Per.+Marginal"),
+    ]:
+        sv = se[mkey]
+        vals = []
+        for ds in ("CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow"):
+            for md in ("equal_events", "equal_duration"):
+                e = pc[ds][md]["k=15"][mkey]
+                if mkey == "GLIE-GT (Same-Graph)":
+                    vals.append(f"{e['mean_future_spread']:.2f}")
+                else:
+                    vals.append(f"{e['mean_future_spread']:.2f} ({e['diff_vs_same_graph']:+.2f})")
+        lines_tc.append(
+            f"{mlbl} & {sv['tomorrow_val_mae']:.3f} & {sv['contrast_accuracy_pct']:.1f}\\% & " + " & ".join(vals) + r" \\"
+        )
+    lines_tc.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
+    (TABLES_DIR / "tab_three_changes.tex").write_text(_stamp(lines_tc), encoding="utf-8")
 
-    # 9. Controlled 2x2 Factorial Verdict Table (Memory Off/On x Block b=1/b=4 vs FW-CELF & Degree + Untouched Final Period)
-    fv_path = RESULTS_DIR / "factorial_2x2_verdict.json"
-    if fv_path.exists():
-        fv = _load_json(fv_path)
-        rows_cfg = [
-            ("HighSchool 2013 ($k=5$, 4d)", fv["school"]["all_windows"]),
-            ("HighSchool Untouched Day 4$\\to$5", fv["school"]["untouched_final"]),
-            ("AskUbuntu 2015 ($k=5$, 11m)", fv["ubuntu"]["dev_2015"]),
-            ("AskUbuntu Untouched 2016 ($k=5$, 2m)", fv["ubuntu"]["untouched_2016"]),
-            ("\\texttt{CollegeMsg} ($k=15$, $W_2$--$W_5$)", fv["snap_k15"]["CollegeMsg"]["all_windows"]),
-            ("\\texttt{CollegeMsg} Untouched $W_5$", fv["snap_k15"]["CollegeMsg"]["untouched_final"]),
-            ("\\texttt{email-Eu-core} ($k=15$, $W_2$--$W_5$)", fv["snap_k15"]["email-Eu-core-temporal"]["all_windows"]),
-            ("\\texttt{email-Eu-core} Untouched $W_5$", fv["snap_k15"]["email-Eu-core-temporal"]["untouched_final"]),
-            ("\\texttt{sx-mathoverflow} ($k=15$, $W_2$--$W_5$)", fv["snap_k15"]["sx-mathoverflow"]["all_windows"]),
-            ("\\texttt{sx-mathoverflow} Untouched $W_5$", fv["snap_k15"]["sx-mathoverflow"]["untouched_final"]),
-        ]
-        lines_fv = [
-            r"\begin{table*}[t]",
-            r"\centering",
-            r"\caption{Controlled $2\times 2$ Factorial Evaluation Separating Temporal Memory (\texttt{NoMem} vs.\ \texttt{Mem}) and Block Selection ($b=1$ vs.\ $b=4$) on Frozen \texttt{glie\_gt.pt}, Against Fixed-World CELF and Degree Ranking on Idle Single-Thread Apple M4 CPU (\texttt{reps}=3 median timings). Untouched Final Periods Show Isolated Post-Development Generalization.}",
-            r"\label{tab:factorial_2x2}",
-            r"\setlength{\tabcolsep}{3.0pt}",
-            r"\footnotesize",
-            r"\resizebox{\textwidth}{!}{%",
-            r"\begin{tabular}{lcccccccc}",
-            r"\toprule",
-            r"Dataset \& Period & Degree & CELF (FW) & \texttt{NoMem, b=1} & \texttt{Mem, b=1} & \texttt{NoMem, b=4} & \texttt{Mem, b=4} & Mem $\Delta$ ($p$) & $b=4$ Speedup \\",
-            r"\midrule",
-        ]
-        for idx_r, (lbl, blk) in enumerate(rows_cfg):
-            a = blk["arms"]
-            fc = blk["factorial"]
-            best_v = max(a[m]["mean_reach"] for m in a)
-            def _c(m_key):
-                v = a[m_key]["mean_reach"]
-                t = a[m_key]["mean_time_sec"]
-                vs = rf"\textbf{{{v:.2f}}}" if abs(v - best_v) < 1e-6 else f"{v:.2f}"
-                return f"{vs} ({t:.2f}s)" if t >= 0.01 else f"{vs} ({t:.3f}s)"
-            p_m = _fmt_p(fc["memory_wilcoxon_p_b1"])
-            lines_fv.append(
-                f"{lbl} & {_c('Degree')} & {_c('CELF (Fixed-World)')} & {_c('GLIE-GT (NoMem, b=1)')} & "
-                f"{_c('GLIE-GT (Mem, b=1)')} & {_c('GLIE-GT (NoMem, b=4)')} & {_c('GLIE-GT (Mem, b=4)')} & "
-                f"{fc['memory_main_effect']:+.2f} ({p_m}) & {fc['block_speedup_nomem']:.2f}$\\times$ \\\\"
-            )
-            if idx_r in (3, 5, 7):
-                lines_fv.append(r"\midrule")
-        lines_fv.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
-        (TABLES_DIR / "tab_factorial_2x2.tex").write_text("\n".join(lines_fv) + "\n", encoding="utf-8")
+    # 9. Corrected 2x2 Factorial Verdict Table
+    fv = data["factorial_2x2"]
+    rows_cfg = [
+        ("HighSchool 2013 ($k=5$, 4d)", fv["school"]["all_windows"]),
+        ("HighSchool Day 4$\\to$5 (Retrospec.)", fv["school"]["untouched_final"]),
+        ("AskUbuntu 2015 ($k=5$, 11m)", fv["ubuntu"]["dev_2015"]),
+        ("AskUbuntu 2016 tail ($k=5$, 2m)", fv["ubuntu"]["untouched_2016"]),
+        ("\\texttt{CollegeMsg} ($k=15$, $W_2$--$W_5$)", fv["snap_k15"]["CollegeMsg"]["all_windows"]),
+        ("\\texttt{CollegeMsg} $W_5$ (Retrospec.)", fv["snap_k15"]["CollegeMsg"]["untouched_final"]),
+        ("\\texttt{email-Eu-core} ($k=15$, $W_2$--$W_5$)", fv["snap_k15"]["email-Eu-core-temporal"]["all_windows"]),
+        ("\\texttt{email-Eu-core} $W_5$ (Retrospec.)", fv["snap_k15"]["email-Eu-core-temporal"]["untouched_final"]),
+        ("\\texttt{sx-mathoverflow} ($k=15$, $W_2$--$W_5$)", fv["snap_k15"]["sx-mathoverflow"]["all_windows"]),
+        ("\\texttt{sx-mathoverflow} $W_5$ (Retrospec.)", fv["snap_k15"]["sx-mathoverflow"]["untouched_final"]),
+    ]
+    lines_fv = [
+        r"\begin{table*}[t]",
+        r"\centering",
+        r"\caption{Corrected $2\times 2$ Factorial Evaluation Separating Temporal Memory (\texttt{NoMem} vs.\ \texttt{Mem}) and Block Selection ($b=1$ vs.\ $b=4$) with Separate Per-Cell Contrasts, Interaction, 95\% CIs, Holm-Bonferroni Adjusted $p_{\mathrm{Holm}}$, and Min--Max Spread Retention Range.}",
+        r"\label{tab:factorial_2x2}",
+        r"\setlength{\tabcolsep}{2.4pt}",
+        r"\footnotesize",
+        r"\resizebox{\textwidth}{!}{%",
+        r"\begin{tabular}{lccccccccl}",
+        r"\toprule",
+        r"Dataset \& Period & CELF (FW) & \texttt{NoMem, b=1} & \texttt{NoMem, b=4} & Mem ($b=1$) & Mem ($b=4$) & Inter.\ & 2$\times$2 Avg [95\% CI] & $b=4$ Ret.\ (Min--Max) & Speedup \\",
+        r"\midrule",
+    ]
+    holm_map = {
+        r"\texttt{CollegeMsg} $W_5$ (Retrospec.)": fv["verdict"]["final_period_summary"][2],
+        r"\texttt{email-Eu-core} $W_5$ (Retrospec.)": fv["verdict"]["final_period_summary"][3],
+        r"\texttt{sx-mathoverflow} $W_5$ (Retrospec.)": fv["verdict"]["final_period_summary"][4],
+        r"HighSchool Day 4$\to$5 (Retrospec.)": fv["verdict"]["final_period_summary"][0],
+        r"AskUbuntu 2016 tail ($k=5$, 2m)": fv["verdict"]["final_period_summary"][1],
+    }
+    for idx_r, (lbl, blk) in enumerate(rows_cfg):
+        a = blk["arms"]
+        fc = holm_map.get(lbl, blk["factorial"])
+        mb1 = fc["memory_b1"]
+        mb4 = fc["memory_b4"]
+        mint = fc["memory_block_interaction"]
+        mavg = fc["memory_avg_contrast"]
+        ret = blk["retention_b4_vs_b1_nomem"]
+        celf_v = a["CELF (Fixed-World)"]["mean_reach"]
+        nm1_v = a["GLIE-GT (NoMem, b=1)"]["mean_reach"]
+        nm4_v = a["GLIE-GT (NoMem, b=4)"]["mean_reach"]
+        p_b1_s = _fmt_p(mb1.get("p_holm", mb1["p_raw"]))
+        p_b4_s = _fmt_p(mb4.get("p_holm", mb4["p_raw"]))
+        p_avg_s = _fmt_p(mavg.get("p_holm", mavg["p_raw"]))
+        ret_str = f"{ret['mean_pct']:.1f}\\% ({ret['min_pct']:.1f}--{ret['max_pct']:.1f})"
+        lines_fv.append(
+            f"{lbl} & {celf_v:.2f} & {nm1_v:.2f} ({a['GLIE-GT (NoMem, b=1)']['mean_time_sec']:.2f}s) & "
+            f"{nm4_v:.2f} ({a['GLIE-GT (NoMem, b=4)']['mean_time_sec']:.2f}s) & "
+            f"{mb1['mean']:+.2f} ({p_b1_s}) & {mb4['mean']:+.2f} ({p_b4_s}) & {mint['mean']:+.2f} & "
+            f"{mavg['mean']:+.2f} [{mavg['ci95_low']:+.1f},{mavg['ci95_high']:+.1f}] ({p_avg_s}) & "
+            f"{ret_str} & {fc['block_speedup_nomem']:.2f}$\\times$ \\\\"
+        )
+        if idx_r in (3, 5, 7):
+            lines_fv.append(r"\midrule")
+    lines_fv.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
+    (TABLES_DIR / "tab_factorial_2x2.tex").write_text(_stamp(lines_fv), encoding="utf-8")
+
+    # 10. Adaptive Block Recovery, GLIE-GT Hybrid, & GLIE-GT-Lite + Distill
+    lines_ahl = [
+        r"\begin{table*}[t]",
+        r"\centering",
+        r"\caption{Adaptive Overlap-Aware Block Selection, \texttt{GLIE-GT Hybrid} Neural Filtering, and Lightweight Distillation (\texttt{GLIE-GT-Lite}, \GlieGtLiteParams{} params vs.\ Full \GlieGtParams{} params).}",
+        r"\label{tab:adaptive_hybrid_lite}",
+        r"\setlength{\tabcolsep}{3.0pt}",
+        r"\footnotesize",
+        r"\resizebox{\textwidth}{!}{%",
+        r"\begin{tabular}{llcccccc}",
+        r"\toprule",
+        r"\multicolumn{8}{l}{\textit{(a) Adaptive Overlap-Aware Block Sizing ($\rho\le 0.25$) vs.\ Fixed $b\in\{4,8\}$ on Dynamic Windows and Static Graphs}} \\",
+        r"Benchmark & Metric & $b=1$ & $b=4$ (Ret.\,\%) & $b=8$ (Ret.\,\%) & Adaptive (Ret.\,\%) & Block Schedule $b_t$ & Speedup \\",
+        r"\midrule",
+    ]
+    cm_rec = ah["dynamic_per_window_recovery"]["CollegeMsg"][0]
+    cm_w3 = ah["dynamic_per_window_recovery"]["CollegeMsg"][1]
+    eu_w2 = ah["dynamic_per_window_recovery"]["email-Eu-core-temporal"][0]
+    for lbl, row_d in [
+        (r"\texttt{CollegeMsg W2} (Hard Failure)", cm_rec),
+        (r"\texttt{CollegeMsg W3}", cm_w3),
+        (r"\texttt{email-Eu-core W2}", eu_w2),
+    ]:
+        rr = row_d["reaches"]
+        tt = row_d["times_sec"]
+        b_hist = ",".join(str(x) for x in row_d["adaptive_blocks"])
+        sp_ad = tt["b=1"] / max(1e-4, tt["Adaptive"])
+        lines_ahl.append(
+            f"{lbl} & Spread (Ret) & {rr['b=1']:.2f} & {rr['b=4']:.2f} ({row_d['ret_b4_pct']:.1f}\\%) & "
+            f"{rr['b=8']:.2f} ({row_d['ret_b8_pct']:.1f}\\%) & \\textbf{{{rr['Adaptive']:.2f} ({row_d['ret_adaptive_pct']:.1f}\\%)}} & "
+            f"\\texttt{{[{b_hist}]}} & {sp_ad:.2f}$\\times$ \\\\"
+        )
+    for ds_s in ("ego-Facebook", "CA-GrQc"):
+        sb = ah["static_block_comparison"][ds_s]
+        b_hist_s = ",".join(str(x) for x in sb["Adaptive"]["blocks_history"][:8]) + (",..." if len(sb["Adaptive"]["blocks_history"]) > 8 else "")
+        lines_ahl.append(
+            f"\\texttt{{{_tex_escape(ds_s)}}} ($k=20$) & Spread (Ret) & {sb['b=1']['mean_2k']:.2f} & "
+            f"{sb['b=4']['mean_2k']:.2f} ({sb['b=4']['retention_pct_vs_b1']:.1f}\\%) & "
+            f"{sb['b=8']['mean_2k']:.2f} ({sb['b=8']['retention_pct_vs_b1']:.1f}\\%) & "
+            f"{sb['Adaptive']['mean_2k']:.2f} ({sb['Adaptive']['retention_pct_vs_b1']:.1f}\\%) & "
+            f"\\texttt{{[{b_hist_s}]}} & {sb['Adaptive']['speedup_vs_b1']:.2f}$\\times$ \\\\"
+        )
+    lines_ahl.extend([
+        r"\midrule",
+        r"\multicolumn{8}{l}{\textit{(b) \texttt{GLIE-GT Hybrid} ($k=100$ Neural Filter + CELF) \& \texttt{GLIE-GT-Lite} (Spread vs.\ CELF-Distilled) on Static Benchmarks ($k=20$)}} \\",
+        r"Static Graph & \texttt{Deg-100+CELF} & \texttt{FW-CELF} & \texttt{IMM (C++)} & \texttt{Hybrid (k=100)} & \texttt{Lite-Spread} & \texttt{Lite-Distilled} & Lite Speedup \\",
+        r"\midrule",
+    ])
+    for ds_s in ("ego-Facebook", "Wiki-Vote", "CA-HepTh", "CA-GrQc"):
+        hc = ah["hybrid_comparison"][ds_s]
+        lc = ah["lite_and_distillation"][ds_s]
+        ls_sp = lc["GLIE-GT-Lite (Spread, 24.7K)"]
+        ls_di = lc["GLIE-GT-Lite (Distilled, 24.7K)"]
+        lines_ahl.append(
+            f"\\texttt{{{_tex_escape(ds_s)}}} & "
+            f"{hc['Degree-Filter-100 + CELF']['mean_2k']:.2f} ({hc['Degree-Filter-100 + CELF']['runtime_sec']:.2f}s) & "
+            f"{hc['CELF (Deg-250)']['mean_2k']:.2f} ({hc['CELF (Deg-250)']['runtime_sec']:.2f}s) & "
+            f"{hc['IMM (C++ -O3)']['mean_2k']:.2f} ({hc['IMM (C++ -O3)']['runtime_sec']:.2f}s) & "
+            f"\\textbf{{{hc['GLIE-GT Hybrid (k=100)']['mean_2k']:.2f}}} ({hc['GLIE-GT Hybrid (k=100)']['runtime_sec']:.2f}s) & "
+            f"{ls_sp['mean_2k']:.2f} ({ls_sp['runtime_sec']:.2f}s) & "
+            f"{ls_di['mean_2k']:.2f} ({ls_di['runtime_sec']:.2f}s) & {ls_sp['speedup_vs_full']:.2f}$\\times$ \\\\"
+        )
+    lines_ahl.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
+    (TABLES_DIR / "tab_adaptive_hybrid_lite.tex").write_text(_stamp(lines_ahl), encoding="utf-8")
+
+    # 11. Temporal Memory A..F Decomposition + History Horizon + Controlled 5-Seed Study
+    maf = data["memory_af_5seed"]
+    af = maf["configs_af"]
+    lhist = maf["history_horizon_L"]
+    five = maf["five_seed_objective_study"]["arms"]
+    lines_maf = [
+        r"\begin{table*}[t]",
+        r"\centering",
+        r"\caption{Isolated Temporal Memory Decomposition (Configs A--F), Prefix Depth ($L_{\mathrm{hist}}\in\{1,2,3,5\}$), and Controlled $5$-Seed Training Objective Comparison Across $\{42,123,456,789,999\}$.}",
+        r"\label{tab:memory_af_5seed}",
+        r"\setlength{\tabcolsep}{3.2pt}",
+        r"\footnotesize",
+        r"\resizebox{\textwidth}{!}{%",
+        r"\begin{tabular}{lccccccc}",
+        r"\toprule",
+        r"\multicolumn{8}{l}{\textit{(a) Feature Decomposition A--F ($\Delta$ Reach vs.\ Memoryless Config A across $W_2$--$W_5$, $k=15$, Adaptive Block)}} \\",
+        r"Dataset & A (\texttt{GraphOnly}) & B (\texttt{+PrevDeg}) & C (\texttt{+PrevSeed}) & D (\texttt{+PrevH}) & E (\texttt{AllFixed}) & F (\texttt{DecayGate}) & Best $L_{\mathrm{hist}}$ ($W_5$) \\",
+        r"\midrule",
+    ]
+    for ds_m, lbl_m in [
+        ("CollegeMsg", r"\texttt{CollegeMsg}"),
+        ("email-Eu-core-temporal", r"\texttt{email-Eu-core}"),
+        ("sx-mathoverflow", r"\texttt{sx-mathoverflow}"),
+    ]:
+        dm = af[ds_m]["delta_vs_A"]
+        am = af[ds_m]["means"]["A_GraphOnly"]
+        lh_s = "--"
+        if ds_m in lhist:
+            best_l = max(lhist[ds_m].items(), key=lambda kv: kv[1]["reach"])
+            lh_s = f"{best_l[0]} ({best_l[1]['reach']:.1f})"
+        lines_maf.append(
+            f"{lbl_m} & {am:.2f} (ref) & {dm['B_PrevDeg']:+.2f} & {dm['C_PrevSeeds']:+.2f} & "
+            f"{dm['D_PrevHidden']:+.2f} & {dm['E_AllPrev_Fixed']:+.2f} & {dm['F_LearnedDecayGate']:+.2f} & {lh_s} \\\\"
+        )
+    lines_maf.extend([
+        r"\midrule",
+        r"\multicolumn{8}{l}{\textit{(b) Controlled 5-Seed Objective Study (Identical Train/Val Sets, 35 Epochs, AdamW \texttt{lr}=2e-3, Seeds $\{42,123,456,789,999\}$)}} \\",
+        r"Training Objective Arm & \multicolumn{2}{c}{Static Val MAE ($\mu \pm \sigma$)} & \multicolumn{2}{c}{Next-Period Val MAE ($\mu \pm \sigma$)} & \multicolumn{2}{c}{Cross-Cluster Acc (\%)} & Train Schedule \\",
+        r"\midrule",
+    ])
+    for arm_k in ("Same-Graph", "Next-Period", "Next-Period+Marginal"):
+        ar = five[arm_k]
+        lines_maf.append(
+            f"{_tex_escape(arm_k)} & \\multicolumn{{2}}{{c}}{{{ar['static_mae_mean']:.4f} $\\pm$ {ar['static_mae_std']:.4f}}} & "
+            f"\\multicolumn{{2}}{{c}}{{{ar['future_mae_mean']:.4f} $\\pm$ {ar['future_mae_std']:.4f}}} & "
+            f"\\multicolumn{{2}}{{c}}{{{ar['contrast_acc_mean']:.2f} $\\pm$ {ar['contrast_acc_std']:.2f}}} & Identical 35 ep \\\\"
+        )
+    lines_maf.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
+    (TABLES_DIR / "tab_memory_af_5seed.tex").write_text(_stamp(lines_maf), encoding="utf-8")
+
+    # 12. Pre-Registered One-Shot Frozen Unseen Evaluation Table
+    gn = unseen["p2p-Gnutella08"]["methods"]
+    bt = unseen["soc-sign-bitcoinotc"]["summary"]
+    wt = unseen["wiki-talk-temporal"]["summary"]
+    lines_un = [
+        r"\begin{table*}[t]",
+        r"\centering",
+        r"\caption{Pre-Registered One-Shot Frozen Generalization on Newly Acquired Unseen SNAP Networks (Locked SHA-256 Checkpoints Before Execution; Zero Post-Hoc Tuning).}",
+        r"\label{tab:unseen_frozen}",
+        r"\setlength{\tabcolsep}{3.0pt}",
+        r"\footnotesize",
+        r"\resizebox{\textwidth}{!}{%",
+        r"\begin{tabular}{llcccccccc}",
+        r"\toprule",
+        r"Unseen Dataset & Metric & \texttt{Degree} & \texttt{CELF (FW)} & \texttt{IMM (C++)} & \texttt{GLIE-GT (b=1)} & \texttt{Adapt} & \texttt{Lite} & \texttt{Hybrid} & \texttt{Mem-F} \\",
+        r"\midrule",
+        f"\\texttt{{p2p-Gnutella08}} ($k=20$) & Spread & {gn['Degree']['mean_2k']:.2f} & {gn['CELF (Fixed-World)']['mean_2k']:.2f} & {gn['IMM (C++ -O3)']['mean_2k']:.2f} & {gn['GLIE-GT (b=1)']['mean_2k']:.2f} & {gn['GLIE-GT (Adaptive)']['mean_2k']:.2f} & {gn['GLIE-GT-Lite (Adaptive)']['mean_2k']:.2f} & \\textbf{{{gn['GLIE-GT Hybrid']['mean_2k']:.2f}}} & -- \\\\",
+        f"\\quad ($6.3$K N, $20.8$K E, P2P) & Time(s) & {gn['Degree']['runtime_sec']:.3f} & {gn['CELF (Fixed-World)']['runtime_sec']:.3f} & {gn['IMM (C++ -O3)']['runtime_sec']:.3f} & {gn['GLIE-GT (b=1)']['runtime_sec']:.3f} & {gn['GLIE-GT (Adaptive)']['runtime_sec']:.3f} & {gn['GLIE-GT-Lite (Adaptive)']['runtime_sec']:.3f} & {gn['GLIE-GT Hybrid']['runtime_sec']:.3f} & -- \\\\",
+        r"\midrule",
+        f"\\texttt{{soc-sign-bitcoinotc}} ($k=15$) & Spread & {bt['Degree']['mean_reach']:.2f} & {bt['CELF (Fixed-World)']['mean_reach']:.2f} & \\textbf{{{bt['IMM (C++ -O3)']['mean_reach']:.2f}}} & {bt['GLIE-GT (b=1)']['mean_reach']:.2f} & {bt['GLIE-GT (Adaptive)']['mean_reach']:.2f} & {bt['GLIE-GT-Lite (Adaptive)']['mean_reach']:.2f} & {bt['GLIE-GT Hybrid']['mean_reach']:.2f} & {bt['GLIE-GT Mem-F']['mean_reach']:.2f} \\\\",
+        f"\\quad ($5.6$K N, $32.0$K pos-edges) & Time(s) & {bt['Degree']['mean_time_sec']:.3f} & {bt['CELF (Fixed-World)']['mean_time_sec']:.3f} & {bt['IMM (C++ -O3)']['mean_time_sec']:.3f} & {bt['GLIE-GT (b=1)']['mean_time_sec']:.3f} & {bt['GLIE-GT (Adaptive)']['mean_time_sec']:.3f} & {bt['GLIE-GT-Lite (Adaptive)']['mean_time_sec']:.3f} & {bt['GLIE-GT Hybrid']['mean_time_sec']:.3f} & {bt['GLIE-GT Mem-F']['mean_time_sec']:.3f} \\\\",
+        r"\midrule",
+        f"\\texttt{{wiki-talk-temporal}} ($k=15$) & Spread & {wt['Degree']['mean_reach']:.2f} & {wt['CELF (Fixed-World)']['mean_reach']:.2f} & \\textbf{{{wt['IMM (C++ -O3)']['mean_reach']:.2f}}} & {wt['GLIE-GT (b=1)']['mean_reach']:.2f} & {wt['GLIE-GT (Adaptive)']['mean_reach']:.2f} & {wt['GLIE-GT-Lite (Adaptive)']['mean_reach']:.2f} & {wt['GLIE-GT Hybrid']['mean_reach']:.2f} & {wt['GLIE-GT Mem-F']['mean_reach']:.2f} \\\\",
+        f"\\quad ($110.3$K N, $250$K tail) & Time(s) & {wt['Degree']['mean_time_sec']:.3f} & {wt['CELF (Fixed-World)']['mean_time_sec']:.3f} & {wt['IMM (C++ -O3)']['mean_time_sec']:.3f} & {wt['GLIE-GT (b=1)']['mean_time_sec']:.2f} & {wt['GLIE-GT (Adaptive)']['mean_time_sec']:.2f} & {wt['GLIE-GT-Lite (Adaptive)']['mean_time_sec']:.2f} & {wt['GLIE-GT Hybrid']['mean_time_sec']:.2f} & {wt['GLIE-GT Mem-F']['mean_time_sec']:.2f} \\\\",
+        r"\bottomrule",
+        r"\end{tabular}}",
+        r"\end{table*}",
+    ]
+    (TABLES_DIR / "tab_unseen_frozen.tex").write_text(_stamp(lines_un), encoding="utf-8")
+
+    # 13. Appendix Parameter Sweeps Table
+    sw = data["sweeps"]
+    ksw = sw["budget_sweep_CA_GrQc"]
+    psw = sw["prob_sweep_CA_GrQc_k20"]
+    hsw = sw["gate_hop_sweep_CA_GrQc"]
+    lines_sw = [
+        r"\begin{table*}[t]",
+        r"\centering",
+        r"\caption{Supplementary Sensitivity Sweeps on \texttt{CA-GrQc}: Budget $k\in\{5,10,20,50,100\}$, Constant-IC Edge Probability $p\in\{0.01,0.05,0.10,0.20\}$, and Inference Gate Depth $L\in\{2,4,6,8\}$.}",
+        r"\label{tab:sweeps}",
+        r"\setlength{\tabcolsep}{3.0pt}",
+        r"\footnotesize",
+        r"\resizebox{\textwidth}{!}{%",
+        r"\begin{tabular}{lccccccc}",
+        r"\toprule",
+        r"\multicolumn{8}{l}{\textit{(a) Seed Budget Sweep on \texttt{CA-GrQc} (Weighted Cascade, Paired 400 Worlds)}} \\",
+        r"Budget $k$ & \texttt{Degree} & \texttt{CELF (FW)} & \texttt{IMM (C++)} & \texttt{GLIE-GT (b=1)} & \texttt{GLIE-GT (Adapt)} & \texttt{GLIE-GT-Lite} & \texttt{GLIE-GT Hybrid} \\",
+        r"\midrule",
+    ]
+    for kv in ("k=5", "k=10", "k=20", "k=50", "k=100"):
+        rk = ksw[kv]
+        lines_sw.append(
+            f"{kv} & {rk['Degree']['reach']:.1f} & {rk['CELF (FW)']['reach']:.1f} ({rk['CELF (FW)']['time_sec']:.2f}s) & "
+            f"{rk['IMM (C++)']['reach']:.1f} ({rk['IMM (C++)']['time_sec']:.2f}s) & "
+            f"{rk['GLIE-GT (b=1)']['reach']:.1f} ({rk['GLIE-GT (b=1)']['time_sec']:.2f}s) & "
+            f"{rk['GLIE-GT (Adaptive)']['reach']:.1f} ({rk['GLIE-GT (Adaptive)']['time_sec']:.2f}s) & "
+            f"{rk['GLIE-GT-Lite']['reach']:.1f} ({rk['GLIE-GT-Lite']['time_sec']:.2f}s) & "
+            f"{rk['GLIE-GT Hybrid']['reach']:.1f} ({rk['GLIE-GT Hybrid']['time_sec']:.2f}s) \\\\"
+        )
+    lines_sw.extend([
+        r"\midrule",
+        r"\multicolumn{8}{l}{\textit{(b) Uniform Probability Sweep ($k=20$) \& Inference Gate Radius Sweep ($L\in\{2,4,6,8\}$ on Weighted Cascade)}} \\",
+        r"Setting & \texttt{Degree} & \texttt{CELF (FW)} & \texttt{IMM (C++)} & \texttt{GLIE-GT (Adapt)} & \texttt{GLIE-GT Hybrid} & \multicolumn{2}{c}{Gate Depth Sensitivity ($L$ Hops)} \\",
+        r"\midrule",
+    ])
+    hop_list = [("hops=2", "L=2"), ("hops=4", "L=4"), ("hops=6", "L=6"), ("hops=8", "L=8")]
+    for idx_p, pv in enumerate(("p=0.01", "p=0.05", "p=0.10", "p=0.20")):
+        rp = psw[pv]
+        hk, hlbl = hop_list[idx_p]
+        rh = hsw[hk]
+        lines_sw.append(
+            f"{pv} & {rp['Degree']['reach']:.1f} & {rp['CELF (FW)']['reach']:.1f} & {rp['IMM (C++)']['reach']:.1f} & "
+            f"{rp['GLIE-GT (Adaptive)']['reach']:.1f} ({rp['GLIE-GT (Adaptive)']['time_sec']:.2f}s) & "
+            f"{rp['GLIE-GT Hybrid']['reach']:.1f} ({rp['GLIE-GT Hybrid']['time_sec']:.2f}s) & "
+            f"\\multicolumn{{2}}{{c}}{{{hlbl}: {rh['reach']:.2f} ({rh['time_sec']:.2f}s)}} \\\\"
+        )
+    lines_sw.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
+    (TABLES_DIR / "tab_sweeps_rss.tex").write_text(_stamp(lines_sw), encoding="utf-8")
+
+    tag_hdr = f"% Run-ID: {run_dir.name}"
+    for tpath in TABLES_DIR.glob("tab_*.tex"):
+        txt = tpath.read_text(encoding="utf-8")
+        if not txt.startswith("% Run-ID:"):
+            tpath.write_text(tag_hdr + "\n" + txt, encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------
@@ -601,6 +838,9 @@ def generate_all_plots(data: Dict[str, Any]) -> None:
         "GLIE-GT (b=1)": ("GLIE-GT (b=1)", "#dc2626", "o", 80),
         "GLIE-GT (b=2)": ("GLIE-GT (b=2)", "#ea580c", "o", 75),
         "GLIE-GT (b=4)": ("GLIE-GT (b=4)", "#b91c1c", "*", 130),
+        "GLIE-GT (Adaptive)": ("GLIE-GT (Adapt)", "#be123c", "X", 110),
+        "GLIE-GT-Lite (Adaptive)": ("Lite (Adapt)", "#f59e0b", "p", 105),
+        "GLIE-GT Hybrid": ("Hybrid (k=100)", "#059669", "P", 115),
     }
     for ax, ds in zip(axes.flat, panels):
         mmap = matched["static_paired_10k"][ds]["methods"]
@@ -800,90 +1040,168 @@ def generate_all_plots(data: Dict[str, Any]) -> None:
     fig_f.tight_layout()
     _save_fig(fig_f, "fairness_extension")
 
-    tc_path = RESULTS_DIR / "three_changes_results.json"
-    if tc_path.exists():
-        tc = _load_json(tc_path)
-        pc = tc["changes2_and3_tomorrow_and_marginal"]["prospective_snap_b2"]
-        ch1 = tc["change1_block_sizes_no_retrain_k5"]["prospective_equal_events"]
-        fig_tc, (ax_c1, ax_c23) = plt.subplots(1, 2, figsize=(11.2, 4.1))
-        ds_p = ["CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow"]
-        b_cols = ["#64748b", "#2563eb", "#dc2626"]
-        x1 = np.arange(len(ds_p))
-        for idx, b in enumerate((1, 2, 4)):
-            sp_gain = [ch1[d][f"b={b}"]["speedup_vs_b1"] for d in ds_p]
-            ax_c1.bar(x1 + (idx - 1) * 0.24, sp_gain, width=0.24, color=b_cols[idx], label=f"b={b} ({ch1[ds_p[0]][f'b={b}']['rounds']} rnds)")
-        ax_c1.set_xticks(x1)
-        ax_c1.set_xticklabels(["CollegeMsg", "email-Eu-core", "sx-mathoverflow"], fontsize=8.2)
-        ax_c1.set_ylabel("Speedup vs. b=1 (Zero Retraining)")
-        ax_c1.set_title("Change 1: Same-Checkpoint b in {1,2,4} (k=5 Prospective)", fontweight="bold")
-        ax_c1.legend(fontsize=7.8)
-        ax_c1.grid(axis="y", linestyle=":", alpha=0.4)
+    tc = data["three_changes"]
+    pc = tc["changes2_and3_tomorrow_and_marginal"]["prospective_snap_b2"]
+    ch1 = tc["change1_block_sizes_no_retrain_k5"]["prospective_equal_events"]
+    fig_tc, (ax_c1, ax_c23) = plt.subplots(1, 2, figsize=(11.2, 4.1))
+    ds_p = ["CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow"]
+    b_cols = ["#64748b", "#2563eb", "#dc2626"]
+    x1 = np.arange(len(ds_p))
+    for idx, b in enumerate((1, 2, 4)):
+        sp_gain = [ch1[d][f"b={b}"]["speedup_vs_b1"] for d in ds_p]
+        ax_c1.bar(x1 + (idx - 1) * 0.24, sp_gain, width=0.24, color=b_cols[idx], label=f"b={b} ({ch1[ds_p[0]][f'b={b}']['rounds']} rnds)")
+    ax_c1.set_xticks(x1)
+    ax_c1.set_xticklabels(["CollegeMsg", "email-Eu-core", "sx-mathoverflow"], fontsize=8.2)
+    ax_c1.set_ylabel("Speedup vs. b=1 (Zero Retraining)")
+    ax_c1.set_title("Block Size b in {1,2,4} at k=5 Prospective", fontweight="bold")
+    ax_c1.legend(fontsize=7.8)
+    ax_c1.grid(axis="y", linestyle=":", alpha=0.4)
 
-        labels_23 = ["CollegeMsg\n(Ev)", "CollegeMsg\n(Dur)", "email-Eu\n(Ev)", "email-Eu\n(Dur)", "sx-math\n(Ev)", "sx-math\n(Dur)"]
-        x2 = np.arange(len(labels_23))
-        d_tom, d_tm = [], []
-        for ds in ds_p:
-            for md in ("equal_events", "equal_duration"):
-                d_tom.append(pc[ds][md]["k=15"]["GLIE-GT (Tomorrow)"]["diff_vs_same_graph"])
-                d_tm.append(pc[ds][md]["k=15"]["GLIE-GT (Tomorrow+Marginal)"]["diff_vs_same_graph"])
-        ax_c23.axhline(0.0, color="#0f172a", linewidth=0.9)
-        ax_c23.bar(x2 - 0.18, d_tom, width=0.36, color="#2563eb", label="+Tomorrow Target")
-        ax_c23.bar(x2 + 0.18, d_tm, width=0.36, color="#16a34a", label="+Tomorrow+Marginal")
-        ax_c23.set_xticks(x2)
-        ax_c23.set_xticklabels(labels_23, fontsize=7.6)
-        ax_c23.set_ylabel("Future Spread Gain vs. Same-Graph (k=15, b=2)")
-        ax_c23.set_title("Changes 2 & 3: Next-Period & Marginal Gain Impact", fontweight="bold")
-        ax_c23.legend(fontsize=7.8)
-        ax_c23.grid(axis="y", linestyle=":", alpha=0.4)
-        fig_tc.tight_layout()
-        _save_fig(fig_tc, "three_changes_comparison")
+    labels_23 = ["CollegeMsg\n(Ev)", "CollegeMsg\n(Dur)", "email-Eu\n(Ev)", "email-Eu\n(Dur)", "sx-math\n(Ev)", "sx-math\n(Dur)"]
+    x2 = np.arange(len(labels_23))
+    d_tom, d_tm = [], []
+    for ds in ds_p:
+        for md in ("equal_events", "equal_duration"):
+            d_tom.append(pc[ds][md]["k=15"]["GLIE-GT (Tomorrow)"]["diff_vs_same_graph"])
+            d_tm.append(pc[ds][md]["k=15"]["GLIE-GT (Tomorrow+Marginal)"]["diff_vs_same_graph"])
+    ax_c23.axhline(0.0, color="#0f172a", linewidth=0.9)
+    ax_c23.bar(x2 - 0.18, d_tom, width=0.36, color="#2563eb", label="+Next-Period Target")
+    ax_c23.bar(x2 + 0.18, d_tm, width=0.36, color="#16a34a", label="+Next-Period+Marginal")
+    ax_c23.set_xticks(x2)
+    ax_c23.set_xticklabels(labels_23, fontsize=7.6)
+    ax_c23.set_ylabel("Future Spread Gain vs. Same-Graph (k=15, b=2)")
+    ax_c23.set_title("Next-Period & Cross-Community Marginal Impact", fontweight="bold")
+    ax_c23.legend(fontsize=7.8)
+    ax_c23.grid(axis="y", linestyle=":", alpha=0.4)
+    fig_tc.tight_layout()
+    _save_fig(fig_tc, "three_changes_comparison")
 
-    fv_path = RESULTS_DIR / "factorial_2x2_verdict.json"
-    if fv_path.exists():
-        fv = _load_json(fv_path)
-        unt = fv["verdict"]["untouched_summary"]
-        names_u = ["School\nDay 4->5\n(k=5)", "AskUbuntu\n2016\n(k=5)", "CollegeMsg\nW5\n(k=15)", "email-Eu\nW5\n(k=15)", "sx-math\nW5\n(k=15)"]
-        mem_effs = [u["memory_main_effect"] for u in unt]
-        sp_ups = [u["block_speedup_nomem"] for u in unt]
-        ret_pcts = [100.0 * (1.0 + u["block4_vs_1_main_effect"] / max(1.0, [
-            fv["school"]["untouched_final"]["arms"]["GLIE-GT (NoMem, b=1)"]["mean_reach"],
-            fv["ubuntu"]["untouched_2016"]["arms"]["GLIE-GT (NoMem, b=1)"]["mean_reach"],
-            fv["snap_k15"]["CollegeMsg"]["untouched_final"]["arms"]["GLIE-GT (NoMem, b=1)"]["mean_reach"],
-            fv["snap_k15"]["email-Eu-core-temporal"]["untouched_final"]["arms"]["GLIE-GT (NoMem, b=1)"]["mean_reach"],
-            fv["snap_k15"]["sx-mathoverflow"]["untouched_final"]["arms"]["GLIE-GT (NoMem, b=1)"]["mean_reach"],
-        ][i])) for i, u in enumerate(unt)]
+    fv = data["factorial_2x2"]
+    unt = fv["verdict"]["final_period_summary"]
+    names_u = ["School\nDay 4->5\n(Retr., k=5)", "AskUbuntu\n2016 tail\n(k=5)", "CollegeMsg\nW5 (Retr.\nk=15)", "email-Eu\nW5 (Retr.\nk=15)", "sx-math\nW5 (Retr.\nk=15)"]
+    mem_effs = [u["memory_main_effect"] for u in unt]
+    mem_errs = [max(abs(u["memory_avg_contrast"]["ci95_high"] - u["memory_main_effect"]), abs(u["memory_main_effect"] - u["memory_avg_contrast"]["ci95_low"])) for u in unt]
+    sp_ups = [u["block_speedup_nomem"] for u in unt]
+    ret_pcts = [
+        fv["school"]["untouched_final"]["retention_b4_vs_b1_nomem"]["mean_pct"],
+        fv["ubuntu"]["untouched_2016"]["retention_b4_vs_b1_nomem"]["mean_pct"],
+        fv["snap_k15"]["CollegeMsg"]["untouched_final"]["retention_b4_vs_b1_nomem"]["mean_pct"],
+        fv["snap_k15"]["email-Eu-core-temporal"]["untouched_final"]["retention_b4_vs_b1_nomem"]["mean_pct"],
+        fv["snap_k15"]["sx-mathoverflow"]["untouched_final"]["retention_b4_vs_b1_nomem"]["mean_pct"],
+    ]
 
-        fig_fv, (ax_m, ax_b) = plt.subplots(1, 2, figsize=(11.4, 4.2))
-        x = np.arange(len(names_u))
-        m_cols = ["#16a34a" if v > 0.5 else ("#dc2626" if v < -0.5 else "#64748b") for v in mem_effs]
-        ax_m.axhline(0.0, color="#0f172a", linewidth=1.0)
-        bars_m = ax_m.bar(x, mem_effs, color=m_cols, alpha=0.88)
-        for bar, val in zip(bars_m, mem_effs):
-            off = 0.8 if val >= 0 else -1.8
-            ax_m.text(bar.get_x() + bar.get_width() / 2.0, val + off, f"{val:+.2f}", ha="center", va="bottom", fontsize=8.0, fontweight="bold")
-        ax_m.set_xticks(x)
-        ax_m.set_xticklabels(names_u, fontsize=7.8)
-        ax_m.set_ylabel("Memory Main Effect (Mem - NoMem Reach)")
-        ax_m.set_title("Factor A (Untouched Periods): Temporal Memory Effect", fontweight="bold")
-        ax_m.grid(axis="y", linestyle=":", alpha=0.4)
+    fig_fv, (ax_m, ax_b) = plt.subplots(1, 2, figsize=(11.4, 4.2))
+    x = np.arange(len(names_u))
+    m_cols = ["#16a34a" if v > 0.5 else ("#dc2626" if v < -0.5 else "#64748b") for v in mem_effs]
+    ax_m.axhline(0.0, color="#0f172a", linewidth=1.0)
+    bars_m = ax_m.bar(x, mem_effs, yerr=mem_errs, capsize=3, color=m_cols, alpha=0.88)
+    for bar, val in zip(bars_m, mem_effs):
+        off = 1.2 if val >= 0 else -2.5
+        ax_m.text(bar.get_x() + bar.get_width() / 2.0, val + off, f"{val:+.2f}", ha="center", va="bottom", fontsize=7.8, fontweight="bold")
+    ax_m.set_xticks(x)
+    ax_m.set_xticklabels(names_u, fontsize=7.5)
+    ax_m.set_ylabel("2x2 Memory Contrast +/- 95% CI")
+    ax_m.set_title("Factor A (Final Periods): Memory Contrast + 95% CI", fontweight="bold")
+    ax_m.grid(axis="y", linestyle=":", alpha=0.4)
 
-        bars_s = ax_b.bar(x, sp_ups, width=0.52, color="#2563eb", alpha=0.88, label="b=4 Speedup vs. b=1 (x)")
-        ax_b2 = ax_b.twinx()
-        ax_b2.plot(x, ret_pcts, color="#dc2626", marker="o", linewidth=2.0, markersize=6, label="Reach Retention (%)")
-        ax_b2.axhline(100.0, linestyle=":", color="#94a3b8")
-        ax_b2.set_ylim(92, 108)
-        ax_b2.set_ylabel("b=4 Reach Retention (% of b=1)", color="#dc2626")
-        for bar, val in zip(bars_s, sp_ups):
-            ax_b.text(bar.get_x() + bar.get_width() / 2.0, val + 0.08, f"{val:.2f}x", ha="center", va="bottom", fontsize=8.0, color="#1e3a8a", fontweight="bold")
-        ax_b.set_xticks(x)
-        ax_b.set_xticklabels(names_u, fontsize=7.8)
-        ax_b.set_ylabel("Idle 1-Thread Selection Speedup (b=4 vs. b=1)", color="#1e3a8a")
-        ax_b.set_title("Factor B (Untouched Periods): Block-4 Speedup & Retention", fontweight="bold")
-        ax_b.grid(axis="y", linestyle=":", alpha=0.4)
-        fig_fv.tight_layout()
-        _save_fig(fig_fv, "factorial_2x2_verdict")
+    bars_s = ax_b.bar(x, sp_ups, width=0.52, color="#2563eb", alpha=0.88, label="b=4 Speedup vs. b=1 (x)")
+    ax_b2 = ax_b.twinx()
+    ax_b2.plot(x, ret_pcts, color="#dc2626", marker="o", linewidth=2.0, markersize=6, label="Reach Retention (%)")
+    ax_b2.axhline(100.0, linestyle=":", color="#94a3b8")
+    ax_b2.set_ylim(92, 108)
+    ax_b2.set_ylabel("b=4 Reach Retention (% of b=1)", color="#dc2626")
+    for bar, val in zip(bars_s, sp_ups):
+        ax_b.text(bar.get_x() + bar.get_width() / 2.0, val + 0.08, f"{val:.2f}x", ha="center", va="bottom", fontsize=8.0, color="#1e3a8a", fontweight="bold")
+    ax_b.set_xticks(x)
+    ax_b.set_xticklabels(names_u, fontsize=7.5)
+    ax_b.set_ylabel("1-Thread Selection Speedup (b=4 vs. b=1)", color="#1e3a8a")
+    ax_b.set_title("Factor B (Final Periods): Block-4 Speedup & Retention", fontweight="bold")
+    ax_b.grid(axis="y", linestyle=":", alpha=0.4)
+    fig_fv.tight_layout()
+    _save_fig(fig_fv, "factorial_2x2_verdict")
 
-    # Also update training_curves.png/.pdf if GLIE-Orig or multi-seed data exists, else keep existing valid file
+    # 7. NEW Novelty Figure: Adaptive Block Recovery (CollegeMsg W2..W5) & Hybrid / Lite RSS Comparison
+    ah = data["adaptive_hybrid_lite"]
+    fig_ah, (ax_r, ax_hl) = plt.subplots(1, 2, figsize=(11.5, 4.2))
+    cm_wins = ah["dynamic_per_window_recovery"]["CollegeMsg"]
+    xw = np.arange(len(cm_wins))
+    ax_r.axhline(100.0, linestyle=":", color="#64748b", linewidth=1.0)
+    ax_r.plot(xw, [w["ret_b4_pct"] for w in cm_wins], "s--", color="#2563eb", linewidth=1.8, label="Fixed b=4")
+    ax_r.plot(xw, [w["ret_b8_pct"] for w in cm_wins], "v:", color="#d97706", linewidth=1.8, label="Fixed b=8")
+    ax_r.plot(xw, [w["ret_adaptive_pct"] for w in cm_wins], "o-", color="#dc2626", linewidth=2.3, markersize=7, label="Adaptive (overlap<=0.25)")
+    for xi, w in zip(xw, cm_wins):
+        ax_r.annotate(f"{w['ret_adaptive_pct']:.1f}%", (xi, w["ret_adaptive_pct"]), xytext=(0, 6), textcoords="offset points", ha="center", fontsize=7.8, color="#991b1b", fontweight="bold")
+    ax_r.set_xticks(xw)
+    ax_r.set_xticklabels([w["window"] for w in cm_wins])
+    ax_r.set_ylim(74, 108)
+    ax_r.set_ylabel("Spread Retention vs. b=1 (%)")
+    ax_r.set_title("CollegeMsg W2..W5: Adaptive Recovery Over Fixed b=4/8", fontweight="bold")
+    ax_r.legend(fontsize=8.0, loc="lower right")
+    ax_r.grid(True, linestyle=":", alpha=0.4)
+
+    ds_bars = ["ego-Facebook", "Wiki-Vote", "CA-HepTh", "CA-GrQc"]
+    xb = np.arange(len(ds_bars))
+    w_b = 0.20
+    sp_ad = [matched["static_paired_10k"][d]["methods"]["GLIE-GT (b=1)"]["total_sec"] / matched["static_paired_10k"][d]["methods"]["GLIE-GT (Adaptive)"]["total_sec"] for d in ds_bars]
+    sp_li = [matched["static_paired_10k"][d]["methods"]["GLIE-GT (b=1)"]["total_sec"] / matched["static_paired_10k"][d]["methods"]["GLIE-GT-Lite (Adaptive)"]["total_sec"] for d in ds_bars]
+    sp_hy = [matched["static_paired_10k"][d]["methods"]["GLIE-GT (b=1)"]["total_sec"] / matched["static_paired_10k"][d]["methods"]["GLIE-GT Hybrid"]["total_sec"] for d in ds_bars]
+    ax_hl.bar(xb - w_b, sp_ad, width=w_b, color="#dc2626", label="Adaptive")
+    ax_hl.bar(xb, sp_li, width=w_b, color="#f59e0b", label="Lite-Adaptive (24.7K)")
+    ax_hl.bar(xb + w_b, sp_hy, width=w_b, color="#059669", label="Hybrid (Filter+CELF)")
+    ax_hl.set_xticks(xb)
+    ax_hl.set_xticklabels(ds_bars, fontsize=8.2)
+    ax_hl.set_ylabel("Wall-Time Speedup vs. GLIE-GT b=1 (x)")
+    ax_hl.set_title("Speedup on 1-Thread CPU via Adaptive, Lite & Hybrid", fontweight="bold")
+    ax_hl.legend(fontsize=7.8)
+    ax_hl.grid(axis="y", linestyle=":", alpha=0.4)
+    fig_ah.tight_layout()
+    _save_fig(fig_ah, "adaptive_hybrid_lite")
+
+    # 8. NEW Figure: Memory Decomposition A..F & Pre-Registered Unseen Generalization
+    maf = data["memory_af_5seed"]["configs_af"]
+    unseen = data["unseen_frozen"]
+    fig_mu, (ax_af, ax_un) = plt.subplots(1, 2, figsize=(11.5, 4.2))
+    cfgs_k = ["B_PrevDeg", "C_PrevSeeds", "D_PrevHidden", "E_AllPrev_Fixed", "F_LearnedDecayGate"]
+    cfgs_l = ["B:+Deg", "C:+Seed", "D:+H_{t-1}", "E:AllFix", "F:DecayGate"]
+    xaf = np.arange(len(cfgs_k))
+    for idx_d, (dsk, dlbl, col) in enumerate([("CollegeMsg", "CollegeMsg", "#2563eb"), ("email-Eu-core-temporal", "email-Eu", "#16a34a"), ("sx-mathoverflow", "sx-math", "#dc2626")]):
+        ys = [maf[dsk]["delta_vs_A"][ck] for ck in cfgs_k]
+        ax_af.bar(xaf + (idx_d - 1) * 0.25, ys, width=0.25, color=col, label=dlbl)
+    ax_af.axhline(0.0, color="#0f172a", linewidth=0.9)
+    ax_af.set_xticks(xaf)
+    ax_af.set_xticklabels(cfgs_l, fontsize=7.8)
+    ax_af.set_ylabel("Spread Delta vs. Config A (Graph-Only)")
+    ax_af.set_title("Temporal Memory A..F Feature Attribution", fontweight="bold")
+    ax_af.legend(fontsize=7.8)
+    ax_af.grid(axis="y", linestyle=":", alpha=0.4)
+
+    # Normalized reach % relative to C++ IMM on 3 unseen networks
+    u_ds = ["p2p-Gnutella08", "soc-sign-bitcoinotc", "wiki-talk-temporal"]
+    u_lbl = ["Gnutella08\n(Static P2P)", "Bitcoin OTC\n(Signed Trust)", "Wiki-Talk\n(110K Nodes)"]
+    u_m = ["Degree", "CELF (Fixed-World)", "GLIE-GT (Adaptive)", "GLIE-GT Hybrid"]
+    u_cols = ["#64748b", "#16a34a", "#dc2626", "#059669"]
+    xu = np.arange(len(u_ds))
+    for i_m, (mk, mc) in enumerate(zip(u_m, u_cols)):
+        ratios = []
+        for dn in u_ds:
+            if dn == "p2p-Gnutella08":
+                mm = unseen[dn]["methods"]
+                ratios.append(100.0 * mm[mk]["mean_2k"] / mm["IMM (C++ -O3)"]["mean_2k"])
+            else:
+                mm = unseen[dn]["summary"]
+                ratios.append(100.0 * mm[mk]["mean_reach"] / mm["IMM (C++ -O3)"]["mean_reach"])
+        ax_un.bar(xu + (i_m - 1.5) * 0.19, ratios, width=0.19, color=mc, label=mk.replace(" (Fixed-World)", ""))
+    ax_un.axhline(100.0, linestyle="--", color="#d97706", linewidth=1.3, label="IMM (C++ -O3) = 100%")
+    ax_un.set_xticks(xu)
+    ax_un.set_xticklabels(u_lbl, fontsize=8.0)
+    ax_un.set_ylim(75, 104)
+    ax_un.set_ylabel("Spread (% of C++ IMM Reference)")
+    ax_un.set_title("One-Shot Frozen Generalization (Unseen SNAP)", fontweight="bold")
+    ax_un.legend(fontsize=7.2, loc="lower left")
+    ax_un.grid(axis="y", linestyle=":", alpha=0.4)
+    fig_mu.tight_layout()
+    _save_fig(fig_mu, "memory_af_and_unseen")
+
     print(f"[artifacts] Generated all vector PDF/PNG figures into {FIGURES_DIR}", flush=True)
 
 
@@ -913,7 +1231,7 @@ def main() -> None:
     if run_dir is None or not run_dir.exists():
         raise SystemExit("No active PAPER_RUN_ID run directory found. Run python -m src.run_full_benchmark first.")
 
-    print(f"[artifacts] Building from immutable run directory: {run_dir}", flush=True)
+    print(f"[artifacts] Building from single-source immutable run directory: {run_dir}", flush=True)
     data = {
         "manifest": _load_json(run_dir / "manifest.json"),
         "training_meta": _load_json(run_dir / "training_meta.json"),
@@ -926,6 +1244,12 @@ def main() -> None:
         "causal_bridge_validation": _load_json(run_dir / "causal_bridge_validation.json"),
         "win_loss_dissection": _load_json(run_dir / "win_loss_dissection.json"),
         "fairness_extension": _load_json(run_dir / "fairness_extension.json"),
+        "three_changes": _load_json(run_dir / "three_changes_results.json"),
+        "factorial_2x2": _load_json(run_dir / "factorial_2x2_verdict.json"),
+        "adaptive_hybrid_lite": _load_json(run_dir / "adaptive_hybrid_lite_distill.json"),
+        "memory_af_5seed": _load_json(run_dir / "memory_af_and_5seed.json"),
+        "sweeps": _load_json(run_dir / "sweeps_and_rss.json"),
+        "unseen_frozen": _load_json(run_dir / "unseen_frozen_eval.json"),
     }
 
     write_generated_tables(run_dir, data)

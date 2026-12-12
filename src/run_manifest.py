@@ -6,7 +6,9 @@ import hashlib
 import json
 import os
 import platform
+import resource
 import subprocess
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -58,12 +60,20 @@ def count_model_parameters(model: nn.Module) -> Dict[str, int]:
 
 
 def collect_checkpoint_inventory() -> Dict[str, Dict[str, Any]]:
-    from src.models import GLIEEstimator, GLIEGraphTransformer, GLIEOriginalBaseline, GNNRanker
+    from src.models import (
+        GLIEEstimator,
+        GLIEGraphTransformer,
+        GLIEOriginalBaseline,
+        GNNRanker,
+        build_glie_gt_lite,
+    )
 
     specs = {
         "glie": lambda: GLIEEstimator(in_dim=6, hidden_dim=64, num_layers=3),
         "glie_gt": lambda: GLIEGraphTransformer(in_dim=6, hidden_dim=64, num_layers=3, num_heads=4, dropout=0.1),
         "glie_gt_k50": lambda: GLIEGraphTransformer(in_dim=6, hidden_dim=64, num_layers=3, num_heads=4, dropout=0.1),
+        "glie_gt_lite": lambda: build_glie_gt_lite(),
+        "glie_gt_mem_f": lambda: GLIEGraphTransformer(in_dim=6, hidden_dim=64, num_layers=3, num_heads=4, dropout=0.1, use_learned_decay=True),
         "gnn_rank": lambda: GNNRanker(in_dim=5, hidden_dim=64, num_layers=3),
         "glie_orig": lambda: GLIEOriginalBaseline(in_dim=2, hidden_dim=64, num_layers=3),
     }
@@ -130,6 +140,21 @@ def create_run_dir(tag: str, set_as_paper_run: bool = False) -> Path:
         RESULTS_DIR.mkdir(parents=True, exist_ok=True)
         PAPER_RUN_POINTER.write_text(run_id + "\n", encoding="utf-8")
     return run_dir
+
+
+def get_os_peak_rss_mb(include_children: bool = True) -> Dict[str, float]:
+    """
+    Measure true operating-system resident high-water mark (ru_maxrss) in MiB
+    separately for Python process and child C++ subprocesses.
+    """
+    divisor = float(1024 * 1024) if sys.platform == "darwin" else 1024.0
+    self_mb = float(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss) / divisor
+    child_mb = float(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss) / divisor if include_children else 0.0
+    return {
+        "self_peak_rss_mb": round(self_mb, 2),
+        "child_peak_rss_mb": round(child_mb, 2),
+        "max_peak_rss_mb": round(max(self_mb, child_mb), 2),
+    }
 
 
 def resolve_paper_run_dir() -> Optional[Path]:

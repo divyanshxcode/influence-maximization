@@ -1,0 +1,26 @@
+% Run-ID: 20261212_085103Z_master_conference_revision
+\begin{table*}[t]
+\centering
+\caption{Isolated Temporal Memory Decomposition (Configs A--F), Prefix Depth ($L_{\mathrm{hist}}\in\{1,2,3,5\}$), and Controlled $5$-Seed Training Objective Comparison Across $\{42,123,456,789,999\}$.}
+\label{tab:memory_af_5seed}
+\setlength{\tabcolsep}{3.2pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\multicolumn{8}{l}{\textit{(a) Feature Decomposition A--F ($\Delta$ Reach vs.\ Memoryless Config A across $W_2$--$W_5$, $k=15$, Adaptive Block)}} \\
+Dataset & A (\texttt{GraphOnly}) & B (\texttt{+PrevDeg}) & C (\texttt{+PrevSeed}) & D (\texttt{+PrevH}) & E (\texttt{AllFixed}) & F (\texttt{DecayGate}) & Best $L_{\mathrm{hist}}$ ($W_5$) \\
+\midrule
+\texttt{CollegeMsg} & 223.51 (ref) & -1.29 & -4.26 & +3.65 & +3.06 & +10.78 & L=1 (195.6) \\
+\texttt{email-Eu-core} & 249.14 (ref) & -0.17 & +1.64 & +0.39 & +0.45 & -1.26 & L=2 (244.0) \\
+\texttt{sx-mathoverflow} & 1857.48 (ref) & +1.58 & +1.58 & -8.44 & -6.37 & +1.41 & -- \\
+\midrule
+\multicolumn{8}{l}{\textit{(b) Controlled 5-Seed Objective Study (Identical Train/Val Sets, 35 Epochs, AdamW \texttt{lr}=2e-3, Seeds $\{42,123,456,789,999\}$)}} \\
+Training Objective Arm & \multicolumn{2}{c}{Static Val MAE ($\mu \pm \sigma$)} & \multicolumn{2}{c}{Next-Period Val MAE ($\mu \pm \sigma$)} & \multicolumn{2}{c}{Cross-Cluster Acc (\%)} & Train Schedule \\
+\midrule
+Same-Graph & \multicolumn{2}{c}{0.6730 $\pm$ 0.0252} & \multicolumn{2}{c}{1.9373 $\pm$ 0.0203} & \multicolumn{2}{c}{99.39 $\pm$ 0.74} & Identical 35 ep \\
+Next-Period & \multicolumn{2}{c}{0.6717 $\pm$ 0.0131} & \multicolumn{2}{c}{1.9521 $\pm$ 0.0264} & \multicolumn{2}{c}{99.39 $\pm$ 0.74} & Identical 35 ep \\
+Next-Period+Marginal & \multicolumn{2}{c}{0.6658 $\pm$ 0.0105} & \multicolumn{2}{c}{1.9949 $\pm$ 0.0245} & \multicolumn{2}{c}{98.48 $\pm$ 0.00} & Identical 35 ep \\
+\bottomrule
+\end{tabular}}
+\end{table*}

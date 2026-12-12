@@ -1,0 +1,50 @@
+{
+  "title": "Pre-Registered Evaluation Protocol for Genuinely Unseen SNAP Networks",
+  "preregistration_status": "LOCKED BEFORE ANY MODEL EXECUTION ON THESE THREE DATASETS",
+  "target_datasets": {
+    "p2p-Gnutella08": {
+      "domain": "Peer-to-peer file-sharing topology (non-human technical network)",
+      "type": "static_directed",
+      "diffusion_model": "Weighted Cascade IC p(u,v) = 1 / in_deg(v) clipped [0.02, 0.35]",
+      "budget_k": 20,
+      "paired_mc_trials": 2000
+    },
+    "soc-sign-bitcoinotc": {
+      "domain": "Signed Bitcoin OTC who-trusts-whom temporal network",
+      "type": "prospective_temporal_prefix_to_next_window",
+      "signed_trust_definition": "Negative ratings (r <= 0) indicate distrust / blocked propagation and are excluded; positive ratings (r in [1,10]) map chronologically to causal directed edges with probability p(u,v) = clip(1/in_deg(v) * (r/10), 0.01, 0.40).",
+      "windows": 5,
+      "window_mode": "equal_events",
+      "budget_k": 15,
+      "paired_mc_trials_per_window": 400
+    },
+    "wiki-talk-temporal": {
+      "domain": "Large evolving Wikipedia talk-page social interaction graph (final 250,000 chronological events)",
+      "type": "prospective_temporal_prefix_to_next_window",
+      "diffusion_model": "Weighted Cascade Time-Respecting IC over prefix -> next window",
+      "windows": 5,
+      "window_mode": "equal_events",
+      "budget_k": 15,
+      "paired_mc_trials_per_window": 300
+    }
+  },
+  "frozen_model_policy": "All neural models (glie.pt, glie_orig.pt, glie_gt.pt, glie_gt_lite.pt, glie_gt_lite_distilled.pt, glie_gt_mem_f.pt) are frozen via SHA-256 checksums before evaluating these datasets; no hyperparameter tuning or retraining is permitted after seeing results.",
+  "preregistered_hypotheses": [
+    {
+      "id": "H1_runtime_scaling_and_adaptive_speedup",
+      "statement": "GLIE-GT (Adaptive) and GLIE-GT (b=4) achieve >= 2.0x selection speedup over GLIE-GT (b=1) while GLIE-GT Hybrid reduces runtime substantially vs GLIE-GT (b=1) on all three unseen networks."
+    },
+    {
+      "id": "H2_adaptive_vs_fixed_block_retention",
+      "statement": "GLIE-GT (Adaptive) improves worst-case spread retention vs GLIE-GT (b=8) on unseen networks by shrinking block size b_t when candidate neighborhood overlap exceeds threshold."
+    },
+    {
+      "id": "H3_classical_competitiveness_caveat",
+      "statement": "On static non-social p2p-Gnutella08, C++ IMM (-O3) and Fixed-World CELF are expected to match or exceed GLIE-GT spread and beat raw GLIE-GT 1-thread CPU wall time (explicitly testing honest generalization limits)."
+    },
+    {
+      "id": "H4_memory_config_f_stability",
+      "statement": "GLIE-GT Mem-F (learned activity-decay gate) does not severely degrade prospective reach relative to NoMem on high-turnover Wikipedia Talk / Bitcoin OTC."
+    }
+  ]
+}

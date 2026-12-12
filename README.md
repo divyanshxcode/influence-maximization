@@ -1,75 +1,64 @@
-# Dynamic Influence Maximization in Social Networks using GNNs (`GLIE`) and Sparse Graph Transformers (`GLIE-GT`)
+# Adaptive Block-Greedy Graph Transformers for Dynamic Influence Maximization (`GLIE-GT`)
 
 **DTU/CSE/BTP/GP067** — Divyansh Singh, Garvit Gandhi, Kartikey Jindal  
 **Supervisor:** Dr. Sanjay Kumar, Department of Computer Science & Engineering, Delhi Technological University (DTU)
 
-This repository implements **Block-Greedy Sparse Edge-Conditioned Graph Transformers (`GLIE-GT`)** for static and prospective influence maximization, anchored by a **controlled $2 \times 2$ factorial evaluation (`NoMem` vs. `Mem` $\times$ `b=1` vs. `b=4`)**, matched idle 1-thread CPU & native `C++17 (-O3)` IMM baselines, fixed-world CELF verification, mechanistic hop/bridge diagnostics, and a group-fair outreach extension on SNAP department labels.
+This repository implements **Adaptive Block-Greedy Sparse Edge-Conditioned Graph Transformers (`GLIE-GT`)** for static and dynamic influence maximization, backed by a **Holm-Bonferroni corrected $2\times 2$ factorial audit**, **CSR-accelerated neural inference (`7.24x` sparse op speedup)**, **`GLIE-GT Hybrid` neural-CELF filtering**, **`GLIE-GT-Lite` (`24,665` params) distillation**, **Temporal Memory `A–F` decomposition (`Config F` decay gate)**, **isolated subprocess OS Peak RSS (`ru_maxrss`) telemetry**, and a **pre-registered one-shot evaluation** on three newly acquired unseen SNAP networks.
 
-> **Single-Source Reproducibility (`PAPER_RUN_ID`):** Every reported number, LaTeX table (`paper/tables/*.tex`), macro (`paper/generated_tables.tex`), figure (`paper/figures/`), Word report, PowerPoint deck, and Streamlit provenance summary (`results/demo_summary.json`) is generated automatically from immutable run artifacts pointed to by [`results/PAPER_RUN_ID.txt`](results/PAPER_RUN_ID.txt) plus [`results/factorial_2x2_verdict.json`](results/factorial_2x2_verdict.json) and [`results/three_changes_results.json`](results/three_changes_results.json).
+> **100% Single-Source Reproducibility (`PAPER_RUN_ID`):** Every reported LaTeX table (`paper/tables/*.tex`), macro (`paper/generated_tables.tex`), figure (`paper/figures/`), Word report, PowerPoint deck, and Streamlit provenance summary (`results/demo_summary.json`) derives deterministically from the single immutable directory [`results/runs/20261212_085103Z_master_conference_revision`](results/runs/20261212_085103Z_master_conference_revision) referenced by [`results/PAPER_RUN_ID.txt`](results/PAPER_RUN_ID.txt).
 
 ---
 
-## Key Verified Findings
+## Key Verified Findings (`20261212_085103Z_master_conference_revision`)
 
-### 1. Controlled $2\times 2$ Verdict: Memoryless Block Selection vs. Temporal Memory (`python -m src.factorial_verdict`)
-Using frozen `glie_gt.pt` on idle single-thread Apple M4 CPU (`reps=3` median timings) with identical past windows, future simulations, and **untouched final evaluation periods**:
-- **Detached Temporal Memory ($H_{t-1}$) Gives Unreliable Gains & Extra Cost:** Adds `5%–15%` runtime while yielding insignificant or zero effect on SocioPatterns High School (`+0.61, p=0.314` across 4 days; **`+0.00`** on untouched Day `4->5`) and Ask Ubuntu (`+1.06, p=0.844` in `2015`; **`+0.00`** in untouched `2016`), and negative effects on untouched `CollegeMsg W5` (`-4.78`) and `email-Eu-core W5` (`-3.65`), despite `+35.58` on isolated `sx-mathoverflow W5` (`-2.40` overall).
-- **Block Selection (`NoMem, b=4`) Drives Consistent `2.3x–3.6x` Speedups:** Cuts idle 1-thread latency across all 5 temporal datasets (`2.33x–2.47x` at `k=5`, `3.59x–3.63x` at `k=15`) and ties or exceeds `b=1` reach on untouched High School (`239.51` in `0.10s` vs `CELF 0.34s`), untouched Ask Ubuntu `2016` (`200.20`, `+16.39` over `Degree`), untouched `CollegeMsg W5` (`186.27`), and untouched `email-Eu-core W5` (`249.25 vs 239.91`).
-- **Candid Classical Baselines:** `CELF (Fixed-World)` runs faster on 1-thread Ask Ubuntu (`0.38s` vs `0.64s`) and leads 4-day High School (`255.44 vs 250.69`), while prefix `Degree` leads `CollegeMsg` (`234.30`/`197.15`), `email-Eu-core W5` (`251.43`), and `sx-mathoverflow` (`1861.71`).
+### 1. Overlap-Aware Adaptive Block Selection, `GLIE-GT Hybrid`, & `GLIE-GT-Lite`
+- **Curing Worst-Case Fixed-Block Spread Collapse:** While fixed `b=4` achieves `2.26x–3.94x` speedups, individual clustered windows fail (`CollegeMsg W2`: `84.8%` at `b=4`, `77.7%` at `b=8`). Our **Adaptive Block Decoder (`adaptive_block=True`, overlap threshold `0.25`, confidence `0.85`)** shrinks step block size $b_t \in \{1..8\}$ dynamically when candidate neighborhoods overlap—recovering **`CollegeMsg W2` to `93.4%`** (`[2,5,7,1]`), hitting **`100.0%–101.8%`** on `CollegeMsg W3` and `email-Eu-core`, holding exact `100.0%` parity on `ego-Facebook` (`1186.28` in `11.73s` vs `b=1 24.16s`), and achieving **`+87.34` higher reach than `b=1`** (`4058.33` vs `3970.99`) at **`2.65x` speedup** on unseen `110.3K`-node `wiki-talk-temporal`.
+- **`GLIE-GT Hybrid` Beats Naive Degree Filtering:** Selecting top-`100` vertices via one sparse GLIE-GT gradient pass before Fixed-World CELF avoids cluster collapse (`1181.63–1182.28` vs `Deg-100+CELF 1091.63` on `ego-Facebook`; `357.57–359.12` vs `285.73` on `CA-GrQc`) in **`0.42s–1.14s`** on 1-thread M4 CPU (faster than standalone CELF on `ego-Facebook`, `CA-HepTh`, and `CA-GrQc`).
+- **`GLIE-GT-Lite` (`24,665` params) & Distillation:** Cuts parameters `5.3x`, runs **`2.52x–3.95x` faster** than full `Adaptive` (`0.41s–4.44s`), retains `97.8%–103.6%` spread (`1193.65` on `ego-Facebook`), and trims OS Peak RSS by `31%` (`1,790.5 MB` vs `2,613.8 MB`).
 
-### 2. Strictly Causal Prospective Dynamic IM (`20261211_170637Z_full_conference_suite`, `k = 15`/window)
-All dynamic policies observe **only** prefix history $W_1 \dots W_t$ and vertices seen by cutoff $t_{\mathrm{cut}}$, and are scored **strictly** on future events ($> t_{\mathrm{cut}}$) under both `equal_events` and `equal_duration` windows:
+### 2. Pre-Registered One-Shot Frozen Generalization on Unseen SNAP Networks
+Checkpoints (`sha256` locked) and hypotheses (`results/preregistered_unseen_hypotheses.json`) were frozen **before** running a single pass on three unseen networks:
 
-| Windowing | Dataset | `Static-Freeze` (Inact %) | `Degree` | `CELF` (Fixed-World) | `GLIE` (Adapted) | `GLIE-GT` (Reset $H_{t-1}$) | `GLIE-GT` (Mem $H_{t-1}$) |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Equal Events | `CollegeMsg` | 192.73 (11.7%) | 229.21 (8.3%) | **233.74** (6.7%) | 231.90 (8.3%) | 228.47 (8.3%) | 228.28 (8.3%) |
-| Equal Events | `email-Eu-core` | 239.35 (0.0%) | 244.24 (0.0%) | 243.86 (0.0%) | 247.09 (0.0%) | 246.68 (0.0%) | **247.93** (0.0%) |
-| Equal Events | `sx-mathoverflow` | 1388.18 (10.0%) | **1873.53** (0.0%) | 1744.84 (3.3%) | 1849.62 (0.0%) | 1843.64 (0.0%) | 1846.85 (0.0%) |
-| Equal Duration | `CollegeMsg` | 119.83 (33.3%) | 138.91 (23.3%) | 135.03 (21.7%) | 139.48 (25.0%) | **140.51** (25.0%) | 137.29 (25.0%) |
-| Equal Duration | `email-Eu-core` | **224.08** (1.7%) | 218.01 (1.7%) | 220.44 (1.7%) | 221.72 (1.7%) | 220.41 (3.3%) | 218.99 (3.3%) |
-| Equal Duration | `sx-mathoverflow` | 1496.73 (13.3%) | **1780.81** (3.3%) | 1614.87 (5.0%) | 1738.73 (1.7%) | 1739.15 (1.7%) | 1740.42 (1.7%) |
+| Dataset | Setting | `Degree` | `CELF (FW)` | `IMM (C++ -O3)` | `GLIE-GT (b=1)` | `GLIE-GT (Adapt)` | `Lite (Adapt)` | `GLIE-GT Hybrid` | `Mem-F` |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **`p2p-Gnutella08`** (`6.3K N`) | Static WC (`k=20`) | 591.00 (`0.01s`) | 735.54 (`0.76s`) | 734.71 (`0.04s`) | 728.97 (`6.12s`) | 727.19 (`1.27s`) | 714.20 (`0.49s`) | **735.83** (`0.59s`) | -- |
+| **`soc-sign-bitcoinotc`** (`5.6K N`) | Signed Trust (`k=15`) | 38.07 (`0.01s`) | 37.27 (`0.21s`) | **38.16** (`0.02s`) | 37.88 (`2.73s`) | 36.57 (`0.84s`) | 37.20 (`0.36s`) | 37.63 (`0.18s`) | 37.72 (`0.99s`) |
+| **`wiki-talk-temporal`** (`110.3K N`) | 250K Tail (`k=15`) | 3382.41 (`0.06s`) | 4064.85 (`1.08s`) | **4126.69** (`0.05s`) | 3970.99 (`39.26s`) | 4058.33 (`14.82s`) | 3908.08 (`4.27s`) | 4097.47 (`1.39s`) | 4043.74 (`14.64s`) |
 
-### 2. Matched Single-Thread M4 CPU Static Benchmarks (`k = 20`, 10,000 Shared Live-Edge Worlds)
-- **Pareto Trade-Off (`b = 1 -> b = 4`):** On `ego-Facebook`, moving from block size $b=1$ to $b=4$ cuts 1-thread CPU selection time from **31.30s -> 8.00s** (total 31.66s -> 8.36s; multi-thread historical 13.45s -> 3.42s) while preserving `10K`-world spread (`1186.28` vs `1186.01`).
-- **Fixed-World CELF & C++ IMM:** Vectorized `CELF (Fixed-World)` (`1204.41`, `454.97`, `488.15`, `357.57` across the 4 static WC graphs in `1.31s–3.69s`) and compiled `IMM (C++ -O3)` (`0.10s–0.63s`, `1205.17` on `ego-Facebook`) beat single-thread `GLIE-GT` on 3 of 4 WC graphs, while `GLIE-Adapted (CELF)` tops `CA-HepTh` (`494.85`) and `CA-GrQc` (`362.13`) and `GLIE-Orig (CELF)` reaches `1203.68` on `ego-Facebook`.
-- **Cross-Regime (`2,000` Shared Worlds):** `GLIE-GT (b=1)` leads `CA-GrQc (Constant-IC p=0.10)` by **+42.30 nodes** (`458.73` vs Fixed-World `CELF` `416.43`), whereas `CELF (Fixed-World)` wins both Linear Threshold tasks (`470.46` vs `454.60` on `CA-GrQc`; `406.84` vs `394.40` on `CollegeMsg-T1`).
-- **Diagnostics & Fairness (`email-Eu-core` Departments):**
-  - **Hop Radius:** `30.7%` (`ego-Facebook` WC) and `19.2%` (`CA-GrQc` Const-`0.10`) of real IC activations happen at hop $>4$; a 6-hop gate lifts `ego-Facebook` to `1204.41`, while a 2-hop gate drops `CA-GrQc Const-0.10` by `-28.29` nodes.
-  - **Cut-Bridge Validation (`nx.bridges`):** Degree-matched non-leaf cut bridges earn higher attention on `CA-HepTh` (`2.171` vs `1.651`) and `CA-GrQc` (`2.820` vs `1.464`), while `ego-Facebook` has `0` non-leaf cut bridges; muting bridge attention flips `0–1` seeds.
-  - **Group Fairness (`email-Eu-core-department-labels`):** `Fair-Maximin` lifts the least-served department activation fraction to **`0.3297`** (halving disparity to **`0.0349`** from `GLIE-GT`'s `0.0639`, total reach `335.06` vs `349.88`).
-  - **Three Sequential Refinements (`results/three_changes_results.json`, `python -m src.three_changes_experiment`):**
-    1. **Block Size $b=2$ at $k=5$ (Zero Retraining):** Cuts rounds $5\to 3$ (`1.59x–1.66x` faster), matching `b=1` spread across static graphs (`934.12` on `ego-Facebook`) and boosting `CollegeMsg` prospective spread (`121.74` vs `114.78`).
-    2. **Tomorrow-Target Training (`G_t -> G_{t+1}`):** Lower held-out next-period MAE (`2.325 -> 2.217`) and prospective `b=2, k=15` gains on `CollegeMsg` (`+5.06` eq-events, `+4.46` eq-duration, `+13.49` at `k=5` eq-duration) and `sx-mathoverflow` (`+8.53` eq-events).
-    3. **Offline Class-A vs Class-B Marginal Contrast:** Lifts held-out cross-cluster preference accuracy (`97.3% -> 98.7%`) and lifts `equal_duration k=15, b=2` prospective reach across all 3 SNAP streams (`+3.36` `CollegeMsg`, `+2.52` `email-Eu-core`, `+2.90` `sx-mathoverflow`) with zero inference simulation overhead.
+### 3. Corrected $2\times 2$ Factorial, Temporal Memory `A–F`, & Controlled 5-Seed Study
+- **Corrected $2\times 2$ Contrasts (`src/factorial_verdict.py`):** Per-cell tests with 95% CIs and Holm-Bonferroni correction (`p_holm`) show strong memory-block interactions on retrospective windows (`CollegeMsg W5`: `Mem(b=1)=-13.23`, `Mem(b=4)=+3.67`, interaction `+16.91`; `email-Eu-core W5`: `b=1:+2.26`, `b=4:-9.55`), and zero difference (`+0.00`) on retrospective High School Day `4->5` and Ask Ubuntu `2016 tail`.
+- **Memory Decomposition `A–F` & `Config F` Decay Gate (`130,314` params):** Isolating `GraphOnly (A)`, `+PrevDeg (B)`, `+PrevSeeds (C)`, `+PrevHidden (D)`, `AllFixed (E)`, and `LearnedDecayGate (F)` shows `Config F` lifts `CollegeMsg` by **`+10.78`** over `A` and flips `sx-mathoverflow` from `-6.37` (`E`) to `+1.41`.
+- **Controlled 5-Seed Objective Study:** Training with identical datasets/epochs (`35`) across 5 seeds (`{42,123,456,789,999}`) halves static MAE seed variance (`0.0252 -> 0.0105`), while synthetic held-out future MAE remains similar (`1.937` vs `1.995`).
+- **True OS Peak RSS (`ru_maxrss`) & Classical Baselines:** Isolated subprocess Peak RSS reveals PyTorch transformer attention uses `1.80–2.61 GB` on `Wiki-Vote`/`ego-Facebook`, vs `1.27–1.79 GB` (`Lite`), `472–1,077 MB` (`Hybrid`), and `85–213 MB` (`C++ IMM`/`CELF`). Compiled `C++ IMM` remains fastest on single-thread Weighted Cascade (`0.02s–0.40s`), whereas `GLIE-GT (b=1)` excels under zero-shot `Constant-IC (p=0.10)` (`458.73` vs CELF `416.43` on `CA-GrQc`).
 
 ---
 
 ## Repository Structure
 
 ```text
-├── app.py                              # Interactive Streamlit UI (live vs historical provenance, WC/Const-IC/LT, b in {1,2,4})
+├── app.py                              # Interactive Streamlit UI (Adaptive-Block, Hybrid, Lite, live vs historical provenance)
 ├── requirements.txt                    # Python dependencies
 ├── tests/
 │   ├── test_diffusion.py               # Live-edge world & fixed-world greedy invariants
-│   └── test_temporal_correctness.py    # Strict prospective causality, global_id alignment, rescoring & manifest checks
-├── checkpoints/                        # Verified weights: glie.pt (33,537), glie_gt.pt (129,929), glie_orig.pt (27,073), s42/123/999, h2/h4/h6
+│   └── test_temporal_correctness.py    # 10+ causality, Holm-Bonferroni, Adaptive/Hybrid/Lite, Memory A-F, & trust-exclusion tests (13/13)
+├── checkpoints/                        # Frozen weights: glie, glie_gt, glie_orig, glie_gt_lite, glie_gt_lite_distilled, glie_gt_mem_f, s42/123/999, h2/h4/h6
 ├── src/
-│   ├── cpp_imm/imm_solver.cpp          # Native C++17 (-O3) martingale IMM solver (auto-compiled by src/baselines.py)
-│   ├── live_edges.py                   # Common random live-edge worlds for IC and LT
-│   ├── prospective_dynamic.py          # Strictly causal prospective Regime A & Regime B evaluator
-│   ├── convincing_benchmarks.py        # Matched 1-thread CPU, GLIE-Orig, 3-seed variance & k x b Pareto matrix
-│   ├── model_diagnostics.py            # Hop cutoff/gate comparison, block overlap rescoring, causal bridges, win/loss, fairness
-│   ├── run_manifest.py                 # Immutable run directories + SHA-256 + live param counter + PAPER_RUN_ID
-│   ├── run_full_benchmark.py           # Full reproducible conference suite orchestrator
-│   ├── build_all_artifacts.py          # Single-source generator -> paper/tables/, paper/figures/, report, slides, demo_summary
+│   ├── cpp_imm/imm_solver.cpp          # Native C++17 (-O3) martingale IMM solver
+│   ├── models.py                       # CSR sparse propagation (7.24x), GLIE-GT, GLIE-GT-Lite, Config F decay_gate, Adaptive-Block & Hybrid decoders
+│   ├── data_loader.py                  # 13 SNAP & empirical datasets (incl. Gnutella08, Bitcoin OTC, wiki-talk-temporal)
+│   ├── factorial_verdict.py            # Per-cell, interaction, CI95, Holm-Bonferroni & min..max retention evaluator
+│   ├── convincing_benchmarks.py        # 10-rep median/IQR + isolated subprocess OS Peak RSS (`ru_maxrss`)
+│   ├── master_revision_suite.py        # Single-source master benchmark & pre-registered unseen suite runner
+│   ├── build_all_artifacts.py          # Single-source LaTeX, figures, report, slides & demo_summary generator
 │   └── quick_reproduce.py              # <2 min smoke check, unit tests & sample results table
 ├── results/
-│   ├── PAPER_RUN_ID.txt                # Active immutable run ID (20261211_170637Z_full_conference_suite)
-│   └── runs/20261211_170637Z_full_conference_suite/  # All verified JSONs + manifest.json
+│   ├── PAPER_RUN_ID.txt                # Active single-source run (20261212_085103Z_master_conference_revision)
+│   ├── preregistered_unseen_hypotheses.json
+│   └── runs/20261212_085103Z_master_conference_revision/
 └── paper/
-    ├── main.tex / generated_tables.tex # 10-page IEEEtran source compiled cleanly via Tectonic
-    ├── tables/                         # Auto-generated LaTeX tables
-    ├── figures/                        # Vector PDF & PNG plots (pareto_latency_vs_spread, prospective, fairness, ...)
+    ├── main.tex / main.pdf             # Focused Adaptive Block-Greedy IEEEtran manuscript + Supplementary Appendix (14 pages, 0 Overfull hbox)
+    ├── generated_tables.tex / tables/  # Stamped single-source macros & LaTeX tables
+    ├── figures/                        # Vector PDF & PNG plots (incl. adaptive_hybrid_lite, memory_af_and_unseen, pareto)
     └── GLIE_GT_Conference_Paper.zip    # Overleaf-ready source archive
 ```
 
@@ -78,23 +67,23 @@ All dynamic policies observe **only** prefix history $W_1 \dots W_t$ and vertice
 ## Quick Reproduction & Verification
 
 ```bash
-# 1. Verify diffusion, temporal causality & manifest invariants (~0.4s)
+# 1. Run full automated unit test suite (13 tests covering diffusion, causality, Adaptive/Hybrid/Lite, Holm, Memory A-F, Bitcoin OTC)
 python -m unittest discover -s tests -v
 
-# 2. Run quick (<2 min) environment check + CA-GrQc & CollegeMsg smoke benchmark
+# 2. Quick (<2 min) smoke check & environment verification
 python -m src.quick_reproduce
 
-# 3. Rebuild all LaTeX tables, vector PDF/PNG figures, report, slides & demo summary from saved run
+# 3. Rebuild ALL LaTeX tables, vector PDF/PNG figures, Word report, PPTX slides & demo_summary.json from PAPER_RUN_ID
 python -m src.build_all_artifacts
 
-# 4. Run full end-to-end immutable conference benchmark suite (creates new results/runs/<id>/)
-python -m src.run_full_benchmark
+# 4. Run full master revision benchmark suite (creates new immutable results/runs/<id>/)
+python -m src.master_revision_suite
 
-# 5. Launch interactive Streamlit dashboard (with live vs historical provenance banner)
+# 5. Launch interactive Streamlit dashboard
 streamlit run app.py
 
-# 6. Compile IEEEtran conference PDF locally via Tectonic
+# 6. Compile IEEEtran conference PDF cleanly via Tectonic
 cd paper && tectonic -X compile main.tex
 ```
 
-For full architecture notes and handover history, see [`HANDOVER.md`](HANDOVER.md).
+For full architecture details and change log, see [`HANDOVER.md`](HANDOVER.md).

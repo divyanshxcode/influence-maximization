@@ -1,0 +1,2266 @@
+{
+  "checkpoint": "checkpoints/glie_gt.pt",
+  "checkpoint_sha256": "c1b47497836b0a4253b635126516ec21accd649eb0f4cab600d38317bd6b4c37",
+  "torch_num_threads": 1,
+  "reps_per_decision": 3,
+  "school": {
+    "all_windows": {
+      "arms": {
+        "Degree": {
+          "mean_reach": 239.71,
+          "across_window_sd": 22.73,
+          "mean_time_sec": 0.0001,
+          "median_time_sec": 0.0001,
+          "iqr_time_sec": 0.0,
+          "mean_inactive_pct": 5.0
+        },
+        "CELF (Fixed-World)": {
+          "mean_reach": 255.44,
+          "across_window_sd": 18.43,
+          "mean_time_sec": 0.3104,
+          "median_time_sec": 0.3022,
+          "iqr_time_sec": 0.0218,
+          "mean_inactive_pct": 5.0
+        },
+        "GLIE-GT (NoMem, b=1)": {
+          "mean_reach": 247.24,
+          "across_window_sd": 8.92,
+          "mean_time_sec": 0.1869,
+          "median_time_sec": 0.1845,
+          "iqr_time_sec": 0.0145,
+          "mean_inactive_pct": 5.0
+        },
+        "GLIE-GT (Mem, b=1)": {
+          "mean_reach": 246.34,
+          "across_window_sd": 6.78,
+          "mean_time_sec": 0.1966,
+          "median_time_sec": 0.19,
+          "iqr_time_sec": 0.0087,
+          "mean_inactive_pct": 5.0
+        },
+        "GLIE-GT (NoMem, b=4)": {
+          "mean_reach": 250.69,
+          "across_window_sd": 16.27,
+          "mean_time_sec": 0.0814,
+          "median_time_sec": 0.0791,
+          "iqr_time_sec": 0.0062,
+          "mean_inactive_pct": 0.0
+        },
+        "GLIE-GT (Mem, b=4)": {
+          "mean_reach": 252.8,
+          "across_window_sd": 16.32,
+          "mean_time_sec": 0.0915,
+          "median_time_sec": 0.0883,
+          "iqr_time_sec": 0.005,
+          "mean_inactive_pct": 5.0
+        }
+      },
+      "retention_b4_vs_b1_nomem": {
+        "mean_pct": 101.46,
+        "min_pct": 96.16,
+        "max_pct": 111.64,
+        "windows_losing_gt_5pct": 0,
+        "num_windows": 4
+      },
+      "factorial": {
+        "memory_b1": {
+          "mean": -0.9,
+          "ci95_low": -1.47,
+          "ci95_high": -0.32,
+          "se_mc": 0.294,
+          "se_window": 1.23,
+          "p_raw": 0.314054
+        },
+        "memory_b4": {
+          "mean": 2.11,
+          "ci95_low": 1.59,
+          "ci95_high": 2.63,
+          "se_mc": 0.266,
+          "se_window": 1.798,
+          "p_raw": 0.0
+        },
+        "memory_avg_contrast": {
+          "mean": 0.61,
+          "ci95_low": 0.44,
+          "ci95_high": 0.77,
+          "se_mc": 0.085,
+          "se_window": 0.365,
+          "p_raw": 0.0
+        },
+        "memory_block_interaction": {
+          "mean": 3.01,
+          "ci95_low": 1.97,
+          "ci95_high": 4.06,
+          "se_mc": 0.534,
+          "se_window": 2.993,
+          "p_raw": 0.009598
+        },
+        "block4_vs_1_avg": {
+          "mean": 4.95,
+          "ci95_low": 3.93,
+          "ci95_high": 5.97,
+          "se_mc": 0.521,
+          "se_window": 7.971,
+          "p_raw": 0.000124
+        },
+        "memory_effect_b1": -0.9,
+        "memory_effect_b4": 2.11,
+        "memory_main_effect": 0.61,
+        "block4_vs_1_main_effect": 4.95,
+        "block_speedup_nomem": 2.33,
+        "block_speedup_mem": 2.15
+      }
+    },
+    "untouched_final": {
+      "arms": {
+        "Degree": {
+          "mean_reach": 226.81,
+          "across_window_sd": 0.0,
+          "mean_time_sec": 0.0001,
+          "median_time_sec": 0.0001,
+          "iqr_time_sec": 0.0,
+          "mean_inactive_pct": 0.0
+        },
+        "CELF (Fixed-World)": {
+          "mean_reach": 239.51,
+          "across_window_sd": 0.0,
+          "mean_time_sec": 0.2859,
+          "median_time_sec": 0.2859,
+          "iqr_time_sec": 0.0,
+          "mean_inactive_pct": 0.0
+        },
+        "GLIE-GT (NoMem, b=1)": {
+          "mean_reach": 238.91,
+          "across_window_sd": 0.0,
+          "mean_time_sec": 0.1748,
+          "median_time_sec": 0.1748,
+          "iqr_time_sec": 0.0,
+          "mean_inactive_pct": 0.0
+        },
+        "GLIE-GT (Mem, b=1)": {
+          "mean_reach": 238.91,
+          "across_window_sd": 0.0,
+          "mean_time_sec": 0.1886,
+          "median_time_sec": 0.1886,
+          "iqr_time_sec": 0.0,
+          "mean_inactive_pct": 0.0
+        },
+        "GLIE-GT (NoMem, b=4)": {
+          "mean_reach": 239.51,
+          "across_window_sd": 0.0,
+          "mean_time_sec": 0.0774,
+          "median_time_sec": 0.0774,
+          "iqr_time_sec": 0.0,
+          "mean_inactive_pct": 0.0
+        },
+        "GLIE-GT (Mem, b=4)": {
+          "mean_reach": 239.51,
+          "across_window_sd": 0.0,
+          "mean_time_sec": 0.0868,
+          "median_time_sec": 0.0868,
+          "iqr_time_sec": 0.0,
+          "mean_inactive_pct": 0.0
+        }
+      },
+      "retention_b4_vs_b1_nomem": {
+        "mean_pct": 100.25,
+        "min_pct": 100.25,
+        "max_pct": 100.25,
+        "windows_losing_gt_5pct": 0,
+        "num_windows": 1
+      },
+      "factorial": {
+        "memory_b1": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": null,
+          "p_raw": 1.0,
+          "p_holm": 1.0
+        },
+        "memory_b4": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": null,
+          "p_raw": 1.0,
+          "p_holm": 1.0
+        },
+        "memory_avg_contrast": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": null,
+          "p_raw": 1.0,
+          "p_holm": 1.0
+        },
+        "memory_block_interaction": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": null,
+          "p_raw": 1.0,
+          "p_holm": 1.0
+        },
+        "block4_vs_1_avg": {
+          "mean": 0.59,
+          "ci95_low": -0.74,
+          "ci95_high": 1.93,
+          "se_mc": 0.682,
+          "se_window": null,
+          "p_raw": 0.38201
+        },
+        "memory_effect_b1": 0.0,
+        "memory_effect_b4": 0.0,
+        "memory_main_effect": 0.0,
+        "block4_vs_1_main_effect": 0.59,
+        "block_speedup_nomem": 2.26,
+        "block_speedup_mem": 2.17
+      }
+    },
+    "windows": [
+      {
+        "history": "2013-12-02",
+        "future": "2013-12-03",
+        "untouched": false,
+        "history_nodes": 312,
+        "future_events": 47338,
+        "times": {
+          "Degree": 0.0001,
+          "CELF (Fixed-World)": 0.2986,
+          "GLIE-GT (NoMem, b=1)": 0.1893,
+          "GLIE-GT (Mem, b=1)": 0.1909,
+          "GLIE-GT (NoMem, b=4)": 0.0808,
+          "GLIE-GT (Mem, b=4)": 0.0891
+        },
+        "means": {
+          "Degree": 266.88,
+          "CELF (Fixed-World)": 280.58,
+          "GLIE-GT (NoMem, b=1)": 245.38,
+          "GLIE-GT (Mem, b=1)": 245.38,
+          "GLIE-GT (NoMem, b=4)": 273.94,
+          "GLIE-GT (Mem, b=4)": 273.94
+        },
+        "inactive_pct": {
+          "Degree": 0.0,
+          "CELF (Fixed-World)": 0.0,
+          "GLIE-GT (NoMem, b=1)": 0.0,
+          "GLIE-GT (Mem, b=1)": 0.0,
+          "GLIE-GT (NoMem, b=4)": 0.0,
+          "GLIE-GT (Mem, b=4)": 0.0
+        }
+      },
+      {
+        "history": "2013-12-03",
+        "future": "2013-12-04",
+        "untouched": false,
+        "history_nodes": 310,
+        "future_events": 40174,
+        "times": {
+          "Degree": 0.0001,
+          "CELF (Fixed-World)": 0.3514,
+          "GLIE-GT (NoMem, b=1)": 0.2037,
+          "GLIE-GT (Mem, b=1)": 0.2179,
+          "GLIE-GT (NoMem, b=4)": 0.091,
+          "GLIE-GT (Mem, b=4)": 0.1023
+        },
+        "means": {
+          "Degree": 249.05,
+          "CELF (Fixed-World)": 257.58,
+          "GLIE-GT (NoMem, b=1)": 259.89,
+          "GLIE-GT (Mem, b=1)": 255.36,
+          "GLIE-GT (NoMem, b=4)": 249.91,
+          "GLIE-GT (Mem, b=4)": 257.37
+        },
+        "inactive_pct": {
+          "Degree": 0.0,
+          "CELF (Fixed-World)": 0.0,
+          "GLIE-GT (NoMem, b=1)": 0.0,
+          "GLIE-GT (Mem, b=1)": 0.0,
+          "GLIE-GT (NoMem, b=4)": 0.0,
+          "GLIE-GT (Mem, b=4)": 0.0
+        }
+      },
+      {
+        "history": "2013-12-04",
+        "future": "2013-12-05",
+        "untouched": false,
+        "history_nodes": 303,
+        "future_events": 37279,
+        "times": {
+          "Degree": 0.0001,
+          "CELF (Fixed-World)": 0.3058,
+          "GLIE-GT (NoMem, b=1)": 0.1796,
+          "GLIE-GT (Mem, b=1)": 0.1891,
+          "GLIE-GT (NoMem, b=4)": 0.0764,
+          "GLIE-GT (Mem, b=4)": 0.0876
+        },
+        "means": {
+          "Degree": 216.08,
+          "CELF (Fixed-World)": 244.1,
+          "GLIE-GT (NoMem, b=1)": 244.78,
+          "GLIE-GT (Mem, b=1)": 245.71,
+          "GLIE-GT (NoMem, b=4)": 239.39,
+          "GLIE-GT (Mem, b=4)": 240.38
+        },
+        "inactive_pct": {
+          "Degree": 20.0,
+          "CELF (Fixed-World)": 20.0,
+          "GLIE-GT (NoMem, b=1)": 20.0,
+          "GLIE-GT (Mem, b=1)": 20.0,
+          "GLIE-GT (NoMem, b=4)": 0.0,
+          "GLIE-GT (Mem, b=4)": 20.0
+        }
+      },
+      {
+        "history": "2013-12-05",
+        "future": "2013-12-06",
+        "untouched": true,
+        "history_nodes": 295,
+        "future_events": 34937,
+        "times": {
+          "Degree": 0.0001,
+          "CELF (Fixed-World)": 0.2859,
+          "GLIE-GT (NoMem, b=1)": 0.1748,
+          "GLIE-GT (Mem, b=1)": 0.1886,
+          "GLIE-GT (NoMem, b=4)": 0.0774,
+          "GLIE-GT (Mem, b=4)": 0.0868
+        },
+        "means": {
+          "Degree": 226.81,
+          "CELF (Fixed-World)": 239.51,
+          "GLIE-GT (NoMem, b=1)": 238.91,
+          "GLIE-GT (Mem, b=1)": 238.91,
+          "GLIE-GT (NoMem, b=4)": 239.51,
+          "GLIE-GT (Mem, b=4)": 239.51
+        },
+        "inactive_pct": {
+          "Degree": 0.0,
+          "CELF (Fixed-World)": 0.0,
+          "GLIE-GT (NoMem, b=1)": 0.0,
+          "GLIE-GT (Mem, b=1)": 0.0,
+          "GLIE-GT (NoMem, b=4)": 0.0,
+          "GLIE-GT (Mem, b=4)": 0.0
+        }
+      }
+    ]
+  },
+  "ubuntu": {
+    "dev_2015": {
+      "arms": {
+        "Degree": {
+          "mean_reach": 270.31,
+          "across_window_sd": 58.27,
+          "mean_time_sec": 0.0027,
+          "median_time_sec": 0.0028,
+          "iqr_time_sec": 0.0001,
+          "mean_inactive_pct": 0.0
+        },
+        "CELF (Fixed-World)": {
+          "mean_reach": 270.87,
+          "across_window_sd": 58.13,
+          "mean_time_sec": 0.3827,
+          "median_time_sec": 0.386,
+          "iqr_time_sec": 0.0235,
+          "mean_inactive_pct": 0.0
+        },
+        "GLIE-GT (NoMem, b=1)": {
+          "mean_reach": 270.91,
+          "across_window_sd": 58.39,
+          "mean_time_sec": 1.3876,
+          "median_time_sec": 1.4243,
+          "iqr_time_sec": 0.0886,
+          "mean_inactive_pct": 0.0
+        },
+        "GLIE-GT (Mem, b=1)": {
+          "mean_reach": 270.92,
+          "across_window_sd": 58.37,
+          "mean_time_sec": 1.5481,
+          "median_time_sec": 1.5757,
+          "iqr_time_sec": 0.1638,
+          "mean_inactive_pct": 0.0
+        },
+        "GLIE-GT (NoMem, b=4)": {
+          "mean_reach": 271.82,
+          "across_window_sd": 56.66,
+          "mean_time_sec": 0.5974,
+          "median_time_sec": 0.6082,
+          "iqr_time_sec": 0.0597,
+          "mean_inactive_pct": 0.0
+        },
+        "GLIE-GT (Mem, b=4)": {
+          "mean_reach": 273.93,
+          "across_window_sd": 54.37,
+          "mean_time_sec": 0.6946,
+          "median_time_sec": 0.7056,
+          "iqr_time_sec": 0.0721,
+          "mean_inactive_pct": 0.0
+        }
+      },
+      "retention_b4_vs_b1_nomem": {
+        "mean_pct": 100.55,
+        "min_pct": 100.0,
+        "max_pct": 104.69,
+        "windows_losing_gt_5pct": 0,
+        "num_windows": 11
+      },
+      "factorial": {
+        "memory_b1": {
+          "mean": 0.01,
+          "ci95_low": -0.09,
+          "ci95_high": 0.12,
+          "se_mc": 0.054,
+          "se_window": 0.011,
+          "p_raw": 0.843654
+        },
+        "memory_b4": {
+          "mean": 2.11,
+          "ci95_low": 1.84,
+          "ci95_high": 2.38,
+          "se_mc": 0.137,
+          "se_window": 2.108,
+          "p_raw": 0.0
+        },
+        "memory_avg_contrast": {
+          "mean": 1.06,
+          "ci95_low": 0.92,
+          "ci95_high": 1.2,
+          "se_mc": 0.074,
+          "se_window": 1.054,
+          "p_raw": 0.0
+        },
+        "memory_block_interaction": {
+          "mean": 2.1,
+          "ci95_low": 1.81,
+          "ci95_high": 2.39,
+          "se_mc": 0.147,
+          "se_window": 2.109,
+          "p_raw": 0.0
+        },
+        "block4_vs_1_avg": {
+          "mean": 1.96,
+          "ci95_low": 1.6,
+          "ci95_high": 2.32,
+          "se_mc": 0.184,
+          "se_window": 1.396,
+          "p_raw": 0.0
+        },
+        "memory_effect_b1": 0.01,
+        "memory_effect_b4": 2.11,
+        "memory_main_effect": 1.06,
+        "block4_vs_1_main_effect": 1.96,
+        "block_speedup_nomem": 2.34,
+        "block_speedup_mem": 2.23
+      }
+    },
+    "untouched_2016": {
+      "arms": {
+        "Degree": {
+          "mean_reach": 183.81,
+          "across_window_sd": 50.17,
+          "mean_time_sec": 0.0032,
+          "median_time_sec": 0.0032,
+          "iqr_time_sec": 0.0001,
+          "mean_inactive_pct": 10.0
+        },
+        "CELF (Fixed-World)": {
+          "mean_reach": 200.2,
+          "across_window_sd": 49.81,
+          "mean_time_sec": 0.4025,
+          "median_time_sec": 0.4025,
+          "iqr_time_sec": 0.0351,
+          "mean_inactive_pct": 10.0
+        },
+        "GLIE-GT (NoMem, b=1)": {
+          "mean_reach": 200.2,
+          "across_window_sd": 49.81,
+          "mean_time_sec": 1.4685,
+          "median_time_sec": 1.4685,
+          "iqr_time_sec": 0.0946,
+          "mean_inactive_pct": 10.0
+        },
+        "GLIE-GT (Mem, b=1)": {
+          "mean_reach": 200.2,
+          "across_window_sd": 49.81,
+          "mean_time_sec": 1.6924,
+          "median_time_sec": 1.6924,
+          "iqr_time_sec": 0.1727,
+          "mean_inactive_pct": 10.0
+        },
+        "GLIE-GT (NoMem, b=4)": {
+          "mean_reach": 200.2,
+          "across_window_sd": 49.81,
+          "mean_time_sec": 0.6414,
+          "median_time_sec": 0.6414,
+          "iqr_time_sec": 0.0528,
+          "mean_inactive_pct": 10.0
+        },
+        "GLIE-GT (Mem, b=4)": {
+          "mean_reach": 200.2,
+          "across_window_sd": 49.81,
+          "mean_time_sec": 0.7156,
+          "median_time_sec": 0.7156,
+          "iqr_time_sec": 0.0401,
+          "mean_inactive_pct": 10.0
+        }
+      },
+      "retention_b4_vs_b1_nomem": {
+        "mean_pct": 100.0,
+        "min_pct": 100.0,
+        "max_pct": 100.0,
+        "windows_losing_gt_5pct": 0,
+        "num_windows": 2
+      },
+      "factorial": {
+        "memory_b1": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": 0.0,
+          "p_raw": 1.0,
+          "p_holm": 1.0
+        },
+        "memory_b4": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": 0.0,
+          "p_raw": 1.0,
+          "p_holm": 1.0
+        },
+        "memory_avg_contrast": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": 0.0,
+          "p_raw": 1.0,
+          "p_holm": 1.0
+        },
+        "memory_block_interaction": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": 0.0,
+          "p_raw": 1.0,
+          "p_holm": 1.0
+        },
+        "block4_vs_1_avg": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": 0.0,
+          "p_raw": 1.0
+        },
+        "memory_effect_b1": 0.0,
+        "memory_effect_b4": 0.0,
+        "memory_main_effect": 0.0,
+        "block4_vs_1_main_effect": 0.0,
+        "block_speedup_nomem": 2.29,
+        "block_speedup_mem": 2.37
+      }
+    },
+    "windows": [
+      {
+        "history": "2015-01",
+        "future": "2015-02",
+        "untouched": false,
+        "history_nodes": 6449,
+        "future_events": 11462,
+        "times": {
+          "Degree": 0.0024,
+          "CELF (Fixed-World)": 0.3449,
+          "GLIE-GT (NoMem, b=1)": 1.2293,
+          "GLIE-GT (Mem, b=1)": 1.2663,
+          "GLIE-GT (NoMem, b=4)": 0.5202,
+          "GLIE-GT (Mem, b=4)": 0.5775
+        },
+        "means": {
+          "Degree": 217.42,
+          "CELF (Fixed-World)": 217.42,
+          "GLIE-GT (NoMem, b=1)": 217.42,
+          "GLIE-GT (Mem, b=1)": 217.42,
+          "GLIE-GT (NoMem, b=4)": 217.42,
+          "GLIE-GT (Mem, b=4)": 217.42
+        },
+        "inactive_pct": {
+          "Degree": 0.0,
+          "CELF (Fixed-World)": 0.0,
+          "GLIE-GT (NoMem, b=1)": 0.0,
+          "GLIE-GT (Mem, b=1)": 0.0,
+          "GLIE-GT (NoMem, b=4)": 0.0,
+          "GLIE-GT (Mem, b=4)": 0.0
+        }
+      },
+      {
+        "history": "2015-02",
+        "future": "2015-03",
+        "untouched": false,
+        "history_nodes": 6130,
+        "future_events": 14246,
+        "times": {
+          "Degree": 0.0024,
+          "CELF (Fixed-World)": 0.3442,
+          "GLIE-GT (NoMem, b=1)": 1.1628,
+          "GLIE-GT (Mem, b=1)": 1.3159,
+          "GLIE-GT (NoMem, b=4)": 0.5156,
+          "GLIE-GT (Mem, b=4)": 0.6436
+        },
+        "means": {
+          "Degree": 269.22,
+          "CELF (Fixed-World)": 269.22,
+          "GLIE-GT (NoMem, b=1)": 279.7,
+          "GLIE-GT (Mem, b=1)": 279.7,
+          "GLIE-GT (NoMem, b=4)": 279.7,
+          "GLIE-GT (Mem, b=4)": 279.7
+        },
+        "inactive_pct": {
+          "Degree": 0.0,
+          "CELF (Fixed-World)": 0.0,
+          "GLIE-GT (NoMem, b=1)": 0.0,
+          "GLIE-GT (Mem, b=1)": 0.0,
+          "GLIE-GT (NoMem, b=4)": 0.0,
+          "GLIE-GT (Mem, b=4)": 0.0
+        }
+      },
+      {
+        "history": "2015-03",
+        "future": "2015-04",
+        "untouched": false,
+        "history_nodes": 7284,
+        "future_events": 16220,
+        "times": {
+          "Degree": 0.0028,
+          "CELF (Fixed-World)": 0.3861,
+          "GLIE-GT (NoMem, b=1)": 1.4504,
+          "GLIE-GT (Mem, b=1)": 1.604,
+          "GLIE-GT (NoMem, b=4)": 0.6062,
+          "GLIE-GT (Mem, b=4)": 0.7056
+        },
+        "means": {
+          "Degree": 343.27,
+          "CELF (Fixed-World)": 343.27,
+          "GLIE-GT (NoMem, b=1)": 343.27,
+          "GLIE-GT (Mem, b=1)": 343.27,
+          "GLIE-GT (NoMem, b=4)": 343.27,
+          "GLIE-GT (Mem, b=4)": 343.27
+        },
+        "inactive_pct": {
+          "Degree": 0.0,
+          "CELF (Fixed-World)": 0.0,
+          "GLIE-GT (NoMem, b=1)": 0.0,
+          "GLIE-GT (Mem, b=1)": 0.0,
+          "GLIE-GT (NoMem, b=4)": 0.0,
+          "GLIE-GT (Mem, b=4)": 0.0
+        }
+      },
+      {
+        "history": "2015-04",
+        "future": "2015-05",
+        "untouched": false,
+        "history_nodes": 7470,
+        "future_events": 16835,
+        "times": {
+          "Degree": 0.0029,
+          "CELF (Fixed-World)": 0.3934,
+          "GLIE-GT (NoMem, b=1)": 1.5079,
+          "GLIE-GT (Mem, b=1)": 1.6426,
+          "GLIE-GT (NoMem, b=4)": 0.6334,
+          "GLIE-GT (Mem, b=4)": 0.7339
+        },
+        "means": {
+          "Degree": 336.11,
+          "CELF (Fixed-World)": 336.11,
+          "GLIE-GT (NoMem, b=1)": 336.11,
+          "GLIE-GT (Mem, b=1)": 336.11,
+          "GLIE-GT (NoMem, b=4)": 336.11,
+          "GLIE-GT (Mem, b=4)": 336.11
+        },
+        "inactive_pct": {
+          "Degree": 0.0,
+          "CELF (Fixed-World)": 0.0,
+          "GLIE-GT (NoMem, b=1)": 0.0,
+          "GLIE-GT (Mem, b=1)": 0.0,
+          "GLIE-GT (NoMem, b=4)": 0.0,
+          "GLIE-GT (Mem, b=4)": 0.0
+        }
+      },
+      {
+        "history": "2015-05",
+        "future": "2015-06",
+        "untouched": false,
+        "history_nodes": 7415,
+        "future_events": 15814,
+        "times": {
+          "Degree": 0.0028,
+          "CELF (Fixed-World)": 0.4066,
+          "GLIE-GT (NoMem, b=1)": 1.4765,
+          "GLIE-GT (Mem, b=1)": 1.6429,
+          "GLIE-GT (NoMem, b=4)": 0.6272,
+          "GLIE-GT (Mem, b=4)": 0.7326
+        },
+        "means": {
+          "Degree": 323.04,
+          "CELF (Fixed-World)": 323.04,
+          "GLIE-GT (NoMem, b=1)": 323.04,
+          "GLIE-GT (Mem, b=1)": 323.04,
+          "GLIE-GT (NoMem, b=4)": 323.04,
+          "GLIE-GT (Mem, b=4)": 323.04
+        },
+        "inactive_pct": {
+          "Degree": 0.0,
+          "CELF (Fixed-World)": 0.0,
+          "GLIE-GT (NoMem, b=1)": 0.0,
+          "GLIE-GT (Mem, b=1)": 0.0,
+          "GLIE-GT (NoMem, b=4)": 0.0,
+          "GLIE-GT (Mem, b=4)": 0.0
+        }
+      },
+      {
+        "history": "2015-06",
+        "future": "2015-07",
+        "untouched": false,
+        "history_nodes": 7128,
+        "future_events": 14508,
+        "times": {
+          "Degree": 0.0027,
+          "CELF (Fixed-World)": 0.3992,
+          "GLIE-GT (NoMem, b=1)": 1.4243,
+          "GLIE-GT (Mem, b=1)": 1.7201,
+          "GLIE-GT (NoMem, b=4)": 0.6096,
+          "GLIE-GT (Mem, b=4)": 0.7845
+        },
+        "means": {
+          "Degree": 274.24,
+          "CELF (Fixed-World)": 272.91,
+          "GLIE-GT (NoMem, b=1)": 272.91,
+          "GLIE-GT (Mem, b=1)": 272.91,
+          "GLIE-GT (NoMem, b=4)": 272.91,
+          "GLIE-GT (Mem, b=4)": 272.91
+        },
+        "inactive_pct": {
+          "Degree": 0.0,
+          "CELF (Fixed-World)": 0.0,
+          "GLIE-GT (NoMem, b=1)": 0.0,
+          "GLIE-GT (Mem, b=1)": 0.0,
+          "GLIE-GT (NoMem, b=4)": 0.0,
+          "GLIE-GT (Mem, b=4)": 0.0
+        }
+      },
+      {
+        "history": "2015-07",
+        "future": "2015-08",
+        "untouched": false,
+        "history_nodes": 6985,
+        "future_events": 14491,
+        "times": {
+          "Degree": 0.0027,
+          "CELF (Fixed-World)": 0.4182,
+          "GLIE-GT (NoMem, b=1)": 1.3643,
+          "GLIE-GT (Mem, b=1)": 1.4992,
+          "GLIE-GT (NoMem, b=4)": 0.5766,
+          "GLIE-GT (Mem, b=4)": 0.6841
+        },
+        "means": {
+          "Degree": 301.89,
+          "CELF (Fixed-World)": 301.89,
+          "GLIE-GT (NoMem, b=1)": 301.89,
+          "GLIE-GT (Mem, b=1)": 301.89,
+          "GLIE-GT (NoMem, b=4)": 301.89,
+          "GLIE-GT (Mem, b=4)": 301.89
+        },
+        "inactive_pct": {
+          "Degree": 0.0,
+          "CELF (Fixed-World)": 0.0,
+          "GLIE-GT (NoMem, b=1)": 0.0,
+          "GLIE-GT (Mem, b=1)": 0.0,
+          "GLIE-GT (NoMem, b=4)": 0.0,
+          "GLIE-GT (Mem, b=4)": 0.0
+        }
+      },
+      {
+        "history": "2015-08",
+        "future": "2015-09",
+        "untouched": false,
+        "history_nodes": 6956,
+        "future_events": 14028,
+        "times": {
+          "Degree": 0.0028,
+          "CELF (Fixed-World)": 0.3716,
+          "GLIE-GT (NoMem, b=1)": 1.38,
+          "GLIE-GT (Mem, b=1)": 1.5757,
+          "GLIE-GT (NoMem, b=4)": 0.6284,
+          "GLIE-GT (Mem, b=4)": 0.6707
+        },
+        "means": {
+          "Degree": 285.81,
+          "CELF (Fixed-World)": 290.68,
+          "GLIE-GT (NoMem, b=1)": 285.81,
+          "GLIE-GT (Mem, b=1)": 285.81,
+          "GLIE-GT (NoMem, b=4)": 285.81,
+          "GLIE-GT (Mem, b=4)": 285.81
+        },
+        "inactive_pct": {
+          "Degree": 0.0,
+          "CELF (Fixed-World)": 0.0,
+          "GLIE-GT (NoMem, b=1)": 0.0,
+          "GLIE-GT (Mem, b=1)": 0.0,
+          "GLIE-GT (NoMem, b=4)": 0.0,
+          "GLIE-GT (Mem, b=4)": 0.0
+        }
+      },
+      {
+        "history": "2015-09",
+        "future": "2015-10",
+        "untouched": false,
+        "history_nodes": 6899,
+        "future_events": 15170,
+        "times": {
+          "Degree": 0.0027,
+          "CELF (Fixed-World)": 0.3739,
+          "GLIE-GT (NoMem, b=1)": 1.3634,
+          "GLIE-GT (Mem, b=1)": 1.4587,
+          "GLIE-GT (NoMem, b=4)": 0.5596,
+          "GLIE-GT (Mem, b=4)": 0.6516
+        },
+        "means": {
+          "Degree": 262.33,
+          "CELF (Fixed-World)": 262.33,
+          "GLIE-GT (NoMem, b=1)": 259.84,
+          "GLIE-GT (Mem, b=1)": 259.84,
+          "GLIE-GT (NoMem, b=4)": 259.84,
+          "GLIE-GT (Mem, b=4)": 259.84
+        },
+        "inactive_pct": {
+          "Degree": 0.0,
+          "CELF (Fixed-World)": 0.0,
+          "GLIE-GT (NoMem, b=1)": 0.0,
+          "GLIE-GT (Mem, b=1)": 0.0,
+          "GLIE-GT (NoMem, b=4)": 0.0,
+          "GLIE-GT (Mem, b=4)": 0.0
+        }
+      },
+      {
+        "history": "2015-10",
+        "future": "2015-11",
+        "untouched": false,
+        "history_nodes": 7429,
+        "future_events": 14724,
+        "times": {
+          "Degree": 0.0028,
+          "CELF (Fixed-World)": 0.3853,
+          "GLIE-GT (NoMem, b=1)": 1.4516,
+          "GLIE-GT (Mem, b=1)": 1.5672,
+          "GLIE-GT (NoMem, b=4)": 0.6082,
+          "GLIE-GT (Mem, b=4)": 0.7131
+        },
+        "means": {
+          "Degree": 203.6,
+          "CELF (Fixed-World)": 206.28,
+          "GLIE-GT (NoMem, b=1)": 203.6,
+          "GLIE-GT (Mem, b=1)": 203.6,
+          "GLIE-GT (NoMem, b=4)": 206.28,
+          "GLIE-GT (Mem, b=4)": 229.47
+        },
+        "inactive_pct": {
+          "Degree": 0.0,
+          "CELF (Fixed-World)": 0.0,
+          "GLIE-GT (NoMem, b=1)": 0.0,
+          "GLIE-GT (Mem, b=1)": 0.0,
+          "GLIE-GT (NoMem, b=4)": 0.0,
+          "GLIE-GT (Mem, b=4)": 0.0
+        }
+      },
+      {
+        "history": "2015-11",
+        "future": "2015-12",
+        "untouched": false,
+        "history_nodes": 7393,
+        "future_events": 13719,
+        "times": {
+          "Degree": 0.0028,
+          "CELF (Fixed-World)": 0.386,
+          "GLIE-GT (NoMem, b=1)": 1.4533,
+          "GLIE-GT (Mem, b=1)": 1.7364,
+          "GLIE-GT (NoMem, b=4)": 0.6863,
+          "GLIE-GT (Mem, b=4)": 0.7434
+        },
+        "means": {
+          "Degree": 156.51,
+          "CELF (Fixed-World)": 156.39,
+          "GLIE-GT (NoMem, b=1)": 156.39,
+          "GLIE-GT (Mem, b=1)": 156.51,
+          "GLIE-GT (NoMem, b=4)": 163.72,
+          "GLIE-GT (Mem, b=4)": 163.72
+        },
+        "inactive_pct": {
+          "Degree": 0.0,
+          "CELF (Fixed-World)": 0.0,
+          "GLIE-GT (NoMem, b=1)": 0.0,
+          "GLIE-GT (Mem, b=1)": 0.0,
+          "GLIE-GT (NoMem, b=4)": 0.0,
+          "GLIE-GT (Mem, b=4)": 0.0
+        }
+      },
+      {
+        "history": "2015-12",
+        "future": "2016-01",
+        "untouched": true,
+        "history_nodes": 6969,
+        "future_events": 15493,
+        "times": {
+          "Degree": 0.0033,
+          "CELF (Fixed-World)": 0.3674,
+          "GLIE-GT (NoMem, b=1)": 1.3739,
+          "GLIE-GT (Mem, b=1)": 1.5197,
+          "GLIE-GT (NoMem, b=4)": 0.5885,
+          "GLIE-GT (Mem, b=4)": 0.6754
+        },
+        "means": {
+          "Degree": 148.33,
+          "CELF (Fixed-World)": 164.98,
+          "GLIE-GT (NoMem, b=1)": 164.98,
+          "GLIE-GT (Mem, b=1)": 164.98,
+          "GLIE-GT (NoMem, b=4)": 164.98,
+          "GLIE-GT (Mem, b=4)": 164.98
+        },
+        "inactive_pct": {
+          "Degree": 20.0,
+          "CELF (Fixed-World)": 20.0,
+          "GLIE-GT (NoMem, b=1)": 20.0,
+          "GLIE-GT (Mem, b=1)": 20.0,
+          "GLIE-GT (NoMem, b=4)": 20.0,
+          "GLIE-GT (Mem, b=4)": 20.0
+        }
+      },
+      {
+        "history": "2016-01",
+        "future": "2016-02",
+        "untouched": true,
+        "history_nodes": 7844,
+        "future_events": 14391,
+        "times": {
+          "Degree": 0.003,
+          "CELF (Fixed-World)": 0.4377,
+          "GLIE-GT (NoMem, b=1)": 1.5631,
+          "GLIE-GT (Mem, b=1)": 1.8651,
+          "GLIE-GT (NoMem, b=4)": 0.6942,
+          "GLIE-GT (Mem, b=4)": 0.7557
+        },
+        "means": {
+          "Degree": 219.28,
+          "CELF (Fixed-World)": 235.42,
+          "GLIE-GT (NoMem, b=1)": 235.42,
+          "GLIE-GT (Mem, b=1)": 235.42,
+          "GLIE-GT (NoMem, b=4)": 235.42,
+          "GLIE-GT (Mem, b=4)": 235.42
+        },
+        "inactive_pct": {
+          "Degree": 0.0,
+          "CELF (Fixed-World)": 0.0,
+          "GLIE-GT (NoMem, b=1)": 0.0,
+          "GLIE-GT (Mem, b=1)": 0.0,
+          "GLIE-GT (NoMem, b=4)": 0.0,
+          "GLIE-GT (Mem, b=4)": 0.0
+        }
+      }
+    ]
+  },
+  "snap_k15": {
+    "CollegeMsg": {
+      "all_windows": {
+        "arms": {
+          "Degree": {
+            "mean_reach": 234.3,
+            "across_window_sd": 42.85,
+            "mean_time_sec": 0.0004,
+            "median_time_sec": 0.0004,
+            "iqr_time_sec": 0.0001,
+            "mean_inactive_pct": 6.7
+          },
+          "CELF (Fixed-World)": {
+            "mean_reach": 231.47,
+            "across_window_sd": 43.29,
+            "mean_time_sec": 0.4466,
+            "median_time_sec": 0.4682,
+            "iqr_time_sec": 0.0796,
+            "mean_inactive_pct": 6.7
+          },
+          "GLIE-GT (NoMem, b=1)": {
+            "mean_reach": 226.96,
+            "across_window_sd": 41.87,
+            "mean_time_sec": 1.4766,
+            "median_time_sec": 1.4767,
+            "iqr_time_sec": 0.685,
+            "mean_inactive_pct": 8.3
+          },
+          "GLIE-GT (Mem, b=1)": {
+            "mean_reach": 226.29,
+            "across_window_sd": 48.7,
+            "mean_time_sec": 1.5701,
+            "median_time_sec": 1.6143,
+            "iqr_time_sec": 0.611,
+            "mean_inactive_pct": 8.3
+          },
+          "GLIE-GT (NoMem, b=4)": {
+            "mean_reach": 217.78,
+            "across_window_sd": 32.49,
+            "mean_time_sec": 0.4163,
+            "median_time_sec": 0.4273,
+            "iqr_time_sec": 0.1592,
+            "mean_inactive_pct": 10.0
+          },
+          "GLIE-GT (Mem, b=4)": {
+            "mean_reach": 220.04,
+            "across_window_sd": 33.99,
+            "mean_time_sec": 0.4387,
+            "median_time_sec": 0.4406,
+            "iqr_time_sec": 0.2151,
+            "mean_inactive_pct": 10.0
+          }
+        },
+        "retention_b4_vs_b1_nomem": {
+          "mean_pct": 96.6,
+          "min_pct": 85.84,
+          "max_pct": 101.74,
+          "windows_losing_gt_5pct": 1,
+          "num_windows": 4
+        },
+        "factorial": {
+          "memory_b1": {
+            "mean": -0.66,
+            "ci95_low": -2.14,
+            "ci95_high": 0.81,
+            "se_mc": 0.751,
+            "se_window": 4.875,
+            "p_raw": 0.941839
+          },
+          "memory_b4": {
+            "mean": 2.26,
+            "ci95_low": 1.21,
+            "ci95_high": 3.32,
+            "se_mc": 0.539,
+            "se_window": 1.643,
+            "p_raw": 1e-06
+          },
+          "memory_avg_contrast": {
+            "mean": 0.8,
+            "ci95_low": -0.31,
+            "ci95_high": 1.91,
+            "se_mc": 0.568,
+            "se_window": 2.754,
+            "p_raw": 0.735612
+          },
+          "memory_block_interaction": {
+            "mean": 2.93,
+            "ci95_low": 1.66,
+            "ci95_high": 4.2,
+            "se_mc": 0.647,
+            "se_window": 4.753,
+            "p_raw": 0.016748
+          },
+          "block4_vs_1_avg": {
+            "mean": -7.71,
+            "ci95_low": -9.55,
+            "ci95_high": -5.87,
+            "se_mc": 0.938,
+            "se_window": 10.595,
+            "p_raw": 0.078785
+          },
+          "memory_effect_b1": -0.66,
+          "memory_effect_b4": 2.26,
+          "memory_main_effect": 0.8,
+          "block4_vs_1_main_effect": -7.71,
+          "block_speedup_nomem": 3.46,
+          "block_speedup_mem": 3.66
+        }
+      },
+      "untouched_final": {
+        "arms": {
+          "Degree": {
+            "mean_reach": 197.15,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 0.0006,
+            "median_time_sec": 0.0006,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 13.3
+          },
+          "CELF (Fixed-World)": {
+            "mean_reach": 191.12,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 0.5406,
+            "median_time_sec": 0.5406,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 13.3
+          },
+          "GLIE-GT (NoMem, b=1)": {
+            "mean_reach": 186.27,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 2.1989,
+            "median_time_sec": 2.1989,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 20.0
+          },
+          "GLIE-GT (Mem, b=1)": {
+            "mean_reach": 173.04,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 2.3072,
+            "median_time_sec": 2.3072,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 20.0
+          },
+          "GLIE-GT (NoMem, b=4)": {
+            "mean_reach": 186.27,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 0.607,
+            "median_time_sec": 0.607,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 20.0
+          },
+          "GLIE-GT (Mem, b=4)": {
+            "mean_reach": 189.94,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 0.6579,
+            "median_time_sec": 0.6579,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 20.0
+          }
+        },
+        "retention_b4_vs_b1_nomem": {
+          "mean_pct": 100.0,
+          "min_pct": 100.0,
+          "max_pct": 100.0,
+          "windows_losing_gt_5pct": 0,
+          "num_windows": 1
+        },
+        "factorial": {
+          "memory_b1": {
+            "mean": -13.23,
+            "ci95_low": -17.83,
+            "ci95_high": -8.63,
+            "se_mc": 2.345,
+            "se_window": null,
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          },
+          "memory_b4": {
+            "mean": 3.67,
+            "ci95_low": 1.57,
+            "ci95_high": 5.78,
+            "se_mc": 1.072,
+            "se_window": null,
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          },
+          "memory_avg_contrast": {
+            "mean": -4.78,
+            "ci95_low": -7.77,
+            "ci95_high": -1.79,
+            "se_mc": 1.525,
+            "se_window": null,
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          },
+          "memory_block_interaction": {
+            "mean": 16.91,
+            "ci95_low": 12.99,
+            "ci95_high": 20.82,
+            "se_mc": 2.0,
+            "se_window": null,
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          },
+          "block4_vs_1_avg": {
+            "mean": 8.45,
+            "ci95_low": 6.49,
+            "ci95_high": 10.41,
+            "se_mc": 1.0,
+            "se_window": null,
+            "p_raw": 0.0
+          },
+          "memory_effect_b1": -13.23,
+          "memory_effect_b4": 3.67,
+          "memory_main_effect": -4.78,
+          "block4_vs_1_main_effect": 8.45,
+          "block_speedup_nomem": 3.62,
+          "block_speedup_mem": 3.51
+        }
+      },
+      "windows": [
+        {
+          "history": "W1..W1",
+          "future": "W2",
+          "untouched": false,
+          "times": {
+            "Degree": 0.0003,
+            "CELF (Fixed-World)": 0.3094,
+            "GLIE-GT (NoMem, b=1)": 0.7542,
+            "GLIE-GT (Mem, b=1)": 0.7447,
+            "GLIE-GT (NoMem, b=4)": 0.2039,
+            "GLIE-GT (Mem, b=4)": 0.2156
+          },
+          "means": {
+            "Degree": 278.12,
+            "CELF (Fixed-World)": 283.46,
+            "GLIE-GT (NoMem, b=1)": 273.69,
+            "GLIE-GT (Mem, b=1)": 273.69,
+            "GLIE-GT (NoMem, b=4)": 234.94,
+            "GLIE-GT (Mem, b=4)": 234.94
+          },
+          "inactive_pct": {
+            "Degree": 0.0,
+            "CELF (Fixed-World)": 0.0,
+            "GLIE-GT (NoMem, b=1)": 0.0,
+            "GLIE-GT (Mem, b=1)": 0.0,
+            "GLIE-GT (NoMem, b=4)": 6.7,
+            "GLIE-GT (Mem, b=4)": 6.7
+          }
+        },
+        {
+          "history": "W1..W2",
+          "future": "W3",
+          "untouched": false,
+          "times": {
+            "Degree": 0.0004,
+            "CELF (Fixed-World)": 0.4536,
+            "GLIE-GT (NoMem, b=1)": 1.2608,
+            "GLIE-GT (Mem, b=1)": 1.4673,
+            "GLIE-GT (NoMem, b=4)": 0.3883,
+            "GLIE-GT (Mem, b=4)": 0.371
+          },
+          "means": {
+            "Degree": 197.91,
+            "CELF (Fixed-World)": 200.91,
+            "GLIE-GT (NoMem, b=1)": 197.47,
+            "GLIE-GT (Mem, b=1)": 197.47,
+            "GLIE-GT (NoMem, b=4)": 195.15,
+            "GLIE-GT (Mem, b=4)": 194.31
+          },
+          "inactive_pct": {
+            "Degree": 13.3,
+            "CELF (Fixed-World)": 13.3,
+            "GLIE-GT (NoMem, b=1)": 13.3,
+            "GLIE-GT (Mem, b=1)": 13.3,
+            "GLIE-GT (NoMem, b=4)": 13.3,
+            "GLIE-GT (Mem, b=4)": 13.3
+          }
+        },
+        {
+          "history": "W1..W3",
+          "future": "W4",
+          "untouched": false,
+          "times": {
+            "Degree": 0.0005,
+            "CELF (Fixed-World)": 0.4827,
+            "GLIE-GT (NoMem, b=1)": 1.6926,
+            "GLIE-GT (Mem, b=1)": 1.7612,
+            "GLIE-GT (NoMem, b=4)": 0.4662,
+            "GLIE-GT (Mem, b=4)": 0.5103
+          },
+          "means": {
+            "Degree": 264.01,
+            "CELF (Fixed-World)": 250.4,
+            "GLIE-GT (NoMem, b=1)": 250.4,
+            "GLIE-GT (Mem, b=1)": 260.98,
+            "GLIE-GT (NoMem, b=4)": 254.76,
+            "GLIE-GT (Mem, b=4)": 260.98
+          },
+          "inactive_pct": {
+            "Degree": 0.0,
+            "CELF (Fixed-World)": 0.0,
+            "GLIE-GT (NoMem, b=1)": 0.0,
+            "GLIE-GT (Mem, b=1)": 0.0,
+            "GLIE-GT (NoMem, b=4)": 0.0,
+            "GLIE-GT (Mem, b=4)": 0.0
+          }
+        },
+        {
+          "history": "W1..W4",
+          "future": "W5",
+          "untouched": true,
+          "times": {
+            "Degree": 0.0006,
+            "CELF (Fixed-World)": 0.5406,
+            "GLIE-GT (NoMem, b=1)": 2.1989,
+            "GLIE-GT (Mem, b=1)": 2.3072,
+            "GLIE-GT (NoMem, b=4)": 0.607,
+            "GLIE-GT (Mem, b=4)": 0.6579
+          },
+          "means": {
+            "Degree": 197.15,
+            "CELF (Fixed-World)": 191.12,
+            "GLIE-GT (NoMem, b=1)": 186.27,
+            "GLIE-GT (Mem, b=1)": 173.04,
+            "GLIE-GT (NoMem, b=4)": 186.27,
+            "GLIE-GT (Mem, b=4)": 189.94
+          },
+          "inactive_pct": {
+            "Degree": 13.3,
+            "CELF (Fixed-World)": 13.3,
+            "GLIE-GT (NoMem, b=1)": 20.0,
+            "GLIE-GT (Mem, b=1)": 20.0,
+            "GLIE-GT (NoMem, b=4)": 20.0,
+            "GLIE-GT (Mem, b=4)": 20.0
+          }
+        }
+      ]
+    },
+    "email-Eu-core-temporal": {
+      "all_windows": {
+        "arms": {
+          "Degree": {
+            "mean_reach": 245.41,
+            "across_window_sd": 6.69,
+            "mean_time_sec": 0.0003,
+            "median_time_sec": 0.0003,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 0.0
+          },
+          "CELF (Fixed-World)": {
+            "mean_reach": 245.34,
+            "across_window_sd": 7.19,
+            "mean_time_sec": 0.5471,
+            "median_time_sec": 0.5427,
+            "iqr_time_sec": 0.0292,
+            "mean_inactive_pct": 0.0
+          },
+          "GLIE-GT (NoMem, b=1)": {
+            "mean_reach": 248.74,
+            "across_window_sd": 7.22,
+            "mean_time_sec": 1.8283,
+            "median_time_sec": 1.8356,
+            "iqr_time_sec": 0.5314,
+            "mean_inactive_pct": 0.0
+          },
+          "GLIE-GT (Mem, b=1)": {
+            "mean_reach": 250.59,
+            "across_window_sd": 7.84,
+            "mean_time_sec": 1.8833,
+            "median_time_sec": 1.9026,
+            "iqr_time_sec": 0.5458,
+            "mean_inactive_pct": 0.0
+          },
+          "GLIE-GT (NoMem, b=4)": {
+            "mean_reach": 250.25,
+            "across_window_sd": 4.75,
+            "mean_time_sec": 0.5123,
+            "median_time_sec": 0.5163,
+            "iqr_time_sec": 0.1467,
+            "mean_inactive_pct": 0.0
+          },
+          "GLIE-GT (Mem, b=4)": {
+            "mean_reach": 247.7,
+            "across_window_sd": 7.03,
+            "mean_time_sec": 0.5499,
+            "median_time_sec": 0.5599,
+            "iqr_time_sec": 0.1672,
+            "mean_inactive_pct": 0.0
+          }
+        },
+        "retention_b4_vs_b1_nomem": {
+          "mean_pct": 100.65,
+          "min_pct": 99.14,
+          "max_pct": 103.89,
+          "windows_losing_gt_5pct": 0,
+          "num_windows": 4
+        },
+        "factorial": {
+          "memory_b1": {
+            "mean": 1.84,
+            "ci95_low": 1.27,
+            "ci95_high": 2.42,
+            "se_mc": 0.294,
+            "se_window": 1.217,
+            "p_raw": 0.0
+          },
+          "memory_b4": {
+            "mean": -2.56,
+            "ci95_low": -3.31,
+            "ci95_high": -1.8,
+            "se_mc": 0.383,
+            "se_window": 2.336,
+            "p_raw": 0.0
+          },
+          "memory_avg_contrast": {
+            "mean": -0.36,
+            "ci95_low": -0.85,
+            "ci95_high": 0.14,
+            "se_mc": 0.25,
+            "se_window": 1.273,
+            "p_raw": 0.322471
+          },
+          "memory_block_interaction": {
+            "mean": -4.4,
+            "ci95_low": -5.31,
+            "ci95_high": -3.49,
+            "se_mc": 0.465,
+            "se_window": 2.72,
+            "p_raw": 0.0
+          },
+          "block4_vs_1_avg": {
+            "mean": -0.69,
+            "ci95_low": -1.46,
+            "ci95_high": 0.09,
+            "se_mc": 0.396,
+            "se_window": 1.383,
+            "p_raw": 0.899511
+          },
+          "memory_effect_b1": 1.84,
+          "memory_effect_b4": -2.56,
+          "memory_main_effect": -0.36,
+          "block4_vs_1_main_effect": -0.69,
+          "block_speedup_nomem": 3.56,
+          "block_speedup_mem": 3.4
+        }
+      },
+      "untouched_final": {
+        "arms": {
+          "Degree": {
+            "mean_reach": 251.43,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 0.0004,
+            "median_time_sec": 0.0004,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 0.0
+          },
+          "CELF (Fixed-World)": {
+            "mean_reach": 238.58,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 0.6067,
+            "median_time_sec": 0.6067,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 0.0
+          },
+          "GLIE-GT (NoMem, b=1)": {
+            "mean_reach": 239.91,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 2.3791,
+            "median_time_sec": 2.3791,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 0.0
+          },
+          "GLIE-GT (Mem, b=1)": {
+            "mean_reach": 242.18,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 2.4503,
+            "median_time_sec": 2.4503,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 0.0
+          },
+          "GLIE-GT (NoMem, b=4)": {
+            "mean_reach": 249.25,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 0.6637,
+            "median_time_sec": 0.6637,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 0.0
+          },
+          "GLIE-GT (Mem, b=4)": {
+            "mean_reach": 239.7,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 0.7084,
+            "median_time_sec": 0.7084,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 0.0
+          }
+        },
+        "retention_b4_vs_b1_nomem": {
+          "mean_pct": 103.89,
+          "min_pct": 103.89,
+          "max_pct": 103.89,
+          "windows_losing_gt_5pct": 0,
+          "num_windows": 1
+        },
+        "factorial": {
+          "memory_b1": {
+            "mean": 2.26,
+            "ci95_low": 0.73,
+            "ci95_high": 3.79,
+            "se_mc": 0.782,
+            "se_window": null,
+            "p_raw": 0.010048,
+            "p_holm": 0.030144
+          },
+          "memory_b4": {
+            "mean": -9.55,
+            "ci95_low": -11.37,
+            "ci95_high": -7.73,
+            "se_mc": 0.931,
+            "se_window": null,
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          },
+          "memory_avg_contrast": {
+            "mean": -3.65,
+            "ci95_low": -4.95,
+            "ci95_high": -2.34,
+            "se_mc": 0.668,
+            "se_window": null,
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          },
+          "memory_block_interaction": {
+            "mean": -11.81,
+            "ci95_low": -13.93,
+            "ci95_high": -9.69,
+            "se_mc": 1.083,
+            "se_window": null,
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          },
+          "block4_vs_1_avg": {
+            "mean": 3.43,
+            "ci95_low": 2.15,
+            "ci95_high": 4.71,
+            "se_mc": 0.651,
+            "se_window": null,
+            "p_raw": 0.0
+          },
+          "memory_effect_b1": 2.26,
+          "memory_effect_b4": -9.55,
+          "memory_main_effect": -3.65,
+          "block4_vs_1_main_effect": 3.43,
+          "block_speedup_nomem": 3.58,
+          "block_speedup_mem": 3.46
+        }
+      },
+      "windows": [
+        {
+          "history": "W1..W1",
+          "future": "W2",
+          "untouched": false,
+          "times": {
+            "Degree": 0.0003,
+            "CELF (Fixed-World)": 0.4961,
+            "GLIE-GT (NoMem, b=1)": 1.263,
+            "GLIE-GT (Mem, b=1)": 1.2775,
+            "GLIE-GT (NoMem, b=4)": 0.3528,
+            "GLIE-GT (Mem, b=4)": 0.3713
+          },
+          "means": {
+            "Degree": 236.13,
+            "CELF (Fixed-World)": 240.82,
+            "GLIE-GT (NoMem, b=1)": 245.87,
+            "GLIE-GT (Mem, b=1)": 245.87,
+            "GLIE-GT (NoMem, b=4)": 243.97,
+            "GLIE-GT (Mem, b=4)": 243.97
+          },
+          "inactive_pct": {
+            "Degree": 0.0,
+            "CELF (Fixed-World)": 0.0,
+            "GLIE-GT (NoMem, b=1)": 0.0,
+            "GLIE-GT (Mem, b=1)": 0.0,
+            "GLIE-GT (NoMem, b=4)": 0.0,
+            "GLIE-GT (Mem, b=4)": 0.0
+          }
+        },
+        {
+          "history": "W1..W2",
+          "future": "W3",
+          "untouched": false,
+          "times": {
+            "Degree": 0.0003,
+            "CELF (Fixed-World)": 0.5417,
+            "GLIE-GT (NoMem, b=1)": 1.6673,
+            "GLIE-GT (Mem, b=1)": 1.7342,
+            "GLIE-GT (NoMem, b=4)": 0.4704,
+            "GLIE-GT (Mem, b=4)": 0.5046
+          },
+          "means": {
+            "Degree": 245.22,
+            "CELF (Fixed-World)": 247.44,
+            "GLIE-GT (NoMem, b=1)": 253.62,
+            "GLIE-GT (Mem, b=1)": 258.75,
+            "GLIE-GT (NoMem, b=4)": 254.43,
+            "GLIE-GT (Mem, b=4)": 254.43
+          },
+          "inactive_pct": {
+            "Degree": 0.0,
+            "CELF (Fixed-World)": 0.0,
+            "GLIE-GT (NoMem, b=1)": 0.0,
+            "GLIE-GT (Mem, b=1)": 0.0,
+            "GLIE-GT (NoMem, b=4)": 0.0,
+            "GLIE-GT (Mem, b=4)": 0.0
+          }
+        },
+        {
+          "history": "W1..W3",
+          "future": "W4",
+          "untouched": false,
+          "times": {
+            "Degree": 0.0003,
+            "CELF (Fixed-World)": 0.5438,
+            "GLIE-GT (NoMem, b=1)": 2.0038,
+            "GLIE-GT (Mem, b=1)": 2.071,
+            "GLIE-GT (NoMem, b=4)": 0.5623,
+            "GLIE-GT (Mem, b=4)": 0.6152
+          },
+          "means": {
+            "Degree": 248.84,
+            "CELF (Fixed-World)": 254.53,
+            "GLIE-GT (NoMem, b=1)": 255.56,
+            "GLIE-GT (Mem, b=1)": 255.56,
+            "GLIE-GT (NoMem, b=4)": 253.37,
+            "GLIE-GT (Mem, b=4)": 252.69
+          },
+          "inactive_pct": {
+            "Degree": 0.0,
+            "CELF (Fixed-World)": 0.0,
+            "GLIE-GT (NoMem, b=1)": 0.0,
+            "GLIE-GT (Mem, b=1)": 0.0,
+            "GLIE-GT (NoMem, b=4)": 0.0,
+            "GLIE-GT (Mem, b=4)": 0.0
+          }
+        },
+        {
+          "history": "W1..W4",
+          "future": "W5",
+          "untouched": true,
+          "times": {
+            "Degree": 0.0004,
+            "CELF (Fixed-World)": 0.6067,
+            "GLIE-GT (NoMem, b=1)": 2.3791,
+            "GLIE-GT (Mem, b=1)": 2.4503,
+            "GLIE-GT (NoMem, b=4)": 0.6637,
+            "GLIE-GT (Mem, b=4)": 0.7084
+          },
+          "means": {
+            "Degree": 251.43,
+            "CELF (Fixed-World)": 238.58,
+            "GLIE-GT (NoMem, b=1)": 239.91,
+            "GLIE-GT (Mem, b=1)": 242.18,
+            "GLIE-GT (NoMem, b=4)": 249.25,
+            "GLIE-GT (Mem, b=4)": 239.7
+          },
+          "inactive_pct": {
+            "Degree": 0.0,
+            "CELF (Fixed-World)": 0.0,
+            "GLIE-GT (NoMem, b=1)": 0.0,
+            "GLIE-GT (Mem, b=1)": 0.0,
+            "GLIE-GT (NoMem, b=4)": 0.0,
+            "GLIE-GT (Mem, b=4)": 0.0
+          }
+        }
+      ]
+    },
+    "sx-mathoverflow": {
+      "all_windows": {
+        "arms": {
+          "Degree": {
+            "mean_reach": 1861.71,
+            "across_window_sd": 153.15,
+            "mean_time_sec": 0.0044,
+            "median_time_sec": 0.0043,
+            "iqr_time_sec": 0.003,
+            "mean_inactive_pct": 0.0
+          },
+          "CELF (Fixed-World)": {
+            "mean_reach": 1771.29,
+            "across_window_sd": 141.15,
+            "mean_time_sec": 6.7225,
+            "median_time_sec": 6.3347,
+            "iqr_time_sec": 5.2077,
+            "mean_inactive_pct": 3.4
+          },
+          "GLIE-GT (NoMem, b=1)": {
+            "mean_reach": 1853.73,
+            "across_window_sd": 167.89,
+            "mean_time_sec": 17.2904,
+            "median_time_sec": 16.9915,
+            "iqr_time_sec": 12.2206,
+            "mean_inactive_pct": 0.0
+          },
+          "GLIE-GT (Mem, b=1)": {
+            "mean_reach": 1855.41,
+            "across_window_sd": 172.87,
+            "mean_time_sec": 18.3338,
+            "median_time_sec": 17.6939,
+            "iqr_time_sec": 12.1964,
+            "mean_inactive_pct": 0.0
+          },
+          "GLIE-GT (NoMem, b=4)": {
+            "mean_reach": 1849.67,
+            "across_window_sd": 157.04,
+            "mean_time_sec": 4.8017,
+            "median_time_sec": 4.754,
+            "iqr_time_sec": 3.4635,
+            "mean_inactive_pct": 0.0
+          },
+          "GLIE-GT (Mem, b=4)": {
+            "mean_reach": 1843.19,
+            "across_window_sd": 160.5,
+            "mean_time_sec": 5.2047,
+            "median_time_sec": 5.1952,
+            "iqr_time_sec": 3.4969,
+            "mean_inactive_pct": 0.0
+          }
+        },
+        "retention_b4_vs_b1_nomem": {
+          "mean_pct": 99.82,
+          "min_pct": 98.58,
+          "max_pct": 100.72,
+          "windows_losing_gt_5pct": 0,
+          "num_windows": 4
+        },
+        "factorial": {
+          "memory_b1": {
+            "mean": 1.68,
+            "ci95_low": -6.05,
+            "ci95_high": 9.41,
+            "se_mc": 3.945,
+            "se_window": 15.355,
+            "p_raw": 0.900182
+          },
+          "memory_b4": {
+            "mean": -6.48,
+            "ci95_low": -12.64,
+            "ci95_high": -0.32,
+            "se_mc": 3.142,
+            "se_window": 16.759,
+            "p_raw": 0.007069
+          },
+          "memory_avg_contrast": {
+            "mean": -2.4,
+            "ci95_low": -8.2,
+            "ci95_high": 3.39,
+            "se_mc": 2.957,
+            "se_window": 14.264,
+            "p_raw": 0.004792
+          },
+          "memory_block_interaction": {
+            "mean": -8.16,
+            "ci95_low": -15.98,
+            "ci95_high": -0.34,
+            "se_mc": 3.989,
+            "se_window": 14.814,
+            "p_raw": 0.001214
+          },
+          "block4_vs_1_avg": {
+            "mean": -8.14,
+            "ci95_low": -13.31,
+            "ci95_high": -2.97,
+            "se_mc": 2.637,
+            "se_window": 7.037,
+            "p_raw": 3e-06
+          },
+          "memory_effect_b1": 1.68,
+          "memory_effect_b4": -6.48,
+          "memory_main_effect": -2.4,
+          "block4_vs_1_main_effect": -8.14,
+          "block_speedup_nomem": 3.57,
+          "block_speedup_mem": 3.41
+        }
+      },
+      "untouched_final": {
+        "arms": {
+          "Degree": {
+            "mean_reach": 1960.44,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 0.0075,
+            "median_time_sec": 0.0075,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 0.0
+          },
+          "CELF (Fixed-World)": {
+            "mean_reach": 1932.62,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 12.5695,
+            "median_time_sec": 12.5695,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 0.0
+          },
+          "GLIE-GT (NoMem, b=1)": {
+            "mean_reach": 1952.53,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 28.7878,
+            "median_time_sec": 28.7878,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 0.0
+          },
+          "GLIE-GT (Mem, b=1)": {
+            "mean_reach": 1997.14,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 31.6233,
+            "median_time_sec": 31.6233,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 0.0
+          },
+          "GLIE-GT (NoMem, b=4)": {
+            "mean_reach": 1952.53,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 7.9537,
+            "median_time_sec": 7.9537,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 0.0
+          },
+          "GLIE-GT (Mem, b=4)": {
+            "mean_reach": 1979.09,
+            "across_window_sd": 0.0,
+            "mean_time_sec": 8.5873,
+            "median_time_sec": 8.5873,
+            "iqr_time_sec": 0.0,
+            "mean_inactive_pct": 0.0
+          }
+        },
+        "retention_b4_vs_b1_nomem": {
+          "mean_pct": 100.0,
+          "min_pct": 100.0,
+          "max_pct": 100.0,
+          "windows_losing_gt_5pct": 0,
+          "num_windows": 1
+        },
+        "factorial": {
+          "memory_b1": {
+            "mean": 44.61,
+            "ci95_low": 22.68,
+            "ci95_high": 66.54,
+            "se_mc": 11.189,
+            "se_window": null,
+            "p_raw": 0.000103,
+            "p_holm": 0.000412
+          },
+          "memory_b4": {
+            "mean": 26.56,
+            "ci95_low": 12.54,
+            "ci95_high": 40.58,
+            "se_mc": 7.153,
+            "se_window": null,
+            "p_raw": 0.000122,
+            "p_holm": 0.000366
+          },
+          "memory_avg_contrast": {
+            "mean": 35.58,
+            "ci95_low": 19.8,
+            "ci95_high": 51.37,
+            "se_mc": 8.055,
+            "se_window": null,
+            "p_raw": 7e-05,
+            "p_holm": 0.00021
+          },
+          "memory_block_interaction": {
+            "mean": -18.05,
+            "ci95_low": -36.97,
+            "ci95_high": 0.87,
+            "se_mc": 9.655,
+            "se_window": null,
+            "p_raw": 0.011637,
+            "p_holm": 0.034911
+          },
+          "block4_vs_1_avg": {
+            "mean": -9.03,
+            "ci95_low": -18.49,
+            "ci95_high": 0.44,
+            "se_mc": 4.827,
+            "se_window": null,
+            "p_raw": 0.011637
+          },
+          "memory_effect_b1": 44.61,
+          "memory_effect_b4": 26.56,
+          "memory_main_effect": 35.58,
+          "block4_vs_1_main_effect": -9.03,
+          "block_speedup_nomem": 3.62,
+          "block_speedup_mem": 3.68
+        }
+      },
+      "windows": [
+        {
+          "history": "W1..W1",
+          "future": "W2",
+          "untouched": false,
+          "times": {
+            "Degree": 0.0017,
+            "CELF (Fixed-World)": 1.6509,
+            "GLIE-GT (NoMem, b=1)": 6.3907,
+            "GLIE-GT (Mem, b=1)": 6.324,
+            "GLIE-GT (NoMem, b=4)": 1.745,
+            "GLIE-GT (Mem, b=4)": 1.8411
+          },
+          "means": {
+            "Degree": 1650.17,
+            "CELF (Fixed-World)": 1591.6,
+            "GLIE-GT (NoMem, b=1)": 1604.49,
+            "GLIE-GT (Mem, b=1)": 1604.49,
+            "GLIE-GT (NoMem, b=4)": 1616.08,
+            "GLIE-GT (Mem, b=4)": 1616.08
+          },
+          "inactive_pct": {
+            "Degree": 0.0,
+            "CELF (Fixed-World)": 0.0,
+            "GLIE-GT (NoMem, b=1)": 0.0,
+            "GLIE-GT (Mem, b=1)": 0.0,
+            "GLIE-GT (NoMem, b=4)": 0.0,
+            "GLIE-GT (Mem, b=4)": 0.0
+          }
+        },
+        {
+          "history": "W1..W2",
+          "future": "W3",
+          "untouched": false,
+          "times": {
+            "Degree": 0.0033,
+            "CELF (Fixed-World)": 4.6827,
+            "GLIE-GT (NoMem, b=1)": 12.5772,
+            "GLIE-GT (Mem, b=1)": 13.7795,
+            "GLIE-GT (NoMem, b=4)": 3.4798,
+            "GLIE-GT (Mem, b=4)": 3.9883
+          },
+          "means": {
+            "Degree": 1849.18,
+            "CELF (Fixed-World)": 1755.12,
+            "GLIE-GT (NoMem, b=1)": 1902.85,
+            "GLIE-GT (Mem, b=1)": 1892.05,
+            "GLIE-GT (NoMem, b=4)": 1902.85,
+            "GLIE-GT (Mem, b=4)": 1849.63
+          },
+          "inactive_pct": {
+            "Degree": 0.0,
+            "CELF (Fixed-World)": 6.7,
+            "GLIE-GT (NoMem, b=1)": 0.0,
+            "GLIE-GT (Mem, b=1)": 0.0,
+            "GLIE-GT (NoMem, b=4)": 0.0,
+            "GLIE-GT (Mem, b=4)": 0.0
+          }
+        },
+        {
+          "history": "W1..W3",
+          "future": "W4",
+          "untouched": false,
+          "times": {
+            "Degree": 0.0053,
+            "CELF (Fixed-World)": 7.9867,
+            "GLIE-GT (NoMem, b=1)": 21.4057,
+            "GLIE-GT (Mem, b=1)": 21.6083,
+            "GLIE-GT (NoMem, b=4)": 6.0282,
+            "GLIE-GT (Mem, b=4)": 6.4021
+          },
+          "means": {
+            "Degree": 1987.06,
+            "CELF (Fixed-World)": 1805.81,
+            "GLIE-GT (NoMem, b=1)": 1955.06,
+            "GLIE-GT (Mem, b=1)": 1927.97,
+            "GLIE-GT (NoMem, b=4)": 1927.23,
+            "GLIE-GT (Mem, b=4)": 1927.97
+          },
+          "inactive_pct": {
+            "Degree": 0.0,
+            "CELF (Fixed-World)": 6.7,
+            "GLIE-GT (NoMem, b=1)": 0.0,
+            "GLIE-GT (Mem, b=1)": 0.0,
+            "GLIE-GT (NoMem, b=4)": 0.0,
+            "GLIE-GT (Mem, b=4)": 0.0
+          }
+        },
+        {
+          "history": "W1..W4",
+          "future": "W5",
+          "untouched": true,
+          "times": {
+            "Degree": 0.0075,
+            "CELF (Fixed-World)": 12.5695,
+            "GLIE-GT (NoMem, b=1)": 28.7878,
+            "GLIE-GT (Mem, b=1)": 31.6233,
+            "GLIE-GT (NoMem, b=4)": 7.9537,
+            "GLIE-GT (Mem, b=4)": 8.5873
+          },
+          "means": {
+            "Degree": 1960.44,
+            "CELF (Fixed-World)": 1932.62,
+            "GLIE-GT (NoMem, b=1)": 1952.53,
+            "GLIE-GT (Mem, b=1)": 1997.14,
+            "GLIE-GT (NoMem, b=4)": 1952.53,
+            "GLIE-GT (Mem, b=4)": 1979.09
+          },
+          "inactive_pct": {
+            "Degree": 0.0,
+            "CELF (Fixed-World)": 0.0,
+            "GLIE-GT (NoMem, b=1)": 0.0,
+            "GLIE-GT (Mem, b=1)": 0.0,
+            "GLIE-GT (NoMem, b=4)": 0.0,
+            "GLIE-GT (Mem, b=4)": 0.0
+          }
+        }
+      ]
+    }
+  },
+  "verdict": {
+    "final_period_summary": [
+      {
+        "dataset": "HighSchool Day4->5 (retrospective, k=5)",
+        "memory_b1": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": null,
+          "p_raw": 1.0,
+          "p_holm": 1.0
+        },
+        "memory_b4": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": null,
+          "p_raw": 1.0,
+          "p_holm": 1.0
+        },
+        "memory_avg_contrast": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": null,
+          "p_raw": 1.0,
+          "p_holm": 1.0
+        },
+        "memory_block_interaction": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": null,
+          "p_raw": 1.0,
+          "p_holm": 1.0
+        },
+        "block4_vs_1_avg": {
+          "mean": 0.59,
+          "ci95_low": -0.74,
+          "ci95_high": 1.93,
+          "se_mc": 0.682,
+          "se_window": null,
+          "p_raw": 0.38201
+        },
+        "memory_effect_b1": 0.0,
+        "memory_effect_b4": 0.0,
+        "memory_main_effect": 0.0,
+        "block4_vs_1_main_effect": 0.59,
+        "block_speedup_nomem": 2.26,
+        "block_speedup_mem": 2.17
+      },
+      {
+        "dataset": "AskUbuntu 2016 tail (k=5)",
+        "memory_b1": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": 0.0,
+          "p_raw": 1.0,
+          "p_holm": 1.0
+        },
+        "memory_b4": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": 0.0,
+          "p_raw": 1.0,
+          "p_holm": 1.0
+        },
+        "memory_avg_contrast": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": 0.0,
+          "p_raw": 1.0,
+          "p_holm": 1.0
+        },
+        "memory_block_interaction": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": 0.0,
+          "p_raw": 1.0,
+          "p_holm": 1.0
+        },
+        "block4_vs_1_avg": {
+          "mean": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "se_mc": 0.0,
+          "se_window": 0.0,
+          "p_raw": 1.0
+        },
+        "memory_effect_b1": 0.0,
+        "memory_effect_b4": 0.0,
+        "memory_main_effect": 0.0,
+        "block4_vs_1_main_effect": 0.0,
+        "block_speedup_nomem": 2.29,
+        "block_speedup_mem": 2.37
+      },
+      {
+        "dataset": "CollegeMsg W5 (retrospective, k=15)",
+        "memory_b1": {
+          "mean": -13.23,
+          "ci95_low": -17.83,
+          "ci95_high": -8.63,
+          "se_mc": 2.345,
+          "se_window": null,
+          "p_raw": 0.0,
+          "p_holm": 0.0
+        },
+        "memory_b4": {
+          "mean": 3.67,
+          "ci95_low": 1.57,
+          "ci95_high": 5.78,
+          "se_mc": 1.072,
+          "se_window": null,
+          "p_raw": 0.0,
+          "p_holm": 0.0
+        },
+        "memory_avg_contrast": {
+          "mean": -4.78,
+          "ci95_low": -7.77,
+          "ci95_high": -1.79,
+          "se_mc": 1.525,
+          "se_window": null,
+          "p_raw": 0.0,
+          "p_holm": 0.0
+        },
+        "memory_block_interaction": {
+          "mean": 16.91,
+          "ci95_low": 12.99,
+          "ci95_high": 20.82,
+          "se_mc": 2.0,
+          "se_window": null,
+          "p_raw": 0.0,
+          "p_holm": 0.0
+        },
+        "block4_vs_1_avg": {
+          "mean": 8.45,
+          "ci95_low": 6.49,
+          "ci95_high": 10.41,
+          "se_mc": 1.0,
+          "se_window": null,
+          "p_raw": 0.0
+        },
+        "memory_effect_b1": -13.23,
+        "memory_effect_b4": 3.67,
+        "memory_main_effect": -4.78,
+        "block4_vs_1_main_effect": 8.45,
+        "block_speedup_nomem": 3.62,
+        "block_speedup_mem": 3.51
+      },
+      {
+        "dataset": "email-Eu-core W5 (retrospective, k=15)",
+        "memory_b1": {
+          "mean": 2.26,
+          "ci95_low": 0.73,
+          "ci95_high": 3.79,
+          "se_mc": 0.782,
+          "se_window": null,
+          "p_raw": 0.010048,
+          "p_holm": 0.030144
+        },
+        "memory_b4": {
+          "mean": -9.55,
+          "ci95_low": -11.37,
+          "ci95_high": -7.73,
+          "se_mc": 0.931,
+          "se_window": null,
+          "p_raw": 0.0,
+          "p_holm": 0.0
+        },
+        "memory_avg_contrast": {
+          "mean": -3.65,
+          "ci95_low": -4.95,
+          "ci95_high": -2.34,
+          "se_mc": 0.668,
+          "se_window": null,
+          "p_raw": 0.0,
+          "p_holm": 0.0
+        },
+        "memory_block_interaction": {
+          "mean": -11.81,
+          "ci95_low": -13.93,
+          "ci95_high": -9.69,
+          "se_mc": 1.083,
+          "se_window": null,
+          "p_raw": 0.0,
+          "p_holm": 0.0
+        },
+        "block4_vs_1_avg": {
+          "mean": 3.43,
+          "ci95_low": 2.15,
+          "ci95_high": 4.71,
+          "se_mc": 0.651,
+          "se_window": null,
+          "p_raw": 0.0
+        },
+        "memory_effect_b1": 2.26,
+        "memory_effect_b4": -9.55,
+        "memory_main_effect": -3.65,
+        "block4_vs_1_main_effect": 3.43,
+        "block_speedup_nomem": 3.58,
+        "block_speedup_mem": 3.46
+      },
+      {
+        "dataset": "sx-mathoverflow W5 (retrospective, k=15)",
+        "memory_b1": {
+          "mean": 44.61,
+          "ci95_low": 22.68,
+          "ci95_high": 66.54,
+          "se_mc": 11.189,
+          "se_window": null,
+          "p_raw": 0.000103,
+          "p_holm": 0.000412
+        },
+        "memory_b4": {
+          "mean": 26.56,
+          "ci95_low": 12.54,
+          "ci95_high": 40.58,
+          "se_mc": 7.153,
+          "se_window": null,
+          "p_raw": 0.000122,
+          "p_holm": 0.000366
+        },
+        "memory_avg_contrast": {
+          "mean": 35.58,
+          "ci95_low": 19.8,
+          "ci95_high": 51.37,
+          "se_mc": 8.055,
+          "se_window": null,
+          "p_raw": 7e-05,
+          "p_holm": 0.00021
+        },
+        "memory_block_interaction": {
+          "mean": -18.05,
+          "ci95_low": -36.97,
+          "ci95_high": 0.87,
+          "se_mc": 9.655,
+          "se_window": null,
+          "p_raw": 0.011637,
+          "p_holm": 0.034911
+        },
+        "block4_vs_1_avg": {
+          "mean": -9.03,
+          "ci95_low": -18.49,
+          "ci95_high": 0.44,
+          "se_mc": 4.827,
+          "se_window": null,
+          "p_raw": 0.011637
+        },
+        "memory_effect_b1": 44.61,
+        "memory_effect_b4": 26.56,
+        "memory_main_effect": 35.58,
+        "block4_vs_1_main_effect": -9.03,
+        "block_speedup_nomem": 3.62,
+        "block_speedup_mem": 3.68
+      }
+    ],
+    "mean_final_memory_effect": 5.43,
+    "mean_final_block4_effect": 0.69,
+    "mean_final_block4_speedup": 3.06,
+    "recommended_paper_lead": "BLOCK_SELECTION"
+  }
+}

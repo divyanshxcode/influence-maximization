@@ -1,0 +1,23 @@
+% Run-ID: 20261212_085103Z_master_conference_revision
+\begin{table*}[t]
+\centering
+\caption{Pre-Registered One-Shot Frozen Generalization on Newly Acquired Unseen SNAP Networks (Locked SHA-256 Checkpoints Before Execution; Zero Post-Hoc Tuning).}
+\label{tab:unseen_frozen}
+\setlength{\tabcolsep}{3.0pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccccc}
+\toprule
+Unseen Dataset & Metric & \texttt{Degree} & \texttt{CELF (FW)} & \texttt{IMM (C++)} & \texttt{GLIE-GT (b=1)} & \texttt{Adapt} & \texttt{Lite} & \texttt{Hybrid} & \texttt{Mem-F} \\
+\midrule
+\texttt{p2p-Gnutella08} ($k=20$) & Spread & 591.00 & 735.54 & 734.71 & 728.97 & 727.19 & 714.20 & \textbf{735.83} & -- \\
+\quad ($6.3$K N, $20.8$K E, P2P) & Time(s) & 0.009 & 0.762 & 0.035 & 6.116 & 1.274 & 0.488 & 0.592 & -- \\
+\midrule
+\texttt{soc-sign-bitcoinotc} ($k=15$) & Spread & 38.07 & 37.27 & \textbf{38.16} & 37.88 & 36.57 & 37.20 & 37.63 & 37.72 \\
+\quad ($5.6$K N, $32.0$K pos-edges) & Time(s) & 0.007 & 0.209 & 0.024 & 2.727 & 0.839 & 0.356 & 0.177 & 0.992 \\
+\midrule
+\texttt{wiki-talk-temporal} ($k=15$) & Spread & 3382.41 & 4064.85 & \textbf{4126.69} & 3970.99 & 4058.33 & 3908.08 & 4097.47 & 4043.74 \\
+\quad ($110.3$K N, $250$K tail) & Time(s) & 0.064 & 1.084 & 0.050 & 39.26 & 14.82 & 4.27 & 1.39 & 14.64 \\
+\bottomrule
+\end{tabular}}
+\end{table*}

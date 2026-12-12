@@ -23,6 +23,9 @@ SNAP_URLS: Dict[str, str] = {
     "Email-Enron": "https://snap.stanford.edu/data/email-Enron.txt.gz",
     "soc-Epinions1": "https://snap.stanford.edu/data/soc-Epinions1.txt.gz",
     "email-Eu-core-department-labels": "https://snap.stanford.edu/data/email-Eu-core-department-labels.txt.gz",
+    "p2p-Gnutella08": "https://snap.stanford.edu/data/p2p-Gnutella08.txt.gz",
+    "soc-sign-bitcoinotc": "https://snap.stanford.edu/data/soc-sign-bitcoinotc.csv.gz",
+    "wiki-talk-temporal": "https://snap.stanford.edu/data/wiki-talk-temporal.txt.gz",
 }
 
 UNDIRECTED_STATIC_DATASETS = {"ego-Facebook", "CA-HepTh", "CA-GrQc", "Email-Enron"}
@@ -275,6 +278,69 @@ def load_temporal_edge_stream(
     events = [(node_map[u], node_map[v], ts) for u, v, ts in edges_with_ts]
     timestamps = np.array([e[2] for e in events], dtype=np.int64)
     bins = _compute_window_bins(timestamps, num_snapshots, window_mode)
+    bounds = [(int(events[idxs[0]][2]), int(events[idxs[-1]][2])) for idxs in bins if len(idxs) > 0]
+    return len(node_map), events, bounds
+
+
+def load_bitcoin_otc_stream(num_snapshots: int = 5) -> Tuple[int, List[Tuple[int, int, int, float]], List[Tuple[int, int]]]:
+    """
+    Pre-registered Bitcoin OTC signed-trust diffusion loader:
+      - Negative ratings (r <= 0) signify distrust/blocked propagation and are excluded.
+      - Positive ratings (r in [1, 10]) map chronologically to edges with trust factor r / 10.0.
+      - Returns (num_global_nodes, sorted_positive_events[(u, v, ts_int, rating_frac)], window_bounds).
+    """
+    txt_path = download_snap_dataset("soc-sign-bitcoinotc")
+    raw_events: List[Tuple[int, int, int, float]] = []
+    all_nodes = set()
+    with open(txt_path, "r", encoding="utf-8", errors="ignore") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split(",")
+            if len(parts) < 4:
+                continue
+            u, v = int(parts[0]), int(parts[1])
+            rating = float(parts[2])
+            ts = int(float(parts[3]))
+            if u == v or rating <= 0.0:
+                continue
+            all_nodes.add(u)
+            all_nodes.add(v)
+            raw_events.append((u, v, ts, min(1.0, rating / 10.0)))
+
+    raw_events.sort(key=lambda x: x[2])
+    node_map = {old_id: idx for idx, old_id in enumerate(sorted(all_nodes))}
+    events = [(node_map[u], node_map[v], ts, rf) for u, v, ts, rf in raw_events]
+    timestamps = np.array([e[2] for e in events], dtype=np.int64)
+    bins = _compute_window_bins(timestamps, num_snapshots, "equal_events")
+    bounds = [(int(events[idxs[0]][2]), int(events[idxs[-1]][2])) for idxs in bins if len(idxs) > 0]
+    return len(node_map), events, bounds
+
+
+def load_wiki_talk_tail_stream(num_snapshots: int = 5, max_events: int = 250_000) -> Tuple[int, List[Tuple[int, int, int]], List[Tuple[int, int]]]:
+    """
+    Stream `wiki-talk-temporal` and retain the final `max_events` real chronological
+    interactions without holding millions of earlier lines simultaneously.
+    """
+    from collections import deque
+
+    txt_path = download_snap_dataset("wiki-talk-temporal")
+    tail = deque(maxlen=max_events)
+    with open(txt_path, "r", encoding="utf-8", errors="ignore") as f:
+        for line in f:
+            parts = line.strip().split()
+            if len(parts) >= 3 and not line.startswith("#"):
+                u, v, ts = int(parts[0]), int(parts[1]), int(parts[2])
+                if u != v:
+                    tail.append((u, v, ts))
+
+    raw = sorted(tail, key=lambda x: x[2])
+    all_nodes = sorted({u for u, _, _ in raw} | {v for _, v, _ in raw})
+    node_map = {old_id: idx for idx, old_id in enumerate(all_nodes)}
+    events = [(node_map[u], node_map[v], ts) for u, v, ts in raw]
+    timestamps = np.array([e[2] for e in events], dtype=np.int64)
+    bins = _compute_window_bins(timestamps, num_snapshots, "equal_events")
     bounds = [(int(events[idxs[0]][2]), int(events[idxs[-1]][2])) for idxs in bins if len(idxs) > 0]
     return len(node_map), events, bounds
 

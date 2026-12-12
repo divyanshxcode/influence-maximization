@@ -1,0 +1,281 @@
+{
+  "preregistration": {
+    "title": "Pre-Registered Evaluation Protocol for Genuinely Unseen SNAP Networks",
+    "preregistration_status": "LOCKED BEFORE ANY MODEL EXECUTION ON THESE THREE DATASETS",
+    "target_datasets": {
+      "p2p-Gnutella08": {
+        "domain": "Peer-to-peer file-sharing topology (non-human technical network)",
+        "type": "static_directed",
+        "diffusion_model": "Weighted Cascade IC p(u,v) = 1 / in_deg(v) clipped [0.02, 0.35]",
+        "budget_k": 20,
+        "paired_mc_trials": 2000
+      },
+      "soc-sign-bitcoinotc": {
+        "domain": "Signed Bitcoin OTC who-trusts-whom temporal network",
+        "type": "prospective_temporal_prefix_to_next_window",
+        "signed_trust_definition": "Negative ratings (r <= 0) indicate distrust / blocked propagation and are excluded; positive ratings (r in [1,10]) map chronologically to causal directed edges with probability p(u,v) = clip(1/in_deg(v) * (r/10), 0.01, 0.40).",
+        "windows": 5,
+        "window_mode": "equal_events",
+        "budget_k": 15,
+        "paired_mc_trials_per_window": 400
+      },
+      "wiki-talk-temporal": {
+        "domain": "Large evolving Wikipedia talk-page social interaction graph (final 250,000 chronological events)",
+        "type": "prospective_temporal_prefix_to_next_window",
+        "diffusion_model": "Weighted Cascade Time-Respecting IC over prefix -> next window",
+        "windows": 5,
+        "window_mode": "equal_events",
+        "budget_k": 15,
+        "paired_mc_trials_per_window": 300
+      }
+    },
+    "frozen_model_policy": "All neural models (glie.pt, glie_orig.pt, glie_gt.pt, glie_gt_lite.pt, glie_gt_lite_distilled.pt, glie_gt_mem_f.pt) are frozen via SHA-256 checksums before evaluating these datasets; no hyperparameter tuning or retraining is permitted after seeing results.",
+    "preregistered_hypotheses": [
+      {
+        "id": "H1_runtime_scaling_and_adaptive_speedup",
+        "statement": "GLIE-GT (Adaptive) and GLIE-GT (b=4) achieve >= 2.0x selection speedup over GLIE-GT (b=1) while GLIE-GT Hybrid reduces runtime substantially vs GLIE-GT (b=1) on all three unseen networks."
+      },
+      {
+        "id": "H2_adaptive_vs_fixed_block_retention",
+        "statement": "GLIE-GT (Adaptive) improves worst-case spread retention vs GLIE-GT (b=8) on unseen networks by shrinking block size b_t when candidate neighborhood overlap exceeds threshold."
+      },
+      {
+        "id": "H3_classical_competitiveness_caveat",
+        "statement": "On static non-social p2p-Gnutella08, C++ IMM (-O3) and Fixed-World CELF are expected to match or exceed GLIE-GT spread and beat raw GLIE-GT 1-thread CPU wall time (explicitly testing honest generalization limits)."
+      },
+      {
+        "id": "H4_memory_config_f_stability",
+        "statement": "GLIE-GT Mem-F (learned activity-decay gate) does not severely degrade prospective reach relative to NoMem on high-turnover Wikipedia Talk / Bitcoin OTC."
+      }
+    ]
+  },
+  "p2p-Gnutella08": {
+    "num_nodes": 6301,
+    "num_edges": 20777,
+    "methods": {
+      "Degree": {
+        "mean_2k": 591.0,
+        "std_5block": 5.47,
+        "runtime_sec": 0.0094
+      },
+      "CELF (Fixed-World)": {
+        "mean_2k": 735.54,
+        "std_5block": 6.33,
+        "runtime_sec": 0.7623
+      },
+      "IMM (C++ -O3)": {
+        "mean_2k": 734.71,
+        "std_5block": 6.63,
+        "runtime_sec": 0.0353
+      },
+      "GLIE-Adapted": {
+        "mean_2k": 729.03,
+        "std_5block": 6.72,
+        "runtime_sec": 0.7261
+      },
+      "GLIE-GT (b=1)": {
+        "mean_2k": 728.97,
+        "std_5block": 8.42,
+        "runtime_sec": 6.1159
+      },
+      "GLIE-GT (b=4)": {
+        "mean_2k": 729.02,
+        "std_5block": 7.37,
+        "runtime_sec": 1.5741
+      },
+      "GLIE-GT (Adaptive)": {
+        "mean_2k": 727.19,
+        "std_5block": 7.18,
+        "runtime_sec": 1.2742
+      },
+      "GLIE-GT-Lite (Adaptive)": {
+        "mean_2k": 714.2,
+        "std_5block": 5.06,
+        "runtime_sec": 0.4883
+      },
+      "GLIE-GT-Lite (Distilled)": {
+        "mean_2k": 715.57,
+        "std_5block": 6.32,
+        "runtime_sec": 0.487
+      },
+      "GLIE-GT Hybrid": {
+        "mean_2k": 735.83,
+        "std_5block": 5.56,
+        "runtime_sec": 0.5915
+      }
+    }
+  },
+  "soc-sign-bitcoinotc": {
+    "num_global_nodes": 5573,
+    "budget": 15,
+    "summary": {
+      "Degree": {
+        "mean_reach": 38.07,
+        "mean_time_sec": 0.0075
+      },
+      "CELF (Fixed-World)": {
+        "mean_reach": 37.27,
+        "mean_time_sec": 0.2094
+      },
+      "IMM (C++ -O3)": {
+        "mean_reach": 38.16,
+        "mean_time_sec": 0.0236
+      },
+      "GLIE-GT (b=1)": {
+        "mean_reach": 37.88,
+        "mean_time_sec": 2.7266
+      },
+      "GLIE-GT (Adaptive)": {
+        "mean_reach": 36.57,
+        "mean_time_sec": 0.8388
+      },
+      "GLIE-GT-Lite (Adaptive)": {
+        "mean_reach": 37.2,
+        "mean_time_sec": 0.3557
+      },
+      "GLIE-GT Hybrid": {
+        "mean_reach": 37.63,
+        "mean_time_sec": 0.177
+      },
+      "GLIE-GT Mem-F": {
+        "mean_reach": 37.72,
+        "mean_time_sec": 0.9917
+      }
+    },
+    "windows": [
+      {
+        "window": "W2",
+        "Degree": 33.59,
+        "CELF (Fixed-World)": 30.43,
+        "IMM (C++ -O3)": 36.95,
+        "GLIE-GT (b=1)": 33.15,
+        "GLIE-GT (Adaptive)": 32.92,
+        "GLIE-GT-Lite (Adaptive)": 33.15,
+        "GLIE-GT Hybrid": 33.15,
+        "GLIE-GT Mem-F": 33.15
+      },
+      {
+        "window": "W3",
+        "Degree": 43.13,
+        "CELF (Fixed-World)": 43.13,
+        "IMM (C++ -O3)": 42.97,
+        "GLIE-GT (b=1)": 44.11,
+        "GLIE-GT (Adaptive)": 44.11,
+        "GLIE-GT-Lite (Adaptive)": 44.11,
+        "GLIE-GT Hybrid": 43.13,
+        "GLIE-GT Mem-F": 44.11
+      },
+      {
+        "window": "W4",
+        "Degree": 40.44,
+        "CELF (Fixed-World)": 40.39,
+        "IMM (C++ -O3)": 38.87,
+        "GLIE-GT (b=1)": 39.17,
+        "GLIE-GT (Adaptive)": 34.2,
+        "GLIE-GT-Lite (Adaptive)": 36.46,
+        "GLIE-GT Hybrid": 39.17,
+        "GLIE-GT Mem-F": 38.54
+      },
+      {
+        "window": "W5",
+        "Degree": 35.13,
+        "CELF (Fixed-World)": 35.13,
+        "IMM (C++ -O3)": 33.87,
+        "GLIE-GT (b=1)": 35.1,
+        "GLIE-GT (Adaptive)": 35.06,
+        "GLIE-GT-Lite (Adaptive)": 35.06,
+        "GLIE-GT Hybrid": 35.06,
+        "GLIE-GT Mem-F": 35.1
+      }
+    ]
+  },
+  "wiki-talk-temporal": {
+    "num_global_nodes": 110285,
+    "budget": 15,
+    "summary": {
+      "Degree": {
+        "mean_reach": 3382.41,
+        "mean_time_sec": 0.0641
+      },
+      "CELF (Fixed-World)": {
+        "mean_reach": 4064.85,
+        "mean_time_sec": 1.0843
+      },
+      "IMM (C++ -O3)": {
+        "mean_reach": 4126.69,
+        "mean_time_sec": 0.0498
+      },
+      "GLIE-GT (b=1)": {
+        "mean_reach": 3970.99,
+        "mean_time_sec": 39.2639
+      },
+      "GLIE-GT (Adaptive)": {
+        "mean_reach": 4058.33,
+        "mean_time_sec": 14.8232
+      },
+      "GLIE-GT-Lite (Adaptive)": {
+        "mean_reach": 3908.08,
+        "mean_time_sec": 4.2712
+      },
+      "GLIE-GT Hybrid": {
+        "mean_reach": 4097.47,
+        "mean_time_sec": 1.3911
+      },
+      "GLIE-GT Mem-F": {
+        "mean_reach": 4043.74,
+        "mean_time_sec": 14.6447
+      }
+    },
+    "windows": [
+      {
+        "window": "W2",
+        "Degree": 3580.78,
+        "CELF (Fixed-World)": 3656.27,
+        "IMM (C++ -O3)": 3701.85,
+        "GLIE-GT (b=1)": 3583.39,
+        "GLIE-GT (Adaptive)": 3583.39,
+        "GLIE-GT-Lite (Adaptive)": 3626.01,
+        "GLIE-GT Hybrid": 3656.27,
+        "GLIE-GT Mem-F": 3583.39
+      },
+      {
+        "window": "W3",
+        "Degree": 3093.19,
+        "CELF (Fixed-World)": 3757.01,
+        "IMM (C++ -O3)": 3887.52,
+        "GLIE-GT (b=1)": 3887.52,
+        "GLIE-GT (Adaptive)": 3887.52,
+        "GLIE-GT-Lite (Adaptive)": 3733.05,
+        "GLIE-GT Hybrid": 3887.52,
+        "GLIE-GT Mem-F": 3887.52
+      },
+      {
+        "window": "W4",
+        "Degree": 3655.53,
+        "CELF (Fixed-World)": 4534.74,
+        "IMM (C++ -O3)": 4593.58,
+        "GLIE-GT (b=1)": 4529.56,
+        "GLIE-GT (Adaptive)": 4520.04,
+        "GLIE-GT-Lite (Adaptive)": 4477.5,
+        "GLIE-GT Hybrid": 4534.74,
+        "GLIE-GT Mem-F": 4477.5
+      },
+      {
+        "window": "W5",
+        "Degree": 3200.14,
+        "CELF (Fixed-World)": 4311.37,
+        "IMM (C++ -O3)": 4323.8,
+        "GLIE-GT (b=1)": 3883.49,
+        "GLIE-GT (Adaptive)": 4242.35,
+        "GLIE-GT-Lite (Adaptive)": 3795.74,
+        "GLIE-GT Hybrid": 4311.37,
+        "GLIE-GT Mem-F": 4226.54
+      }
+    ]
+  },
+  "hypothesis_outcomes": {
+    "H1_adaptive_speedup_ge_2x": true,
+    "H3_classical_competitive_on_gnutella": true,
+    "H4_memf_within_5pct_of_adaptive": true
+  }
+}

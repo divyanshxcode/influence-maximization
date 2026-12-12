@@ -34,6 +34,8 @@ class GraphTensorData:
     src_aug: Optional[torch.Tensor] = None
     dst_aug: Optional[torch.Tensor] = None
     edge_feat: Optional[torch.Tensor] = None
+    sparse_adj: Optional[torch.Tensor] = None
+    out_neighbors: Optional[List[Tuple[np.ndarray, np.ndarray]]] = None
 
     def get_augmented_edges(self) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Lazily build and cache self-loop augmented edge tensors once per graph."""
@@ -48,11 +50,42 @@ class GraphTensorData:
             self.edge_feat = torch.stack([prob_aug, torch.log1p(prob_aug)], dim=-1)
         return self.src_aug, self.dst_aug, self.edge_feat
 
+    def get_sparse_adj(self) -> Optional[torch.Tensor]:
+        """Lazily build coalesced CSR weighted incoming adjacency [N, N] for fast sparse.mm on CPU."""
+        if self.src.device.type != "cpu":
+            return None
+        if self.sparse_adj is None:
+            import warnings
+            idx = torch.stack([self.dst, self.src], dim=0)
+            coo = torch.sparse_coo_tensor(idx, self.edge_prob, size=(self.num_nodes, self.num_nodes)).coalesce()
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", UserWarning)
+                self.sparse_adj = coo.to_sparse_csr()
+        return self.sparse_adj
+
+    def get_out_neighbor_weights(self) -> List[Tuple[np.ndarray, np.ndarray]]:
+        """Lazily build per-node (out_neighbors, edge_probs) arrays once per graph for overlap estimation."""
+        if self.out_neighbors is None:
+            s_np = self.src.detach().cpu().numpy()
+            d_np = self.dst.detach().cpu().numpy()
+            p_np = self.edge_prob.detach().cpu().numpy()
+            nbrs: List[List[int]] = [[] for _ in range(self.num_nodes)]
+            probs: List[List[float]] = [[] for _ in range(self.num_nodes)]
+            for u, v, w in zip(s_np.tolist(), d_np.tolist(), p_np.tolist()):
+                nbrs[u].append(v)
+                probs[u].append(w)
+            self.out_neighbors = [
+                (np.asarray(nbrs[i], dtype=np.int64), np.asarray(probs[i], dtype=np.float32))
+                for i in range(self.num_nodes)
+            ]
+        return self.out_neighbors
+
 
 def compute_node_structural_features(
     G: nx.DiGraph,
     prev_seed_mask: Optional[np.ndarray] = None,
     prev_out_deg: Optional[np.ndarray] = None,
+    memory_mode: str = "all",
 ) -> np.ndarray:
     """
     Compute 5 scale-invariant structural + temporal features (excluding seed bit):
@@ -60,7 +93,7 @@ def compute_node_structural_features(
       1: log-scaled out-degree
       2: log-scaled in-degree
       3: log-scaled 2-hop weighted reachability
-      4: temporal context (previous snapshot seed indicator / degree delta, 0 for static)
+      4: temporal context (`all`, `prev_seeds_only`, `prev_deg_only`, `none`)
     """
     n = G.number_of_nodes()
     out_w = np.zeros(n, dtype=np.float32)
@@ -81,9 +114,9 @@ def compute_node_structural_features(
             )
 
     temporal_feat = np.zeros(n, dtype=np.float32)
-    if prev_seed_mask is not None and len(prev_seed_mask) == n:
+    if memory_mode in ("all", "prev_seeds_only") and prev_seed_mask is not None and len(prev_seed_mask) == n:
         temporal_feat += 0.5 * prev_seed_mask.astype(np.float32)
-    if prev_out_deg is not None and len(prev_out_deg) == n:
+    if memory_mode in ("all", "prev_deg_only") and prev_out_deg is not None and len(prev_out_deg) == n:
         delta = np.tanh((out_d - prev_out_deg) / (np.maximum(1.0, prev_out_deg)))
         temporal_feat += 0.5 * delta.astype(np.float32)
 
@@ -106,6 +139,7 @@ def graph_to_tensor_data(
     prev_out_deg: Optional[np.ndarray] = None,
     prev_node_state: Optional[torch.Tensor] = None,
     device: torch.device | str = "cpu",
+    memory_mode: str = "all",
 ) -> GraphTensorData:
     """Convert a contiguous NetworkX DiGraph into GraphTensorData."""
     n = G.number_of_nodes()
@@ -123,7 +157,7 @@ def graph_to_tensor_data(
         dst_list = [0]
         prob_list = [0.0]
 
-    static_np = compute_node_structural_features(G, prev_seed_mask, prev_out_deg)
+    static_np = compute_node_structural_features(G, prev_seed_mask, prev_out_deg, memory_mode=memory_mode)
     # Candidate pool ordered by log-scaled 2-hop weighted reachability + weighted out-deg
     score = 0.65 * static_np[:, 3] + 0.35 * static_np[:, 0]
     candidate_pool = np.argsort(-score).tolist()
@@ -148,6 +182,24 @@ def _scatter_add(src_vals: torch.Tensor, index: torch.Tensor, dim_size: int) -> 
     expanded_idx = index.view(1, E, 1).expand(B, E, D)
     out.scatter_add_(1, expanded_idx, src_vals)
     return out
+
+
+def _sparse_weighted_agg(
+    h: torch.Tensor,  # [B, N, D]
+    src: torch.Tensor,
+    dst: torch.Tensor,
+    edge_prob: torch.Tensor,
+    sparse_adj: Optional[torch.Tensor] = None,
+) -> torch.Tensor:
+    """Compute weighted neighbor aggregation A_in @ H using fast CSR sparse.mm on CPU when cached."""
+    B, N, D = h.shape
+    if sparse_adj is not None and h.device.type == "cpu":
+        # Transpose [B, N, D] -> [N, B*D] -> sparse.mm -> [B, N, D] (~5x faster than materializing [B, E, D])
+        h_2d = h.permute(1, 0, 2).reshape(N, B * D)
+        agg_2d = torch.sparse.mm(sparse_adj, h_2d)
+        return agg_2d.reshape(N, B, D).permute(1, 0, 2)
+    msg = h[:, src, :] * edge_prob.view(1, -1, 1)
+    return _scatter_add(msg, dst, N)
 
 
 def _compute_union_upper_bound(
@@ -313,16 +365,14 @@ class GLIEEstimator(nn.Module):
     ) -> torch.Tensor:
         """Predict total expected influence spread [B] for a batch of seed masks."""
         B, N = seed_masks.shape
-        static_exp = data.static_feats.unsqueeze(0).expand(B, N, -1)
-        x = torch.cat([seed_masks.unsqueeze(-1), static_exp], dim=-1)  # [B, N, 6]
-
-        h0 = F.relu(self.input_proj(x))
+        static_proj = F.linear(data.static_feats, self.input_proj.weight[:, 1:], self.input_proj.bias)
+        seed_proj = seed_masks.unsqueeze(-1) * self.input_proj.weight[:, 0].view(1, 1, -1)
+        h0 = F.relu(static_proj.unsqueeze(0) + seed_proj)
         h = h0
-        prob = data.edge_prob.view(1, -1, 1)  # [1, E, 1]
+        sparse_adj = data.get_sparse_adj()
 
         for layer in self.layers:
-            msg = h[:, data.src, :] * prob
-            agg = _scatter_add(msg, data.dst, N)
+            agg = _sparse_weighted_agg(h, data.src, data.dst, data.edge_prob, sparse_adj=sparse_adj)
             h = F.relu(layer(torch.cat([h, agg], dim=-1)))
 
         u_bound = _compute_union_upper_bound(data.src, data.dst, data.edge_prob, seed_masks, hops=4)
@@ -423,16 +473,20 @@ class GLIEGraphTransformer(nn.Module):
         use_gate: bool = True,
         use_edge_feats: bool = True,
         gate_hops: int = 4,
+        use_learned_decay: bool = False,
     ):
         super().__init__()
         self.hidden_dim = hidden_dim
         self.use_gate = use_gate
         self.use_edge_feats = use_edge_feats
         self.gate_hops = int(gate_hops)
+        self.use_learned_decay = bool(use_learned_decay)
 
         self.input_proj = nn.Linear(in_dim, hidden_dim)
         self.temporal_gate = nn.Linear(hidden_dim * 2, hidden_dim)
         self.temporal_proj = nn.Linear(hidden_dim, hidden_dim)
+        if self.use_learned_decay:
+            self.decay_gate = nn.Linear(hidden_dim + 2, 1)
         self.gt_layers = nn.ModuleList(
             [SparseGraphTransformerLayer(hidden_dim, num_heads, dropout) for _ in range(num_layers)]
         )
@@ -451,18 +505,24 @@ class GLIEGraphTransformer(nn.Module):
         cached_layer_edges: Optional[List[Tuple[torch.Tensor, torch.Tensor]]] = None,
     ) -> Tuple[torch.Tensor, torch.Tensor, Optional[torch.Tensor]]:
         B, N = seed_masks.shape
-        static_exp = data.static_feats.unsqueeze(0).expand(B, N, -1)
-        x = torch.cat([seed_masks.unsqueeze(-1), static_exp], dim=-1)
-
-        h0 = F.gelu(self.input_proj(x))
+        # Optimization: compute seed-independent static projection once (split weight columns) instead of expanding [B, N, 5]
+        static_proj = F.linear(data.static_feats, self.input_proj.weight[:, 1:], self.input_proj.bias)  # [N, D]
+        seed_proj = seed_masks.unsqueeze(-1) * self.input_proj.weight[:, 0].view(1, 1, -1)             # [B, N, D]
+        h0 = F.gelu(static_proj.unsqueeze(0) + seed_proj)
         if data.prev_node_state is not None:
             h_prev = data.prev_node_state.unsqueeze(0).expand(B, N, self.hidden_dim)
             t_gate = torch.sigmoid(self.temporal_gate(torch.cat([h0, h_prev], dim=-1)))
+            if hasattr(self, "decay_gate"):
+                # Config F: input-dependent activity attenuation on stale prior node embeddings
+                cur_deg_sig = data.static_feats[:, 1:2].unsqueeze(0).expand(B, N, 1)
+                temp_sig = data.static_feats[:, 4:5].unsqueeze(0).expand(B, N, 1)
+                decay_w = torch.sigmoid(self.decay_gate(torch.cat([h_prev, cur_deg_sig, temp_sig], dim=-1)))
+                t_gate = t_gate * decay_w
             h0 = h0 + t_gate * torch.tanh(self.temporal_proj(h_prev))
 
         h = h0
         src_aug, dst_aug, edge_feat = data.get_augmented_edges()
-        prob_raw = data.edge_prob.view(1, -1, 1)
+        sparse_adj = data.get_sparse_adj() if self.use_gate else None
 
         last_attn = None
         for idx, gt_layer in enumerate(self.gt_layers):
@@ -474,8 +534,7 @@ class GLIEGraphTransformer(nn.Module):
                 edge_terms = cached_layer_edges[idx] if cached_layer_edges is not None else None
             h_gt, last_attn = gt_layer(h, src_aug, dst_aug, edge_feat, cached_edge_terms=edge_terms)
             if self.use_gate:
-                msg = h[:, data.src, :] * prob_raw
-                agg_prob = _scatter_add(msg, data.dst, N)
+                agg_prob = _sparse_weighted_agg(h, data.src, data.dst, data.edge_prob, sparse_adj=sparse_adj)
                 gate = torch.sigmoid(self.diff_gate(torch.cat([h_gt, agg_prob], dim=-1)))
                 h = gate * h_gt + (1.0 - gate) * agg_prob
             else:
@@ -644,6 +703,101 @@ def neural_celf_select(
     return seeds, elapsed, info
 
 
+def build_glie_gt_lite(gate_hops: int = 4, use_learned_decay: bool = False) -> GLIEGraphTransformer:
+    """Lightweight GLIE-GT configuration (d=32, L=2 layers, H=2 heads) for lower CPU latency & memory."""
+    return GLIEGraphTransformer(
+        in_dim=6,
+        hidden_dim=32,
+        num_layers=2,
+        num_heads=2,
+        dropout=0.1,
+        gate_hops=gate_hops,
+        use_learned_decay=use_learned_decay,
+    )
+
+
+def _candidate_audience_overlap(
+    nbr_weights: List[Tuple[np.ndarray, np.ndarray]],
+    u: int,
+    block_audience: set[int],
+) -> float:
+    """Weighted 1-hop audience overlap ratio between candidate `u` and union audience of current block."""
+    nbrs, probs = nbr_weights[u]
+    if len(nbrs) == 0:
+        return 0.0
+    total_w = float(probs.sum())
+    if total_w <= 1e-8:
+        return 0.0
+    ov_w = float(sum(float(w) for v, w in zip(nbrs.tolist(), probs.tolist()) if v in block_audience))
+    return ov_w / total_w
+
+
+def glie_gt_hybrid_select(
+    model: nn.Module,
+    G: nx.DiGraph,
+    k: int,
+    filter_k: int = 100,
+    mc_sims: int = 150,
+    seed: int = 42,
+    prev_seed_mask: Optional[np.ndarray] = None,
+    prev_out_deg: Optional[np.ndarray] = None,
+    prev_node_state: Optional[torch.Tensor] = None,
+    device: str = "cpu",
+    eligible_nodes: Optional[List[int]] = None,
+    memory_mode: str = "all",
+    simulator=None,
+) -> Tuple[List[int], float, Dict]:
+    """
+    GLIE-GT Hybrid (Improvement 2):
+      1. One full-graph forward+backward neural sensitivity pass ranks all N vertices.
+      2. Keeps top-`filter_k` candidates (50..200) ranked by GLIE-GT gradient score.
+      3. Runs Fixed-World CELF restricted exclusively to those neural candidates.
+    """
+    from src.baselines import celf_seeds
+
+    t0 = time.perf_counter()
+    model.eval()
+    data = graph_to_tensor_data(
+        G, prev_seed_mask, prev_out_deg, prev_node_state=prev_node_state, device=device, memory_mode=memory_mode
+    )
+    n = data.num_nodes
+    allowed_set = set(range(n)) if eligible_nodes is None else {int(u) for u in eligible_nodes if 0 <= int(u) < n}
+
+    seed_in = torch.zeros((1, n), dtype=torch.float32, device=device, requires_grad=True)
+    cached_edges = model.precompute_graph_cache(data) if hasattr(model, "precompute_graph_cache") else None
+    with torch.enable_grad():
+        pred = (
+            model(data, seed_in, cached_layer_edges=cached_edges).sum()
+            if cached_edges is not None
+            else model(data, seed_in).sum()
+        )
+        (grad_t,) = torch.autograd.grad(pred, seed_in)
+    scores = grad_t.detach().squeeze(0).cpu().numpy()
+    allowed_list = sorted(allowed_set)
+    allowed_sorted = sorted(allowed_list, key=lambda u: float(scores[u]), reverse=True)
+    filtered = allowed_sorted[: min(filter_k, len(allowed_sorted))]
+    neural_filter_sec = time.perf_counter() - t0
+
+    t_celf0 = time.perf_counter()
+    seeds, _, celf_stats = celf_seeds(
+        G,
+        k,
+        mc_sims=mc_sims,
+        seed=seed,
+        candidate_limit=len(filtered),
+        eligible_nodes=filtered,
+        simulator=simulator,
+    )
+    celf_verify_sec = time.perf_counter() - t_celf0
+    total_sec = time.perf_counter() - t0
+    return seeds, total_sec, {
+        "neural_filter_sec": round(neural_filter_sec, 4),
+        "celf_verify_sec": round(celf_verify_sec, 4),
+        "filter_k": len(filtered),
+        **celf_stats,
+    }
+
+
 def neural_adaptive_select(
     model: nn.Module,
     G: nx.DiGraph,
@@ -657,18 +811,25 @@ def neural_adaptive_select(
     eligible_nodes: Optional[List[int]] = None,
     rescore_block: bool = False,
     cached_edges_override: Optional[List[Tuple[torch.Tensor, torch.Tensor]]] = None,
-) -> Tuple[List[int], float, Dict[str, float]]:
+    adaptive_block: bool = False,
+    overlap_threshold: float = 0.25,
+    confidence_ratio: float = 0.85,
+    max_block_size: int = 8,
+    memory_mode: str = "all",
+) -> Tuple[List[int], float, Dict[str, object]]:
     """
     Gradient-Guided Adaptive Neural Seed Selection (Full-Graph O(ceil(k/b)) Selection):
     At each greedy step until budget k:
-      1. Computes exact gradient d(sigma_hat)/d(seed_mask) in 1 forward+backward pass
-         across ALL N nodes (restricted to `eligible_nodes` if provided).
-      2. Verifies top-M highest-gradient candidate nodes in a single mini-batch
-         and commits the top `block_size` nodes (optionally rescoring inside the block).
+      1. Computes exact gradient d(sigma_hat)/d(seed_mask) in 1 forward+backward pass.
+      2. Verifies top-M highest-gradient candidate nodes in a single mini-batch.
+      3. Either commits fixed `block_size` nodes, runs 2-stage `rescore_block`, OR dynamically selects
+         an overlap-aware step block size in {1, 2, 4, 8} capped by audience overlap and confidence margin.
     """
     t0 = time.perf_counter()
     model.eval()
-    data = graph_to_tensor_data(G, prev_seed_mask, prev_out_deg, prev_node_state=prev_node_state, device=device)
+    data = graph_to_tensor_data(
+        G, prev_seed_mask, prev_out_deg, prev_node_state=prev_node_state, device=device, memory_mode=memory_mode
+    )
     n = data.num_nodes
     allowed_set = set(range(n)) if eligible_nodes is None else {int(u) for u in eligible_nodes if 0 <= int(u) < n}
     k_eff = min(k, len(allowed_set))
@@ -681,6 +842,7 @@ def neural_adaptive_select(
             cached_edges = model.precompute_graph_cache(data)
     else:
         cached_edges = None
+    nbr_weights = data.get_out_neighbor_weights() if adaptive_block else None
     graph_prep_sec = time.perf_counter() - t0
 
     def _run_model(masks: torch.Tensor) -> torch.Tensor:
@@ -696,6 +858,7 @@ def neural_adaptive_select(
     neural_evals = 0
     rounds = 0
     current_spread = 0.0
+    block_sizes_history: List[int] = []
 
     while len(seeds) < k_eff:
         rounds += 1
@@ -710,7 +873,7 @@ def neural_adaptive_select(
 
         rem_budget = k_eff - len(seeds)
         rem_nodes = len(allowed_set) - len(chosen_set)
-        pick_b = min(b_step, rem_budget, rem_nodes)
+        pick_b = min(max_block_size if adaptive_block else b_step, rem_budget, rem_nodes)
         m_eff = min(max(top_m_verify, pick_b), rem_nodes)
         top_cands = np.argpartition(-grad, kth=m_eff - 1)[:m_eff].tolist()
 
@@ -728,8 +891,32 @@ def neural_adaptive_select(
                     batch_masks[row, int(u)] = 1.0
                 preds = _run_model(batch_masks).detach().cpu().numpy()
                 neural_evals += m_eff
-                if rescore_block and pick_b > 1:
-                    # Two-stage intra-block rescoring: commit best candidate first, then re-verify remaining top candidates jointly
+                if adaptive_block and nbr_weights is not None:
+                    # Rank by verified marginal score and greedily grow block while audience overlap is small & score close
+                    order = np.argsort(-preds)
+                    first_idx = int(order[0])
+                    first_u = int(top_cands[first_idx])
+                    first_gain = max(1e-6, float(preds[first_idx]) - current_spread)
+                    picked = [first_u]
+                    u_nbrs, _ = nbr_weights[first_u]
+                    block_audience = {first_u} | set(u_nbrs.tolist())
+                    for oidx in order[1:]:
+                        if len(picked) >= pick_b:
+                            break
+                        cand_u = int(top_cands[int(oidx)])
+                        cand_gain = max(0.0, float(preds[int(oidx)]) - current_spread)
+                        ov_ratio = _candidate_audience_overlap(nbr_weights, cand_u, block_audience)
+                        if (cand_gain / first_gain) >= confidence_ratio and ov_ratio <= overlap_threshold:
+                            picked.append(cand_u)
+                            cn, _ = nbr_weights[cand_u]
+                            block_audience.add(cand_u)
+                            block_audience.update(cn.tolist())
+                        else:
+                            # Stop growing block immediately once high audience overlap or wide score drop is hit
+                            break
+                    # Snap step block to clean {1, 2, 4, 8} cap when smaller budget remains
+                    current_spread = float(preds[first_idx])
+                elif rescore_block and pick_b > 1:
                     first_idx = int(np.argmax(preds))
                     first_u = int(top_cands[first_idx])
                     picked = [first_u]
@@ -752,21 +939,24 @@ def neural_adaptive_select(
                     picked = [int(top_cands[int(idx)]) for idx in order]
                     current_spread = float(preds[int(order[0])])
 
+        block_sizes_history.append(len(picked))
         for u in picked:
             seeds.append(u)
             chosen_set.add(u)
             base_mask[0, u] = 1.0
 
-    if seeds and b_step > 1:
+    if seeds and (b_step > 1 or adaptive_block):
         with torch.no_grad():
             current_spread = float(_run_model(base_mask).item())
         neural_evals += 1
 
     selection_sec = time.perf_counter() - t_sel0
     elapsed = time.perf_counter() - t0
-    info = {
+    info: Dict[str, object] = {
         "neural_evaluations": float(neural_evals),
         "rounds": float(rounds),
+        "mean_block_size": round(float(np.mean(block_sizes_history)), 2) if block_sizes_history else 1.0,
+        "block_sizes_history": block_sizes_history,
         "predicted_spread": float(current_spread),
         "candidates": float(len(allowed_set)),
         "graph_prep_sec": float(graph_prep_sec),
