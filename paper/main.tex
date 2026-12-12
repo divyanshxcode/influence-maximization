@@ -94,13 +94,13 @@ At $\ell=0$, $u_v^{(0)}>0$ iff $v \in S$. By Eq.~(1), $u_v^{(\ell)}>0$ iff $u_v^
 \label{fig:arch}
 \end{figure}
 
-GLIE-GT (\GlieGtParams{} params, Fig.~\ref{fig:arch}) stacks $L_{\mathrm{gt}}=3$ sparse directed Transformer layers ($H=4$ heads, $d=64$) conditioned on edge biases $b_{wv}^{(h)}$ and sigmoid gates $g_{wv}^{(h)}$ cached once per graph, fused with weighted adjacency aggregation and read out as $\hat{\sigma}(S)=|S|+\sum_{v\notin S}u_v^{(4)}\cdot 1.05\,\sigma(\operatorname{MLP}([\mathbf{h}_v^{(0)}\parallel\mathbf{h}_v^{(3)}]))$. Cross-snapshot states $\mathbf{H}_{t-1}$ align via persistent global user IDs. In \textbf{\texttt{Config F}} (\texttt{use\_learned\_decay=True}, $130{,}314$ params), a learned decay gate $\lambda_v = \sigma(\mathbf{W}_d[\mathbf{h}_{\mathrm{prev},v} \parallel \log d^+_{t,v} \parallel c_v^{\mathrm{temp}}])$ attenuates stale history when once-active vertices go dormant.
+GLIE-GT (\GlieGtParams{} params, Fig.~\ref{fig:arch}) stacks $L_{\mathrm{gt}}=3$ sparse directed Transformer layers ($H=4$ heads, $d=64$) conditioned on edge biases $b_{wv}^{(h)}$ and sigmoid gates $g_{wv}^{(h)}$ cached once per graph, fused with weighted adjacency aggregation and read out as $\hat{\sigma}(S)=|S|+\sum_{v\notin S}u_v^{(4)}\cdot 1.05\,\sigma(\operatorname{MLP}([\mathbf{h}_v^{(0)}\parallel\mathbf{h}_v^{(3)}]))$. Cross-snapshot states $\mathbf{H}_{t-1}$ align via persistent global user IDs. In \textbf{\texttt{Config F}} (\texttt{use\_learned\_decay=True}, \GlieGtMemFParams{} params), a learned decay gate $\lambda_v = \sigma(\mathbf{W}_d[\mathbf{h}_{\mathrm{prev},v} \parallel \log d^+_{t,v} \parallel c_v^{\mathrm{temp}}])$ attenuates stale history when once-active vertices go dormant.
 
 To cure fixed-block redundancy while preserving parallel speedups, we introduce three complementary mechanisms:
 \begin{enumerate}
     \item \textbf{Adaptive Overlap-Aware Block Decoding (Algorithm~\ref{alg:adaptive}):} Each pass computes exact marginal gradient $\mathbf{g}=\nabla_{\mathbf{s}} f_\theta(\mathcal{G}_{\le t}, \mathbf{s})$ and batch-verifies top-$M$ candidates ($M=8$). Starting with top verified vertex $u_1$ (gain $\delta_1$ and $1$-hop audience $\mathcal{A}=\mathcal{N}_{\mathrm{out}}(u_1)\cup\{u_1\}$), consecutive candidates $u_j$ join block $B_t$ (up to $b_{\max}=8$) iff their verified gain meets confidence $\delta_j / \delta_1 \ge \tau_{\mathrm{conf}}=0.85$ AND weighted out-neighbor overlap $\rho(u_j,\mathcal{A}) = (\sum_{v\in \mathcal{N}_{\mathrm{out}}(u_j)\cap\mathcal{A}} p(u_j,v)) / (\sum_v p(u_j,v)) \le \tau_{\mathrm{ov}}=0.25$; otherwise growth halts and $\mathbf{s}$ refreshes immediately.
-    \item \textbf{\texttt{GLIE-GT Hybrid} Neural-CELF Filtering:} Runs a single full-graph gradient pass to retain only the top-$\mathrm{filter\_k}=100$ candidates, then executes Fixed-World CELF solely within that reduced pool—combining neural non-local structure discovery with exact submodular Monte Carlo marginal verification.
-    \item \textbf{\texttt{GLIE-GT-Lite} \& CELF Teacher Distillation:} Compressing GLIE-GT to $d=32, 2$ layers, $2$ heads (\GlieGtLiteParams{} params, $5.3\times$ smaller) and optionally training on offline Fixed-World paired-MC greedy trajectories aligns student rankings with classical teacher marginals at minimal inference footprint.
+    \item \textbf{\texttt{GLIE-GT Hybrid} Staged Neural-CELF Filtering:} Runs an initial gradient pass at $S=\emptyset$ plus a second residual gradient pass after committing early top anchors (curing dense-core clustering on uniform Constant-IC graphs) with overlap pruning ($\rho \le 0.65$) to retain diverse top-$\mathrm{filter\_k}=100$ candidates for Fixed-World CELF, followed by optional $2$-step local swap refinement. Non-seed graph tensors, CSR matrices, edge biases, and $2$-hop out-sets are cached across calls (\texttt{precompute\_selector\_cache}).
+    \item \textbf{\texttt{GLIE-GT-Lite} (\GlieGtLiteParams{} params) \& Diverse Marginal Distillation:} Compressing GLIE-GT to $d=32, 2$ layers, $2$ heads (\GlieGtLiteParams{} params, $5.3\times$ fewer parameters) and distilling on Fixed-World CELF marginals $\Delta(v \mid S)$ sampled across hubs, \texttt{nx.bridges} endpoints, low-degree strategic nodes, and random nodes pairs lightweight speed with overlap-aware hybrid CELF verification (\texttt{GLIE-GT-Lite (Hybrid)}).
 \end{enumerate}
 
 \begin{algorithm}[t]
@@ -224,6 +224,7 @@ Focusing evaluation around \textbf{adaptive, overlap-aware block selection}, \te
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
+\clearpage
 \appendices
 \section{Group-Fair Organizational Outreach Extension}\label{app:fairness}
 \input{tables/tab_fairness_extension.tex}
@@ -253,7 +254,9 @@ Using ground-truth SNAP department attributes on \texttt{email-Eu-core} ($18$ de
 \end{figure}
 Tables~\ref{tab:prospective_main}--\ref{tab:three_changes} and Figs.~\ref{fig:prosp}--\ref{fig:dyn_inact} detail causal Regimes A and B across equal-event and equal-duration splits alongside historical next-period and cross-community marginal-gain training runs prior to the controlled 5-seed protocol in Table~\ref{tab:memory_af_5seed}.
 
-\section{Parameter Sweeps, Diagnostics, \& Historical GPU Scaling}\label{app:sweeps}
+\section{Parameter Sweeps, Full 15-Method Static Table, External DRL, \& Same-VM Tesla T4 GPU Scaling}\label{app:sweeps}
+\input{tables/tab_matched_static_full.tex}
+\input{tables/tab_external_and_gpu.tex}
 \input{tables/tab_sweeps_rss.tex}
 \input{tables/tab_multi_ckpt.tex}
 \input{tables/tab_budget_block.tex}
@@ -265,22 +268,6 @@ Tables~\ref{tab:prospective_main}--\ref{tab:three_changes} and Figs.~\ref{fig:pr
 \caption{Left: Real IC activations occurring strictly past hop $4$. Right: GLIE-GT block latency vs.\ retention.}
 \label{fig:hop_block}
 \end{figure}
-\begin{table}[t]
-\centering
-\caption{Separate Historical NVIDIA Tesla T4 GPU Scaling (\texttt{torch.cuda.synchronize()}, $k=20$, $M=8$)}
-\label{tab:gpu}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lcccc}
-\toprule
-Dataset ($|V|, |E|$) & GLIE (T4, $b=1$) & GLIE-GT (T4, $b=1$) & GLIE-GT (T4, $b=4$) & Spread (T4, $b=4$) \\
-\midrule
-\texttt{ego-Facebook} ($4.0$K, $176$K) & 1.15\,s & 3.51\,s & 1.66\,s & 1186.24 \\
-\texttt{Wiki-Vote} ($7.1$K, $104$K)    & 0.86\,s & 2.53\,s & 0.97\,s & 456.23 \\
-\texttt{Email-Enron} ($36.7$K, $368$K) & 3.35\,s & 12.95\,s & 4.38\,s & 10575.38 \\
-\texttt{soc-Epinions1} ($75.9$K, $509$K)& 5.16\,s & 23.31\,s & 5.59\,s & 8477.17 \\
-\bottomrule
-\end{tabular}}
-\end{table}
 Tables~\ref{tab:sweeps}--\ref{tab:gpu} and Fig.~\ref{fig:hop_block} complete our sweep and diagnostic suite: on \texttt{CA-GrQc}, \texttt{GLIE-GT Hybrid} maintains $659.7$--$980.1$ at $k=50$--$100$ ($0.52$--$0.70$\,s), $L=4$ optimizes reach ($348.92$) over $L\in\{2,6,8\}$, $3$-seed training variance ($0.42$--$1.42$ std) stays below MC sampling noise, and true \texttt{nx.bridges} cut-edges receive higher Transformer attention ($2.820$ vs.\ $1.464$ on \texttt{CA-GrQc}).
 
 \end{document}

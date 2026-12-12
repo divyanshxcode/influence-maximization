@@ -84,9 +84,10 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     ckpts = manifest.get("checkpoints", {})
     gt_params = ckpts.get("glie_gt.pt", {}).get("params", 129929)
     glie_params = ckpts.get("glie.pt", {}).get("params", 33537)
-    orig_params = ckpts.get("glie_orig.pt", {}).get("params", 29057)
+    orig_params = ckpts.get("glie_orig.pt", {}).get("params", 27073)
     gnn_params = ckpts.get("gnn_rank.pt", {}).get("params", 33473)
     lite_params = ckpts.get("glie_gt_lite.pt", {}).get("params", 24665)
+    memf_params = ckpts.get("glie_gt_mem_f.pt", {}).get("params", 129996)
 
     # Compute exact headline numbers for paper macros
     fb = matched["static_paired_10k"]["ego-Facebook"]["methods"]
@@ -95,6 +96,7 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     fb_ad = fb["GLIE-GT (Adaptive)"]
     fb_hy = fb["GLIE-GT Hybrid"]
     fb_li = fb["GLIE-GT-Lite (Adaptive)"]
+    fb_lhy = fb.get("GLIE-GT-Lite (Hybrid)", fb_hy)
     fb_celf = fb["CELF (Fixed-World)"]
     ca_const = matched["cross_regime_paired_2k"]["CA-GrQc (Constant-IC)"]
     ah = data["adaptive_hybrid_lite"]
@@ -109,6 +111,7 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         rf"\newcommand{{\GlieParams}}{{{glie_params:,}}}",
         rf"\newcommand{{\GlieGtParams}}{{{gt_params:,}}}",
         rf"\newcommand{{\GlieGtLiteParams}}{{{lite_params:,}}}",
+        rf"\newcommand{{\GlieGtMemFParams}}{{{memf_params:,}}}",
         rf"\newcommand{{\GlieOrigParams}}{{{orig_params:,}}}",
         rf"\newcommand{{\GnnRankParams}}{{{gnn_params:,}}}",
         rf"\newcommand{{\FbBOneSpread}}{{{fb_b1['mean_10k']:.2f}}}",
@@ -116,11 +119,13 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         rf"\newcommand{{\FbAdaptSpread}}{{{fb_ad['mean_10k']:.2f}}}",
         rf"\newcommand{{\FbHybridSpread}}{{{fb_hy['mean_10k']:.2f}}}",
         rf"\newcommand{{\FbLiteSpread}}{{{fb_li['mean_10k']:.2f}}}",
+        rf"\newcommand{{\FbLiteHybSpread}}{{{fb_lhy['mean_10k']:.2f}}}",
         rf"\newcommand{{\FbBOneTime}}{{{fb_b1['total_sec']:.2f}}}",
         rf"\newcommand{{\FbBFourTime}}{{{fb_b4['total_sec']:.2f}}}",
         rf"\newcommand{{\FbAdaptTime}}{{{fb_ad['total_sec']:.2f}}}",
         rf"\newcommand{{\FbHybridTime}}{{{fb_hy['total_sec']:.2f}}}",
         rf"\newcommand{{\FbLiteTime}}{{{fb_li['total_sec']:.2f}}}",
+        rf"\newcommand{{\FbLiteHybTime}}{{{fb_lhy['total_sec']:.2f}}}",
         rf"\newcommand{{\FbCelfSpread}}{{{fb_celf['mean_10k']:.2f}}}",
         rf"\newcommand{{\CaConstGtSpread}}{{{ca_const['GLIE-GT (b=1)']['mean_2k']:.2f}}}",
         rf"\newcommand{{\CaConstCelfSpread}}{{{ca_const['CELF (Fixed-World)']['mean_2k']:.2f}}}",
@@ -139,7 +144,9 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     policies = [
         ("Static-Freeze", "Static-Freeze"),
         ("Degree", "Degree (Current)"),
+        ("UBI", "UBI (Interchange)"),
         ("CELF", "CELF (Fixed-World)"),
+        ("IMM (C++)", "IMM (C++ -O3)"),
         ("GLIE", "GLIE (Adapted)"),
         ("GLIE-GT (NoMem)", "GLIE-GT (Reset $H_{t-1}$)"),
         ("GLIE-GT (Mem)", "GLIE-GT (Mem $H_{t-1}$)"),
@@ -223,23 +230,31 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         for pkey, pdisp in [
             ("Static-Freeze", "Regime B: Static-Freeze"),
             ("Degree", "Regime B: Degree"),
+            ("UBI", "Regime B: UBI"),
             ("CELF", "Regime B: CELF (Fixed-World)"),
+            ("IMM (C++)", "Regime B: IMM (C++ -O3)"),
             ("GLIE", "Regime B: GLIE (Adapted)"),
             ("GLIE-GT (NoMem)", "Regime B: GLIE-GT (NoMem)"),
             ("GLIE-GT (Mem)", "Regime B: GLIE-GT (Mem)"),
         ]:
             r = ["", pdisp]
+            has_any = False
             for ds in ds_order:
                 sb = prosp[ds][mode]["regime_b_cumulative_staged"]["summary"]
-                r.append(f"{sb[pkey]['mean_chronological_spread']:.2f}")
-            lines_b.append(" & ".join(r) + r" \\")
+                if pkey in sb:
+                    r.append(f"{sb[pkey]['mean_chronological_spread']:.2f}")
+                    has_any = True
+                else:
+                    r.append("--")
+            if has_any:
+                lines_b.append(" & ".join(r) + r" \\")
         if mode == "equal_events":
             lines_b.append(r"\midrule")
     lines_b.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table}"])
     (TABLES_DIR / "tab_prospective_b_telemetry.tex").write_text("\n".join(lines_b) + "\n", encoding="utf-8")
 
-    # 3. Matched 1-Thread CPU Static 10K-MC & Deployment Cost Table
-    m_order = [
+    # 3. Matched 1-Thread CPU Static 10K-MC Table (Compact Main + Full Appendix)
+    m_order_full = [
         "Degree",
         "PageRank",
         "CELF (Fixed-World)",
@@ -254,49 +269,78 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         "GLIE-GT (Adaptive)",
         "GLIE-GT-Lite (Adaptive)",
         "GLIE-GT Hybrid",
+        "GLIE-GT-Lite (Hybrid)",
     ]
-    lines_st = [
-        r"\begin{table*}[t]",
-        r"\centering",
-        r"\caption{Matched Single-Thread Apple M4 CPU Static Benchmarks ($k=20$, 10,000 Shared Live-Edge Worlds per Graph) with Paired Difference vs.\ Fixed-World CELF ($\pm$ SE), Median Runtime [IQR], and True Isolated Subprocess OS Peak RSS (\texttt{ru\_maxrss}).}",
-        r"\label{tab:matched_static}",
-        r"\setlength{\tabcolsep}{2.8pt}",
-        r"\footnotesize",
-        r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{llcccccccc}",
-        r"\toprule",
-        r"Graph & Method & Mean 10K & $\Delta$ vs.\ CELF ($\pm$ SE) & $p$-val & Prep(s) & Sel(s) & Median [IQR] (s) & RSS (MB) \\",
-        r"\midrule",
+    m_order_main = [
+        "Degree",
+        "CELF (Fixed-World)",
+        "IMM (C++ -O3)",
+        "GLIE-Adapted (Adapt)",
+        "GLIE-GT (b=1)",
+        "GLIE-GT (Adaptive)",
+        "GLIE-GT-Lite (Adaptive)",
+        "GLIE-GT-Lite (Hybrid)",
     ]
     static_ds_order = ["ego-Facebook", "Wiki-Vote", "CA-HepTh", "CA-GrQc"]
-    for d_idx, ds in enumerate(static_ds_order):
-        mmap = matched["static_paired_10k"][ds]["methods"]
-        best_sp = max(mmap[m]["mean_10k"] for m in m_order if m in mmap)
-        for m_idx, m in enumerate(m_order):
-            if m not in mmap:
-                continue
-            r = mmap[m]
-            sp_s = rf"\textbf{{{r['mean_10k']:.2f}}}" if abs(r["mean_10k"] - best_sp) < 1e-6 else f"{r['mean_10k']:.2f}"
-            d_s = "0.00 (ref)" if m == "CELF (Fixed-World)" else f"{r['diff_vs_celf']:+.2f} ($\\pm${r['diff_vs_celf_se']:.2f})"
-            p_s = "--" if m == "CELF (Fixed-World)" else _fmt_p(r["p_vs_celf"])
-            iqr_v = r.get("iqr_sec", 0.0)
-            rss_v = r.get("peak_rss_mb", r.get("peak_memory_mb", 0.0))
-            row = [
-                rf"\texttt{{{_tex_escape(ds)}}}" if m_idx == 0 else "",
-                _tex_escape(m),
-                sp_s,
-                d_s,
-                p_s,
-                f"{r['graph_prep_sec']:.3f}",
-                f"{r['selection_sec']:.3f}",
-                f"{r['total_sec']:.3f} [{iqr_v:.3f}]",
-                f"{rss_v:.1f}",
-            ]
-            lines_st.append(" & ".join(row) + r" \\")
-        if d_idx < len(static_ds_order) - 1:
-            lines_st.append(r"\midrule")
-    lines_st.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
-    (TABLES_DIR / "tab_matched_static.tex").write_text(_stamp(lines_st), encoding="utf-8")
+
+    def _build_static_table(m_list: List[str], cap_str: str, lbl_str: str) -> List[str]:
+        tlines = [
+            r"\begin{table*}[t]",
+            r"\centering",
+            rf"\caption{{{cap_str}}}",
+            rf"\label{{{lbl_str}}}",
+            r"\setlength{\tabcolsep}{2.8pt}",
+            r"\footnotesize",
+            r"\resizebox{\textwidth}{!}{%",
+            r"\begin{tabular}{llcccccccc}",
+            r"\toprule",
+            r"Graph & Method & Mean 10K & $\Delta$ vs.\ CELF ($\pm$ SE) & $p$-val & Prep(s) & Sel(s) & Median [IQR] (s) & RSS (MB) \\",
+            r"\midrule",
+        ]
+        for d_idx, ds in enumerate(static_ds_order):
+            mmap = matched["static_paired_10k"][ds]["methods"]
+            avail_m = [m for m in m_list if m in mmap]
+            best_sp = max(mmap[m]["mean_10k"] for m in avail_m)
+            for m_idx, m in enumerate(avail_m):
+                r = mmap[m]
+                sp_s = rf"\textbf{{{r['mean_10k']:.2f}}}" if abs(r["mean_10k"] - best_sp) < 1e-6 else f"{r['mean_10k']:.2f}"
+                d_s = "0.00 (ref)" if m == "CELF (Fixed-World)" else f"{r['diff_vs_celf']:+.2f} ($\\pm${r['diff_vs_celf_se']:.2f})"
+                p_s = "--" if m == "CELF (Fixed-World)" else _fmt_p(r["p_vs_celf"])
+                iqr_v = r.get("iqr_sec", 0.0)
+                rss_v = r.get("peak_rss_mb", r.get("peak_memory_mb", 0.0))
+                row = [
+                    rf"\texttt{{{_tex_escape(ds)}}}" if m_idx == 0 else "",
+                    _tex_escape(m),
+                    sp_s,
+                    d_s,
+                    p_s,
+                    f"{r['graph_prep_sec']:.3f}",
+                    f"{r['selection_sec']:.3f}",
+                    f"{r['total_sec']:.3f} [{iqr_v:.3f}]",
+                    f"{rss_v:.1f}",
+                ]
+                tlines.append(" & ".join(row) + r" \\")
+            if d_idx < len(static_ds_order) - 1:
+                tlines.append(r"\midrule")
+        tlines.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
+        return tlines
+
+    (TABLES_DIR / "tab_matched_static.tex").write_text(
+        _stamp(_build_static_table(
+            m_order_main,
+            r"Matched Single-Thread Apple M4 CPU Headline Benchmarks ($k=20$, 10,000 Shared Live-Edge Worlds per Graph) with Paired $\Delta$ vs.\ Fixed-World CELF ($\pm$ SE), Median Runtime [IQR], and Isolated Subprocess OS Peak RSS (\texttt{ru\_maxrss}). Full 15-method breakdown in Appendix~\ref{app:sweeps}.",
+            "tab:matched_static",
+        )),
+        encoding="utf-8",
+    )
+    (TABLES_DIR / "tab_matched_static_full.tex").write_text(
+        _stamp(_build_static_table(
+            m_order_full,
+            r"Complete 15-Method Matched Single-Thread Apple M4 CPU Static Benchmarks ($k=20$, 10,000 Shared Worlds, OS Peak RSS).",
+            "tab:matched_static_full",
+        )),
+        encoding="utf-8",
+    )
 
     # 4. Cross-Regime Paired 2K Table (Constant-IC p=0.10 & LT)
     cr_cols = ["CA-GrQc (Constant-IC)", "CollegeMsg-T1 (Constant-IC)", "CA-GrQc (LT)", "CollegeMsg-T1 (LT)"]
@@ -656,15 +700,21 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         lc = ah["lite_and_distillation"][ds_s]
         ls_sp = lc["GLIE-GT-Lite (Spread, 24.7K)"]
         ls_di = lc["GLIE-GT-Lite (Distilled, 24.7K)"]
+        lhy = hc.get("GLIE-GT-Lite (Hybrid)", hc["GLIE-GT Hybrid (k=100)"])
         lines_ahl.append(
             f"\\texttt{{{_tex_escape(ds_s)}}} & "
             f"{hc['Degree-Filter-100 + CELF']['mean_2k']:.2f} ({hc['Degree-Filter-100 + CELF']['runtime_sec']:.2f}s) & "
             f"{hc['CELF (Deg-250)']['mean_2k']:.2f} ({hc['CELF (Deg-250)']['runtime_sec']:.2f}s) & "
             f"{hc['IMM (C++ -O3)']['mean_2k']:.2f} ({hc['IMM (C++ -O3)']['runtime_sec']:.2f}s) & "
-            f"\\textbf{{{hc['GLIE-GT Hybrid (k=100)']['mean_2k']:.2f}}} ({hc['GLIE-GT Hybrid (k=100)']['runtime_sec']:.2f}s) & "
+            f"\\textbf{{{lhy['mean_2k']:.2f}}} ({lhy['runtime_sec']:.2f}s) & "
             f"{ls_sp['mean_2k']:.2f} ({ls_sp['runtime_sec']:.2f}s) & "
             f"{ls_di['mean_2k']:.2f} ({ls_di['runtime_sec']:.2f}s) & {ls_sp['speedup_vs_full']:.2f}$\\times$ \\\\"
         )
+    if "synthetic_adaptive_threshold_sweep" in ah:
+        syn = ah["synthetic_adaptive_threshold_sweep"]
+        syn_str = " | ".join(f"{_tex_escape(k)}: {v['mean_ret_pct']:.1f}\\% ({v['mean_time_sec']:.2f}s)" for k, v in syn.items())
+        lines_ahl.append(r"\midrule")
+        lines_ahl.append(rf"\multicolumn{{8}}{{l}}{{\textit{{(c) Synthetic Val Ablation (No Real Leakage):}} {syn_str}}} \\")
     lines_ahl.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
     (TABLES_DIR / "tab_adaptive_hybrid_lite.tex").write_text(_stamp(lines_ahl), encoding="utf-8")
 
@@ -715,6 +765,22 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
             f"\\multicolumn{{2}}{{c}}{{{ar['future_mae_mean']:.4f} $\\pm$ {ar['future_mae_std']:.4f}}} & "
             f"\\multicolumn{{2}}{{c}}{{{ar['contrast_acc_mean']:.2f} $\\pm$ {ar['contrast_acc_std']:.2f}}} & Identical 35 ep \\\\"
         )
+    lines_maf.extend([
+        r"\bottomrule",
+    ])
+    five_real = maf.get("five_seed_lite_and_memf_real")
+    if five_real:
+        fb_r = five_real.get("ego-Facebook", {})
+        ca_r = five_real.get("CA-GrQc", {})
+        cm_r = five_real.get("CollegeMsg_MemF", {})
+        lines_maf.extend([
+            r"\multicolumn{8}{l}{\textit{(c) 5-Seed Checkpoint Generalization ($\{42,123,456,789,999\}$):}} \\",
+            rf"\multicolumn{{8}}{{l}}{{\texttt{{GLIE-GT-Lite}}: \texttt{{Facebook}} Adapt={fb_r.get('lite_adapt_mean',0):.2f}$\pm${fb_r.get('lite_adapt_std',0):.2f}, "
+            rf"Hyb={fb_r.get('lite_hybrid_mean',0):.2f}$\pm${fb_r.get('lite_hybrid_std',0):.2f}; "
+            rf"\texttt{{CA-GrQc}} Adapt={ca_r.get('lite_adapt_mean',0):.2f}$\pm${ca_r.get('lite_adapt_std',0):.2f}, "
+            rf"Hyb={ca_r.get('lite_hybrid_mean',0):.2f}$\pm${ca_r.get('lite_hybrid_std',0):.2f}; "
+            rf"\texttt{{CollegeMsg}} \texttt{{Mem-F}}={cm_r.get('mean',0):.2f}$\pm${cm_r.get('std',0):.2f}.}} \\",
+        ])
     lines_maf.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
     (TABLES_DIR / "tab_memory_af_5seed.tex").write_text(_stamp(lines_maf), encoding="utf-8")
 
@@ -722,26 +788,29 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     gn = unseen["p2p-Gnutella08"]["methods"]
     bt = unseen["soc-sign-bitcoinotc"]["summary"]
     wt = unseen["wiki-talk-temporal"]["summary"]
+    l_hyb_gn = gn.get("GLIE-GT-Lite (Hybrid)", gn["GLIE-GT Hybrid"])
+    l_hyb_bt = bt.get("GLIE-GT-Lite (Hybrid)", bt["GLIE-GT Hybrid"])
+    l_hyb_wt = wt.get("GLIE-GT-Lite (Hybrid)", wt["GLIE-GT Hybrid"])
     lines_un = [
         r"\begin{table*}[t]",
         r"\centering",
         r"\caption{Pre-Registered One-Shot Frozen Generalization on Newly Acquired Unseen SNAP Networks (Locked SHA-256 Checkpoints Before Execution; Zero Post-Hoc Tuning).}",
         r"\label{tab:unseen_frozen}",
-        r"\setlength{\tabcolsep}{3.0pt}",
+        r"\setlength{\tabcolsep}{2.8pt}",
         r"\footnotesize",
         r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{llcccccccc}",
+        r"\begin{tabular}{llccccccccc}",
         r"\toprule",
-        r"Unseen Dataset & Metric & \texttt{Degree} & \texttt{CELF (FW)} & \texttt{IMM (C++)} & \texttt{GLIE-GT (b=1)} & \texttt{Adapt} & \texttt{Lite} & \texttt{Hybrid} & \texttt{Mem-F} \\",
+        r"Unseen Dataset & Metric & \texttt{Degree} & \texttt{CELF (FW)} & \texttt{IMM (C++)} & \texttt{GLIE-GT (b=1)} & \texttt{Adapt} & \texttt{Lite} & \texttt{Hybrid} & \texttt{Lite-Hyb} & \texttt{Mem-F} \\",
         r"\midrule",
-        f"\\texttt{{p2p-Gnutella08}} ($k=20$) & Spread & {gn['Degree']['mean_2k']:.2f} & {gn['CELF (Fixed-World)']['mean_2k']:.2f} & {gn['IMM (C++ -O3)']['mean_2k']:.2f} & {gn['GLIE-GT (b=1)']['mean_2k']:.2f} & {gn['GLIE-GT (Adaptive)']['mean_2k']:.2f} & {gn['GLIE-GT-Lite (Adaptive)']['mean_2k']:.2f} & \\textbf{{{gn['GLIE-GT Hybrid']['mean_2k']:.2f}}} & -- \\\\",
-        f"\\quad ($6.3$K N, $20.8$K E, P2P) & Time(s) & {gn['Degree']['runtime_sec']:.3f} & {gn['CELF (Fixed-World)']['runtime_sec']:.3f} & {gn['IMM (C++ -O3)']['runtime_sec']:.3f} & {gn['GLIE-GT (b=1)']['runtime_sec']:.3f} & {gn['GLIE-GT (Adaptive)']['runtime_sec']:.3f} & {gn['GLIE-GT-Lite (Adaptive)']['runtime_sec']:.3f} & {gn['GLIE-GT Hybrid']['runtime_sec']:.3f} & -- \\\\",
+        f"\\texttt{{p2p-Gnutella08}} ($k=20$) & Spread & {gn['Degree']['mean_2k']:.2f} & {gn['CELF (Fixed-World)']['mean_2k']:.2f} & {gn['IMM (C++ -O3)']['mean_2k']:.2f} & {gn['GLIE-GT (b=1)']['mean_2k']:.2f} & {gn['GLIE-GT (Adaptive)']['mean_2k']:.2f} & {gn['GLIE-GT-Lite (Adaptive)']['mean_2k']:.2f} & \\textbf{{{gn['GLIE-GT Hybrid']['mean_2k']:.2f}}} & {l_hyb_gn['mean_2k']:.2f} & -- \\\\",
+        f"\\quad ($6.3$K N, $20.8$K E, P2P) & Time(s) & {gn['Degree']['runtime_sec']:.3f} & {gn['CELF (Fixed-World)']['runtime_sec']:.3f} & {gn['IMM (C++ -O3)']['runtime_sec']:.3f} & {gn['GLIE-GT (b=1)']['runtime_sec']:.3f} & {gn['GLIE-GT (Adaptive)']['runtime_sec']:.3f} & {gn['GLIE-GT-Lite (Adaptive)']['runtime_sec']:.3f} & {gn['GLIE-GT Hybrid']['runtime_sec']:.3f} & {l_hyb_gn['runtime_sec']:.3f} & -- \\\\",
         r"\midrule",
-        f"\\texttt{{soc-sign-bitcoinotc}} ($k=15$) & Spread & {bt['Degree']['mean_reach']:.2f} & {bt['CELF (Fixed-World)']['mean_reach']:.2f} & \\textbf{{{bt['IMM (C++ -O3)']['mean_reach']:.2f}}} & {bt['GLIE-GT (b=1)']['mean_reach']:.2f} & {bt['GLIE-GT (Adaptive)']['mean_reach']:.2f} & {bt['GLIE-GT-Lite (Adaptive)']['mean_reach']:.2f} & {bt['GLIE-GT Hybrid']['mean_reach']:.2f} & {bt['GLIE-GT Mem-F']['mean_reach']:.2f} \\\\",
-        f"\\quad ($5.6$K N, $32.0$K pos-edges) & Time(s) & {bt['Degree']['mean_time_sec']:.3f} & {bt['CELF (Fixed-World)']['mean_time_sec']:.3f} & {bt['IMM (C++ -O3)']['mean_time_sec']:.3f} & {bt['GLIE-GT (b=1)']['mean_time_sec']:.3f} & {bt['GLIE-GT (Adaptive)']['mean_time_sec']:.3f} & {bt['GLIE-GT-Lite (Adaptive)']['mean_time_sec']:.3f} & {bt['GLIE-GT Hybrid']['mean_time_sec']:.3f} & {bt['GLIE-GT Mem-F']['mean_time_sec']:.3f} \\\\",
+        f"\\texttt{{soc-sign-bitcoinotc}} ($k=15$) & Spread & {bt['Degree']['mean_reach']:.2f} & {bt['CELF (Fixed-World)']['mean_reach']:.2f} & \\textbf{{{bt['IMM (C++ -O3)']['mean_reach']:.2f}}} & {bt['GLIE-GT (b=1)']['mean_reach']:.2f} & {bt['GLIE-GT (Adaptive)']['mean_reach']:.2f} & {bt['GLIE-GT-Lite (Adaptive)']['mean_reach']:.2f} & {bt['GLIE-GT Hybrid']['mean_reach']:.2f} & {l_hyb_bt['mean_reach']:.2f} & {bt['GLIE-GT Mem-F']['mean_reach']:.2f} \\\\",
+        f"\\quad ($5.6$K N, $32.0$K pos-edges) & Time(s) & {bt['Degree']['mean_time_sec']:.3f} & {bt['CELF (Fixed-World)']['mean_time_sec']:.3f} & {bt['IMM (C++ -O3)']['mean_time_sec']:.3f} & {bt['GLIE-GT (b=1)']['mean_time_sec']:.3f} & {bt['GLIE-GT (Adaptive)']['mean_time_sec']:.3f} & {bt['GLIE-GT-Lite (Adaptive)']['mean_time_sec']:.3f} & {bt['GLIE-GT Hybrid']['mean_time_sec']:.3f} & {l_hyb_bt['mean_time_sec']:.3f} & {bt['GLIE-GT Mem-F']['mean_time_sec']:.3f} \\\\",
         r"\midrule",
-        f"\\texttt{{wiki-talk-temporal}} ($k=15$) & Spread & {wt['Degree']['mean_reach']:.2f} & {wt['CELF (Fixed-World)']['mean_reach']:.2f} & \\textbf{{{wt['IMM (C++ -O3)']['mean_reach']:.2f}}} & {wt['GLIE-GT (b=1)']['mean_reach']:.2f} & {wt['GLIE-GT (Adaptive)']['mean_reach']:.2f} & {wt['GLIE-GT-Lite (Adaptive)']['mean_reach']:.2f} & {wt['GLIE-GT Hybrid']['mean_reach']:.2f} & {wt['GLIE-GT Mem-F']['mean_reach']:.2f} \\\\",
-        f"\\quad ($110.3$K N, $250$K tail) & Time(s) & {wt['Degree']['mean_time_sec']:.3f} & {wt['CELF (Fixed-World)']['mean_time_sec']:.3f} & {wt['IMM (C++ -O3)']['mean_time_sec']:.3f} & {wt['GLIE-GT (b=1)']['mean_time_sec']:.2f} & {wt['GLIE-GT (Adaptive)']['mean_time_sec']:.2f} & {wt['GLIE-GT-Lite (Adaptive)']['mean_time_sec']:.2f} & {wt['GLIE-GT Hybrid']['mean_time_sec']:.2f} & {wt['GLIE-GT Mem-F']['mean_time_sec']:.2f} \\\\",
+        f"\\texttt{{wiki-talk-temporal}} ($k=15$) & Spread & {wt['Degree']['mean_reach']:.2f} & {wt['CELF (Fixed-World)']['mean_reach']:.2f} & \\textbf{{{wt['IMM (C++ -O3)']['mean_reach']:.2f}}} & {wt['GLIE-GT (b=1)']['mean_reach']:.2f} & {wt['GLIE-GT (Adaptive)']['mean_reach']:.2f} & {wt['GLIE-GT-Lite (Adaptive)']['mean_reach']:.2f} & {wt['GLIE-GT Hybrid']['mean_reach']:.2f} & {l_hyb_wt['mean_reach']:.2f} & {wt['GLIE-GT Mem-F']['mean_reach']:.2f} \\\\",
+        f"\\quad ($110.3$K N, $250$K tail) & Time(s) & {wt['Degree']['mean_time_sec']:.3f} & {wt['CELF (Fixed-World)']['mean_time_sec']:.3f} & {wt['IMM (C++ -O3)']['mean_time_sec']:.3f} & {wt['GLIE-GT (b=1)']['mean_time_sec']:.2f} & {wt['GLIE-GT (Adaptive)']['mean_time_sec']:.2f} & {wt['GLIE-GT-Lite (Adaptive)']['mean_time_sec']:.2f} & {wt['GLIE-GT Hybrid']['mean_time_sec']:.2f} & {l_hyb_wt['mean_time_sec']:.2f} & {wt['GLIE-GT Mem-F']['mean_time_sec']:.2f} \\\\",
         r"\bottomrule",
         r"\end{tabular}}",
         r"\end{table*}",
@@ -769,33 +838,86 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     ]
     for kv in ("k=5", "k=10", "k=20", "k=50", "k=100"):
         rk = ksw[kv]
+        lhy_k = rk.get("GLIE-GT-Lite (Hybrid)", rk["GLIE-GT Hybrid"])
         lines_sw.append(
             f"{kv} & {rk['Degree']['reach']:.1f} & {rk['CELF (FW)']['reach']:.1f} ({rk['CELF (FW)']['time_sec']:.2f}s) & "
             f"{rk['IMM (C++)']['reach']:.1f} ({rk['IMM (C++)']['time_sec']:.2f}s) & "
             f"{rk['GLIE-GT (b=1)']['reach']:.1f} ({rk['GLIE-GT (b=1)']['time_sec']:.2f}s) & "
             f"{rk['GLIE-GT (Adaptive)']['reach']:.1f} ({rk['GLIE-GT (Adaptive)']['time_sec']:.2f}s) & "
             f"{rk['GLIE-GT-Lite']['reach']:.1f} ({rk['GLIE-GT-Lite']['time_sec']:.2f}s) & "
-            f"{rk['GLIE-GT Hybrid']['reach']:.1f} ({rk['GLIE-GT Hybrid']['time_sec']:.2f}s) \\\\"
+            f"{lhy_k['reach']:.1f} ({lhy_k['time_sec']:.2f}s) \\\\"
         )
     lines_sw.extend([
         r"\midrule",
         r"\multicolumn{8}{l}{\textit{(b) Uniform Probability Sweep ($k=20$) \& Inference Gate Radius Sweep ($L\in\{2,4,6,8\}$ on Weighted Cascade)}} \\",
-        r"Setting & \texttt{Degree} & \texttt{CELF (FW)} & \texttt{IMM (C++)} & \texttt{GLIE-GT (Adapt)} & \texttt{GLIE-GT Hybrid} & \multicolumn{2}{c}{Gate Depth Sensitivity ($L$ Hops)} \\",
+        r"Setting & \texttt{Degree} & \texttt{CELF (FW)} & \texttt{IMM (C++)} & \texttt{GLIE-GT (Adapt)} & \texttt{Lite-Hybrid (2-Stg)} & \multicolumn{2}{c}{Gate Depth Sensitivity ($L$ Hops)} \\",
         r"\midrule",
     ])
     hop_list = [("hops=2", "L=2"), ("hops=4", "L=4"), ("hops=6", "L=6"), ("hops=8", "L=8")]
     for idx_p, pv in enumerate(("p=0.01", "p=0.05", "p=0.10", "p=0.20")):
         rp = psw[pv]
+        lhy_p = rp.get("GLIE-GT-Lite (Hybrid)", rp["GLIE-GT Hybrid"])
         hk, hlbl = hop_list[idx_p]
         rh = hsw[hk]
         lines_sw.append(
             f"{pv} & {rp['Degree']['reach']:.1f} & {rp['CELF (FW)']['reach']:.1f} & {rp['IMM (C++)']['reach']:.1f} & "
             f"{rp['GLIE-GT (Adaptive)']['reach']:.1f} ({rp['GLIE-GT (Adaptive)']['time_sec']:.2f}s) & "
-            f"{rp['GLIE-GT Hybrid']['reach']:.1f} ({rp['GLIE-GT Hybrid']['time_sec']:.2f}s) & "
+            f"{lhy_p['reach']:.1f} ({lhy_p['time_sec']:.2f}s) & "
             f"\\multicolumn{{2}}{{c}}{{{hlbl}: {rh['reach']:.2f} ({rh['time_sec']:.2f}s)}} \\\\"
         )
     lines_sw.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
     (TABLES_DIR / "tab_sweeps_rss.tex").write_text(_stamp(lines_sw), encoding="utf-8")
+
+    # 14. External RL SOTA (S2V-DQN, ToupleGDD) & Matched Tesla T4 GPU Scaling Table
+    lines_tg = [
+        r"\begin{table}[t]",
+        r"\centering",
+        r"\caption{External DRL Baselines (\texttt{S2V-DQN}, \texttt{ToupleGDD}, Finetuned) \& Matched GPU Results.}",
+        r"\label{tab:external_gpu}",
+        r"\setlength{\tabcolsep}{2.8pt}",
+        r"\footnotesize",
+        r"\resizebox{\columnwidth}{!}{%",
+        r"\begin{tabular}{lcccc}",
+        r"\toprule",
+    ]
+    tg_pre = data.get("touplegdd_pre")
+    tg_ft = data.get("touplegdd_ft")
+    gpu_v2 = data.get("gpu_v2")
+    if gpu_v2 and "static_wc_k20" in gpu_v2:
+        lines_tg.extend([
+            r"\multicolumn{5}{l}{\textit{(a) Same-VM Google Colab Tesla T4 GPU vs.\ CPU Solvers ($k=20$, Peak VRAM MB)}} \\",
+            r"Dataset & \texttt{IMM (C++)} & \texttt{CELF (FW)} & \texttt{GLIE-GT (Adapt)} & \texttt{Lite-Hybrid} \\",
+            r"\midrule",
+        ])
+        for ds_g, blk_g in gpu_v2["static_wc_k20"].items():
+            mm = blk_g["methods"]
+            im_g = mm.get("IMM (C++ -O3)", {})
+            ce_g = mm.get("CELF (FW)", {})
+            ad_g = mm.get("GLIE-GT (Adapt)", {})
+            lh_g = mm.get("GLIE-GT-Lite (Hybrid)", {})
+            lines_tg.append(
+                f"\\texttt{{{_tex_escape(ds_g)}}} & {im_g.get('spread',0):.1f} ({im_g.get('median_sec',0):.2f}s) & "
+                f"{ce_g.get('spread',0):.1f} ({ce_g.get('median_sec',0):.2f}s) & "
+                f"{ad_g.get('spread',0):.1f} ({ad_g.get('median_sec',0):.2f}s) & "
+                f"{lh_g.get('spread',0):.1f} ({lh_g.get('median_sec',0):.2f}s) \\\\"
+            )
+    if tg_pre and tg_ft:
+        lines_tg.extend([
+            r"\midrule",
+            r"\multicolumn{5}{l}{\textit{(b) External PyG DRL Baselines ($k=20$, 5-Seed Mean Spread)}} \\",
+            r"Graph & \texttt{S2V-DQN} & \texttt{ToupleGDD} & \texttt{ToupleGDD-FT} & \texttt{Lite-Hyb (10K)} \\",
+            r"\midrule",
+        ])
+        for ds_e in ("ego-Facebook", "Wiki-Vote", "CA-HepTh", "CA-GrQc"):
+            s2v = tg_pre["static_wc"].get(ds_e, {}).get("S2V-DQN", {}).get("spread_mean", 0.0)
+            tgp = tg_pre["static_wc"].get(ds_e, {}).get("ToupleGDD", {}).get("spread_mean", 0.0)
+            tgf = tg_ft["eval"].get(ds_e, {}).get("mean_5seed", 0.0)
+            ours_v = matched["static_paired_10k"][ds_e]["methods"].get(
+                "GLIE-GT-Lite (Hybrid)", matched["static_paired_10k"][ds_e]["methods"]["GLIE-GT Hybrid"]
+            )["mean_10k"]
+            lines_tg.append(f"\\texttt{{{_tex_escape(ds_e)}}} & {s2v:.2f} & {tgp:.2f} & {tgf:.2f} & \\textbf{{{ours_v:.2f}}} \\\\")
+    lines_tg.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table}"])
+    (TABLES_DIR / "tab_external_and_gpu.tex").write_text(_stamp(lines_tg), encoding="utf-8")
 
     tag_hdr = f"% Run-ID: {run_dir.name}"
     for tpath in TABLES_DIR.glob("tab_*.tex"):
@@ -841,6 +963,7 @@ def generate_all_plots(data: Dict[str, Any]) -> None:
         "GLIE-GT (Adaptive)": ("GLIE-GT (Adapt)", "#be123c", "X", 110),
         "GLIE-GT-Lite (Adaptive)": ("Lite (Adapt)", "#f59e0b", "p", 105),
         "GLIE-GT Hybrid": ("Hybrid (k=100)", "#059669", "P", 115),
+        "GLIE-GT-Lite (Hybrid)": ("Lite-Hybrid", "#10b981", "*", 125),
     }
     for ax, ds in zip(axes.flat, panels):
         mmap = matched["static_paired_10k"][ds]["methods"]
@@ -909,8 +1032,9 @@ def generate_all_plots(data: Dict[str, Any]) -> None:
 
     # 3. Prospective Dynamic Comparison (Regime A: Equal Events vs Equal Duration)
     fig_p, axes_p = plt.subplots(1, 3, figsize=(12.2, 4.1))
-    p_methods = ["Static-Freeze", "Degree", "CELF", "GLIE", "GLIE-GT (NoMem)", "GLIE-GT (Mem)"]
-    p_labels = ["Freeze", "Degree", "CELF\n(FW)", "GLIE", "GT\nNoMem", "GT\nMem"]
+    s_probe = prosp["CollegeMsg"]["equal_events"]["regime_a_per_window_refresh"]["summary"]
+    p_methods = ["Static-Freeze", "Degree", "CELF"] + (["IMM (C++)"] if "IMM (C++)" in s_probe else []) + ["GLIE", "GLIE-GT (NoMem)", "GLIE-GT (Mem)"]
+    p_labels = ["Freeze", "Degree", "CELF\n(FW)"] + (["IMM\nC++"] if "IMM (C++)" in s_probe else []) + ["GLIE", "GT\nNoMem", "GT\nMem"]
     for ax, ds in zip(axes_p, ["CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow"]):
         s_ev = prosp[ds]["equal_events"]["regime_a_per_window_refresh"]["summary"]
         s_du = prosp[ds]["equal_duration"]["regime_a_per_window_refresh"]["summary"]
@@ -1141,13 +1265,19 @@ def generate_all_plots(data: Dict[str, Any]) -> None:
 
     ds_bars = ["ego-Facebook", "Wiki-Vote", "CA-HepTh", "CA-GrQc"]
     xb = np.arange(len(ds_bars))
-    w_b = 0.20
+    w_b = 0.19
     sp_ad = [matched["static_paired_10k"][d]["methods"]["GLIE-GT (b=1)"]["total_sec"] / matched["static_paired_10k"][d]["methods"]["GLIE-GT (Adaptive)"]["total_sec"] for d in ds_bars]
     sp_li = [matched["static_paired_10k"][d]["methods"]["GLIE-GT (b=1)"]["total_sec"] / matched["static_paired_10k"][d]["methods"]["GLIE-GT-Lite (Adaptive)"]["total_sec"] for d in ds_bars]
     sp_hy = [matched["static_paired_10k"][d]["methods"]["GLIE-GT (b=1)"]["total_sec"] / matched["static_paired_10k"][d]["methods"]["GLIE-GT Hybrid"]["total_sec"] for d in ds_bars]
-    ax_hl.bar(xb - w_b, sp_ad, width=w_b, color="#dc2626", label="Adaptive")
-    ax_hl.bar(xb, sp_li, width=w_b, color="#f59e0b", label="Lite-Adaptive (24.7K)")
-    ax_hl.bar(xb + w_b, sp_hy, width=w_b, color="#059669", label="Hybrid (Filter+CELF)")
+    sp_lh = [
+        matched["static_paired_10k"][d]["methods"]["GLIE-GT (b=1)"]["total_sec"]
+        / matched["static_paired_10k"][d]["methods"].get("GLIE-GT-Lite (Hybrid)", matched["static_paired_10k"][d]["methods"]["GLIE-GT Hybrid"])["total_sec"]
+        for d in ds_bars
+    ]
+    ax_hl.bar(xb - 1.5 * w_b, sp_ad, width=w_b, color="#dc2626", label="Adaptive")
+    ax_hl.bar(xb - 0.5 * w_b, sp_li, width=w_b, color="#f59e0b", label="Lite-Adapt (24.7K)")
+    ax_hl.bar(xb + 0.5 * w_b, sp_hy, width=w_b, color="#059669", label="Hybrid (Filter+CELF)")
+    ax_hl.bar(xb + 1.5 * w_b, sp_lh, width=w_b, color="#10b981", label="Lite-Hybrid")
     ax_hl.set_xticks(xb)
     ax_hl.set_xticklabels(ds_bars, fontsize=8.2)
     ax_hl.set_ylabel("Wall-Time Speedup vs. GLIE-GT b=1 (x)")
@@ -1250,6 +1380,9 @@ def main() -> None:
         "memory_af_5seed": _load_json(run_dir / "memory_af_and_5seed.json"),
         "sweeps": _load_json(run_dir / "sweeps_and_rss.json"),
         "unseen_frozen": _load_json(run_dir / "unseen_frozen_eval.json"),
+        "touplegdd_pre": _load_json(run_dir / "touplegdd_results.json") if (run_dir / "touplegdd_results.json").exists() else None,
+        "touplegdd_ft": _load_json(run_dir / "touplegdd_finetuned_results.json") if (run_dir / "touplegdd_finetuned_results.json").exists() else None,
+        "gpu_v2": _load_json(run_dir / "cuda_gpu_timings_v2.json") if (run_dir / "cuda_gpu_timings_v2.json").exists() else (_load_json(RESULTS_DIR / "cuda_gpu_timings_v2.json") if (RESULTS_DIR / "cuda_gpu_timings_v2.json").exists() else None),
     }
 
     write_generated_tables(run_dir, data)

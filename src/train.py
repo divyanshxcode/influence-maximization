@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Any, Dict, List, Tuple
 
 import networkx as nx
 import numpy as np
@@ -678,35 +678,68 @@ def main() -> None:
 def build_teacher_distillation_dataset(
     graphs: List[nx.DiGraph],
     k_steps: int = 8,
-    cand_top_m: int = 8,
+    cand_top_m: int = 12,
     mc_sims: int = 160,
     seed: int = 555,
     device: torch.device | str = "cpu",
-) -> List[Tuple[GraphTensorData, torch.Tensor, torch.Tensor]]:
+) -> Tuple[List[Tuple[GraphTensorData, torch.Tensor, torch.Tensor]], List[Tuple]]:
     """
-    Knowledge Distillation Dataset (Improvement 6):
-    Runs Fixed-World paired Monte Carlo greedy decisions step-by-step on training graphs,
-    recording top-M candidate counterfactuals (S_{r-1} + {c}, teacher_spread(S_{r-1} + {c}))
-    so GLIE-GT Lite directly imitates the CELF/paired-MC teacher ranking & marginal gains.
+    Priorities 5 & 6 — Diverse Teacher Marginal-Gain Distillation:
+      Builds step-by-step greedy teacher trajectories drawing candidates NOT solely from
+      top-degree hubs, but from five complementary structural pools:
+        1) Top weighted out-degree hubs
+        2) Bridge endpoints (undirected nx.bridges / cross-cluster links)
+        3) Low-degree but high 2-hop strategic nodes
+        4) Randomly sampled nodes across varying graph sizes
+      Returns BOTH:
+        - dense (S_{r-1} + {c}, teacher_spread(S_{r-1} + {c})) items
+        - explicit marginal contrast pairs (S_{r-1}, a_weak, b_best, delta_a, delta_b)
+          teaching Delta(v | S) = sigma(S U {v}) - sigma(S) directly.
     """
-    out: List[Tuple[GraphTensorData, torch.Tensor, torch.Tensor]] = []
+    rng = np.random.default_rng(seed)
+    distill_items: List[Tuple[GraphTensorData, torch.Tensor, torch.Tensor]] = []
+    marginal_pairs: List[Tuple] = []
+
     for g_idx, G in enumerate(graphs):
         ic = FastICGraph(G)
         n = G.number_of_nodes()
         g_tensor = graph_to_tensor_data(G, device=device)
+        out_d = np.array([float(G.out_degree(u)) for u in range(n)], dtype=np.float64)
         w_out = np.array(
             [sum(float(G[u][v].get("weight", 0.1)) for v in G.successors(u)) for u in range(n)],
             dtype=np.float64,
         )
-        ranked = [int(x) for x in np.argsort(-w_out)[: min(32, n)]]
+        two_hop = g_tensor.static_feats[:, 3].detach().cpu().numpy()
+
+        # Pool 1: Hubs
+        hubs = [int(x) for x in np.argsort(-w_out)[: min(12, n)]]
+        # Pool 2: Bridge endpoints (true topological cut-edges)
+        bridges_set = set()
+        for bu, bv in nx.bridges(G.to_undirected()):
+            bridges_set.add(int(bu))
+            bridges_set.add(int(bv))
+        bridge_list = sorted(bridges_set, key=lambda u: float(w_out[u]), reverse=True)[: min(10, len(bridges_set))]
+        # Pool 3: Low-degree strategic (out_deg <= median but high 2-hop weighted reachability)
+        med_d = float(np.median(out_d))
+        low_deg = [u for u in range(n) if out_d[u] <= max(2.0, med_d)]
+        low_strat = sorted(low_deg, key=lambda u: float(two_hop[u]), reverse=True)[: min(10, len(low_deg))]
+        # Pool 4: Random exploratory nodes
+        rand_pool = [int(x) for x in rng.choice(n, size=min(10, n), replace=False)]
+
+        diversified = list(dict.fromkeys(hubs + bridge_list + low_strat + rand_pool))
 
         selected: List[int] = []
         selected_set = set()
         masks_list, tgts_list = [], []
+        b_list, ma_list, mb_list, da_list, db_list, full_list = [], [], [], [], [], []
+        cur_teacher_spread = 0.0
+
         for step in range(min(k_steps, n)):
-            cands = [u for u in ranked if u not in selected_set][:cand_top_m]
-            if not cands:
+            avail = [u for u in diversified if u not in selected_set]
+            if not avail:
                 break
+            # Sample mix of top hubs/bridges + low-deg/random to teach marginal overlap distinction
+            cands = avail[: min(cand_top_m, len(avail))]
             seed_sets = [selected + [u] for u in cands]
             spreads = paired_spreads(ic, seed_sets, trials=mc_sims, seed=seed + g_idx * 40 + step)
             for u, sp in zip(cands, spreads):
@@ -714,32 +747,71 @@ def build_teacher_distillation_dataset(
                 m[selected + [u]] = 1.0
                 masks_list.append(m)
                 tgts_list.append(float(sp))
-            best_u = cands[int(np.argmax(spreads))]
+
+            order = np.argsort(-np.array(spreads, dtype=np.float64))
+            best_idx = int(order[0])
+            best_u = cands[best_idx]
+            best_sp = float(spreads[best_idx])
+            if len(order) >= 2 and selected:
+                weak_idx = int(order[len(order) // 2])
+                weak_u = cands[weak_idx]
+                weak_sp = float(spreads[weak_idx])
+                if best_sp - weak_sp > 0.25:
+                    mb = np.zeros(n, dtype=np.float32)
+                    ma = np.zeros(n, dtype=np.float32)
+                    mbb = np.zeros(n, dtype=np.float32)
+                    mb[selected] = 1.0
+                    ma[selected + [weak_u]] = 1.0
+                    mbb[selected + [best_u]] = 1.0
+                    b_list.append(mb)
+                    ma_list.append(ma)
+                    mb_list.append(mbb)
+                    da_list.append(weak_sp - cur_teacher_spread)
+                    db_list.append(best_sp - cur_teacher_spread)
+                    full_list.append([cur_teacher_spread, weak_sp, best_sp])
+
             selected.append(best_u)
             selected_set.add(best_u)
+            cur_teacher_spread = best_sp
+
         if masks_list:
-            out.append((
+            distill_items.append((
                 g_tensor,
                 torch.from_numpy(np.stack(masks_list)).to(device),
                 torch.tensor(tgts_list, dtype=torch.float32, device=device),
             ))
-    return out
+        if b_list:
+            marginal_pairs.append((
+                g_tensor,
+                torch.from_numpy(np.stack(b_list)).to(device),
+                torch.from_numpy(np.stack(ma_list)).to(device),
+                torch.from_numpy(np.stack(mb_list)).to(device),
+                torch.tensor(da_list, dtype=torch.float32, device=device),
+                torch.tensor(db_list, dtype=torch.float32, device=device),
+                torch.tensor(full_list, dtype=torch.float32, device=device),
+            ))
+    return distill_items, marginal_pairs
 
 
 def train_glie_gt_lite_and_distilled(
     force_retrain: bool = False,
     epochs: int = 35,
     seed: int = 42,
+    extra_seeds: Tuple[int, ...] = (42, 123, 456, 789, 999),
 ) -> Dict[str, Dict]:
-    """Train GLIE-GT Lite (spread-supervised) and GLIE-GT Lite Distilled (teacher CELF-supervised)."""
+    """
+    Train GLIE-GT Lite (spread-supervised), Diverse Marginal-Gain Distilled Lite,
+    plus 5-seed robustness checkpoints (`glie_gt_lite_s*.pt` and `glie_gt_mem_f_s*.pt`).
+    """
     CKPT_DIR.mkdir(parents=True, exist_ok=True)
     p_lite = CKPT_DIR / "glie_gt_lite.pt"
     p_dist = CKPT_DIR / "glie_gt_lite_distilled.pt"
-    if (not force_retrain) and p_lite.exists() and p_dist.exists():
+    need_main = force_retrain or (not p_lite.exists()) or (not p_dist.exists())
+    need_extra = force_retrain or any(not (CKPT_DIR / f"glie_gt_lite_s{s}.pt").exists() for s in extra_seeds)
+
+    if not need_main and not need_extra:
         m_l = build_glie_gt_lite()
-        m_d = build_glie_gt_lite()
         m_l.load_state_dict(torch.load(p_lite, map_location="cpu", weights_only=True))
-        m_d.load_state_dict(torch.load(p_dist, map_location="cpu", weights_only=True))
         return {
             "params": sum(p.numel() for p in m_l.parameters()),
             "lite_ckpt": str(p_lite),
@@ -747,32 +819,54 @@ def train_glie_gt_lite_and_distilled(
             "retrained": False,
         }
 
-    graphs = generate_synthetic_training_graphs(num_graphs=64, min_nodes=60, max_nodes=200, seed=42)
+    graphs = generate_synthetic_training_graphs(num_graphs=64, min_nodes=55, max_nodes=220, seed=42)
     train_graphs, val_graphs = graphs[:52], graphs[52:]
     train_data = build_synthetic_dataset(train_graphs, samples_per_graph=16, mc_sims=180, seed=101)
     val_data = build_synthetic_dataset(val_graphs, samples_per_graph=16, mc_sims=180, seed=202)
     temp_seqs = generate_synthetic_temporal_sequences(num_sequences=10, num_steps=4, num_nodes=110, seed=303)
     tom_train = build_prospective_tomorrow_dataset(temp_seqs, samples_per_step=10, mc_sims=160, seed=404)
-    distill_data = build_teacher_distillation_dataset(train_graphs[:32], k_steps=8, cand_top_m=8, mc_sims=150, seed=555)
+    distill_data, distill_marg = build_teacher_distillation_dataset(train_graphs[:36], k_steps=8, cand_top_m=12, mc_sims=150, seed=555)
 
-    torch.manual_seed(seed)
-    m_lite = build_glie_gt_lite()
-    h_lite = train_single_model("GLIE-GT-Lite", m_lite, train_data, val_data, temporal_seqs=tom_train, epochs=epochs, lr=2e-3, seed=seed)
-    torch.save(m_lite.state_dict(), p_lite)
+    out_meta: Dict[str, Any] = {"retrained": True}
+    if need_main:
+        torch.manual_seed(seed)
+        m_lite = build_glie_gt_lite()
+        h_lite = train_single_model("GLIE-GT-Lite", m_lite, train_data, val_data, temporal_seqs=tom_train, epochs=epochs, lr=2e-3, seed=seed)
+        torch.save(m_lite.state_dict(), p_lite)
 
-    torch.manual_seed(seed)
-    m_dist = build_glie_gt_lite()
-    h_dist = train_single_model("GLIE-GT-Lite-Distilled", m_dist, distill_data, val_data, epochs=epochs, lr=2e-3, seed=seed)
-    torch.save(m_dist.state_dict(), p_dist)
+        torch.manual_seed(seed)
+        m_dist = build_glie_gt_lite()
+        h_dist = train_single_model(
+            "GLIE-GT-Lite-Distilled", m_dist, distill_data, val_data, marginal_contrast_data=distill_marg, epochs=epochs, lr=2e-3, seed=seed
+        )
+        torch.save(m_dist.state_dict(), p_dist)
+        out_meta.update({
+            "params": sum(p.numel() for p in m_lite.parameters()),
+            "lite_train_sec": h_lite["train_time_sec"][0],
+            "lite_val_mae": h_lite["best_val_mae"][0],
+            "distilled_train_sec": h_dist["train_time_sec"][0],
+            "distilled_val_mae": h_dist["best_val_mae"][0],
+        })
 
-    return {
-        "params": sum(p.numel() for p in m_lite.parameters()),
-        "lite_train_sec": h_lite["train_time_sec"][0],
-        "lite_val_mae": h_lite["best_val_mae"][0],
-        "distilled_train_sec": h_dist["train_time_sec"][0],
-        "distilled_val_mae": h_dist["best_val_mae"][0],
-        "retrained": True,
-    }
+    # 5-seed checkpoints for Lite and Config F robustness verification
+    seed_stats = {}
+    for s in extra_seeds:
+        p_ls = CKPT_DIR / f"glie_gt_lite_s{s}.pt"
+        p_fs = CKPT_DIR / f"glie_gt_mem_f_s{s}.pt"
+        if force_retrain or not p_ls.exists():
+            torch.manual_seed(s)
+            ms = build_glie_gt_lite()
+            hs = train_single_model(f"Lite-s{s}", ms, distill_data, val_data, marginal_contrast_data=distill_marg, epochs=epochs, lr=2e-3, seed=s)
+            torch.save(ms.state_dict(), p_ls)
+            seed_stats[f"lite_s{s}"] = hs["best_val_mae"][0]
+        if force_retrain or not p_fs.exists():
+            torch.manual_seed(s)
+            mf = GLIEGraphTransformer(in_dim=6, hidden_dim=64, num_layers=3, num_heads=4, dropout=0.1, use_learned_decay=True)
+            hf = train_single_model(f"MemF-s{s}", mf, train_data, val_data, temporal_seqs=tom_train, epochs=epochs, lr=2e-3, seed=s)
+            torch.save(mf.state_dict(), p_fs)
+            seed_stats[f"mem_f_s{s}"] = hf["best_val_mae"][0]
+    out_meta["multi_seed_val_mae"] = seed_stats
+    return out_meta
 
 
 def train_learned_decay_memory_model(

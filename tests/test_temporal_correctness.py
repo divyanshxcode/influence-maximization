@@ -18,7 +18,9 @@ from src.models import (
     build_glie_gt_lite,
     compute_node_structural_features,
     glie_gt_hybrid_select,
+    glie_gt_lite_adaptive_hybrid_select,
     neural_adaptive_select,
+    precompute_selector_cache,
 )
 from src.run_manifest import count_model_parameters, write_run_manifest
 from src.train import build_marginal_contrastive_dataset, build_prospective_tomorrow_dataset
@@ -218,3 +220,21 @@ class TemporalCorrectnessTests(unittest.TestCase):
         _, events, _ = load_bitcoin_otc_stream(num_snapshots=5)
         self.assertGreater(len(events), 0)
         self.assertTrue(all(e[3] > 0.0 for e in events))
+
+    def test_caching_overlap_penalty_twohop_and_lite_hybrid_swap(self):
+        """Verify selector graph caching, 2-hop overlap penalty, and Lite Hybrid 2-stage + swap."""
+        G = nx.gnp_random_graph(28, 0.25, seed=29, directed=True)
+        for u, v in G.edges():
+            G[u][v]["weight"] = 0.25
+        lite = build_glie_gt_lite().eval()
+
+        cache = precompute_selector_cache(lite, G, device="cpu", build_2hop=True)
+        s_unc, _, _ = neural_adaptive_select(lite, G, k=6, top_m_verify=4, adaptive_block=True, overlap_lambda=0.15, overlap_hops=2)
+        s_cac, _, _ = neural_adaptive_select(lite, G, k=6, top_m_verify=4, adaptive_block=True, overlap_lambda=0.15, overlap_hops=2, graph_cache=cache)
+        self.assertEqual(s_unc, s_cac)
+        self.assertEqual(len(set(s_cac)), 6)
+
+        s_lh, _, inf_lh = glie_gt_lite_adaptive_hybrid_select(lite, G, k=6, filter_k=14, mc_sims=40, seed=11, graph_cache=cache)
+        self.assertEqual(len(s_lh), 6)
+        self.assertEqual(len(set(s_lh)), 6)
+        self.assertIn("swaps_applied", inf_lh)

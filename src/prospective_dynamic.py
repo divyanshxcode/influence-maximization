@@ -21,7 +21,7 @@ import numpy as np
 import torch
 from scipy.stats import wilcoxon
 
-from src.baselines import celf_seeds, degree_seeds
+from src.baselines import celf_seeds, degree_seeds, imm_cpp_seeds, ubi_seeds
 from src.data_loader import (
     _compute_window_bins,
     assign_weighted_cascade_probs,
@@ -219,6 +219,38 @@ def select_prospective_seeds(
         locs, rt = degree_seeds(G_obs, budget, eligible_nodes=eligible_locs)
         return [loc_to_g[lu] for lu in locs], rt, {}
 
+    if policy == "IMM (C++)":
+        k_req = min(G_obs.number_of_nodes(), budget + len(blocked))
+        locs, rt, stats = imm_cpp_seeds(G_obs, k_req, eps=0.25, seed=42 + decision["decision_step"], max_rr=60000)
+        allowed_loc_set = set(eligible_locs)
+        filtered = [loc_to_g[lu] for lu in locs if lu in allowed_loc_set][:budget]
+        if len(filtered) < min(budget, len(eligible_locs)):
+            deg_locs, _ = degree_seeds(G_obs, len(eligible_locs), eligible_nodes=eligible_locs)
+            for lu in deg_locs:
+                g = loc_to_g[lu]
+                if g not in filtered:
+                    filtered.append(g)
+                    if len(filtered) >= min(budget, len(eligible_locs)):
+                        break
+        return filtered, rt, stats
+
+    if policy == "UBI":
+        prev_locs = [g_to_loc[g] for g in (prev_global_seeds or set()) if g in g_to_loc and g not in blocked]
+        locs, rt, stats = ubi_seeds(
+            G_obs, budget, prev_global_seeds=prev_locs or None, mc_sims=60, candidate_limit=60, max_swaps=8, seed=42
+        )
+        allowed_loc_set = set(eligible_locs)
+        filtered = [loc_to_g[lu] for lu in locs if lu in allowed_loc_set][:budget]
+        if len(filtered) < min(budget, len(eligible_locs)):
+            deg_locs, _ = degree_seeds(G_obs, len(eligible_locs), eligible_nodes=eligible_locs)
+            for lu in deg_locs:
+                g = loc_to_g[lu]
+                if g not in filtered:
+                    filtered.append(g)
+                    if len(filtered) >= min(budget, len(eligible_locs)):
+                        break
+        return filtered, rt, stats
+
     if policy == "CELF":
         locs, rt, stats = celf_seeds(
             G_obs,
@@ -305,7 +337,7 @@ def evaluate_prospective_dataset(
     on `dataset_name` under `window_mode`, returning paired comparisons + telemetry.
     """
     n_total, decisions = load_prefix_and_future_splits(dataset_name, num_windows=5, window_mode=window_mode)
-    policies = ["Static-Freeze", "Degree", "CELF", "GLIE", "GLIE-GT (NoMem)", "GLIE-GT (Mem)"]
+    policies = ["Static-Freeze", "Degree", "UBI", "CELF", "IMM (C++)", "GLIE", "GLIE-GT (NoMem)", "GLIE-GT (Mem)"]
 
     # ---------------- Regime A: Per-Window Refresh (k = 15 on W_{<=t} -> W_{t+1}) ----------------
     frozen_seeds_a: Optional[List[int]] = None
@@ -337,6 +369,7 @@ def evaluate_prospective_dataset(
         selected_map: Dict[str, List[int]] = {}
         runtimes_map: Dict[str, float] = {}
         for pol in policies:
+            p_gids = prev_selected_by_pol.get("UBI") if pol == "UBI" else prev_gids_a
             gids, rt, extra = select_prospective_seeds(
                 pol,
                 dec,
@@ -344,7 +377,7 @@ def evaluate_prospective_dataset(
                 glie=glie,
                 glie_gt=glie_gt,
                 frozen_global_ids=frozen_seeds_a,
-                prev_global_seeds=prev_gids_a,
+                prev_global_seeds=p_gids,
                 prev_global_outdeg=prev_deg_a,
                 prev_obs_graph=prev_G_a,
                 prev_node_state=prev_h_a,

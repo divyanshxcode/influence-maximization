@@ -35,6 +35,7 @@ from src.models import (
     GLIEOriginalBaseline,
     build_glie_gt_lite,
     glie_gt_hybrid_select,
+    glie_gt_lite_adaptive_hybrid_select,
     graph_to_tensor_data,
     neural_adaptive_select,
     neural_celf_select,
@@ -124,10 +125,15 @@ def run_matched_static_and_cross_regime(
     glie_orig.eval()
 
     glie_lite = None
+    glie_distilled = None
     if (CKPT_DIR / "glie_gt_lite.pt").exists():
         glie_lite = build_glie_gt_lite().to(DEVICE)
         glie_lite.load_state_dict(torch.load(CKPT_DIR / "glie_gt_lite.pt", map_location=DEVICE, weights_only=True))
         glie_lite.eval()
+    if (CKPT_DIR / "glie_gt_lite_distilled.pt").exists():
+        glie_distilled = build_glie_gt_lite().to(DEVICE)
+        glie_distilled.load_state_dict(torch.load(CKPT_DIR / "glie_gt_lite_distilled.pt", map_location=DEVICE, weights_only=True))
+        glie_distilled.eval()
 
     # Warm-up neural forward+backward twice on small synthetic graph before timing
     G_w = load_static_graph("CA-GrQc")
@@ -193,6 +199,8 @@ def run_matched_static_and_cross_regime(
         _bench("GLIE-GT Hybrid", lambda: glie_gt_hybrid_select(glie_gt, G, k, filter_k=100, mc_sims=150, device=str(DEVICE)), reps=3)
         if glie_lite is not None:
             _bench("GLIE-GT-Lite (Adaptive)", lambda: neural_adaptive_select(glie_lite, G, k, top_m_verify=4, adaptive_block=True, device=str(DEVICE)), reps=10)
+        if glie_distilled is not None:
+            _bench("GLIE-GT-Lite (Hybrid)", lambda: glie_gt_lite_adaptive_hybrid_select(glie_distilled, G, k, filter_k=100, mc_sims=150, device=str(DEVICE)), reps=5)
 
         # Separate isolated subprocess OS Peak RSS pass (self + C++ children, zero tracemalloc bias)
         rss_stmts = {
@@ -216,6 +224,13 @@ def run_matched_static_and_cross_regime(
                 f"from src.run_manifest import CKPT_DIR; torch.set_num_threads({num_threads}); m=build_glie_gt_lite(); "
                 f"m.load_state_dict(torch.load(CKPT_DIR/'glie_gt_lite.pt', map_location='cpu', weights_only=True)); m.eval(); "
                 f"G=load_static_graph({ds_name!r}); neural_adaptive_select(m, G, {k}, top_m_verify=4, adaptive_block=True, device='cpu')"
+            )
+        if glie_distilled is not None:
+            rss_stmts["GLIE-GT-Lite (Hybrid)"] = (
+                f"import torch; from src.data_loader import load_static_graph; from src.models import build_glie_gt_lite, glie_gt_lite_adaptive_hybrid_select; "
+                f"from src.run_manifest import CKPT_DIR; torch.set_num_threads({num_threads}); m=build_glie_gt_lite(); "
+                f"m.load_state_dict(torch.load(CKPT_DIR/'glie_gt_lite_distilled.pt', map_location='cpu', weights_only=True)); m.eval(); "
+                f"G=load_static_graph({ds_name!r}); glie_gt_lite_adaptive_hybrid_select(m, G, {k}, filter_k=100, mc_sims=150, device='cpu')"
             )
         for lbl, stmt in rss_stmts.items():
             peak_mb_map[lbl] = _measure_os_peak_rss_mb_subprocess(stmt)

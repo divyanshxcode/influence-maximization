@@ -32,6 +32,7 @@ from src.models import (
     GLIEOriginalBaseline,
     build_glie_gt_lite,
     glie_gt_hybrid_select,
+    glie_gt_lite_adaptive_hybrid_select,
     graph_to_tensor_data,
     neural_adaptive_select,
     neural_celf_select,
@@ -62,7 +63,9 @@ def load_models():
     glie_p = CKPT_DIR / "glie.pt"
     gt_p = CKPT_DIR / "glie_gt.pt"
     orig_p = CKPT_DIR / "glie_orig.pt"
-    lite_p = CKPT_DIR / "glie_gt_lite.pt"
+    lite_p = CKPT_DIR / "glie_gt_lite_distilled.pt"
+    if not lite_p.exists():
+        lite_p = CKPT_DIR / "glie_gt_lite.pt"
     meta: Dict[str, Dict] = {}
     if glie_p.exists() and gt_p.exists():
         glie.load_state_dict(torch.load(glie_p, map_location=DEVICE, weights_only=True))
@@ -344,6 +347,7 @@ def main():
                 "GLIE-GT Fixed-Block",
                 "GLIE-GT Hybrid (Neural+CELF)",
                 "GLIE-GT-Lite Adaptive (24.7K)",
+                "GLIE-GT-Lite Hybrid (Proposed)",
                 "GLIE-GT CELF",
                 "GLIE Adaptive (Base)",
                 "GLIE-Orig (CELF)",
@@ -396,11 +400,18 @@ def main():
                         st.error("checkpoints/glie_gt_lite.pt not found.")
                         return
                     used_ckpt = f"{ckpt_meta['glie_gt_lite']['file']} ({ckpt_meta['glie_gt_lite']['params']:,} params, sha256:{ckpt_meta['glie_gt_lite']['sha256']})"
-                    seeds, runtime, ninfo = neural_adaptive_select(
-                        glie_lite, G, budget_k, top_m_verify=4, adaptive_block=True, device=str(DEVICE)
-                    )
-                    prep_sec = float(ninfo.get("graph_prep_sec", 0.0))
-                    sel_sec = float(ninfo.get("selection_sec", runtime))
+                    if "Hybrid" in method_choice:
+                        seeds, runtime, ninfo = glie_gt_lite_adaptive_hybrid_select(
+                            glie_lite, G, budget_k, filter_k=100, mc_sims=150, device=str(DEVICE), simulator=sim
+                        )
+                        prep_sec = float(ninfo.get("neural_filter_sec", 0.0))
+                        sel_sec = float(ninfo.get("celf_verify_sec", runtime))
+                    else:
+                        seeds, runtime, ninfo = neural_adaptive_select(
+                            glie_lite, G, budget_k, top_m_verify=4, adaptive_block=True, device=str(DEVICE)
+                        )
+                        prep_sec = float(ninfo.get("graph_prep_sec", 0.0))
+                        sel_sec = float(ninfo.get("selection_sec", runtime))
                 elif method_choice.startswith("GLIE-GT"):
                     used_ckpt = f"{ckpt_meta['glie_gt']['file']} ({ckpt_meta['glie_gt']['params']:,} params, sha256:{ckpt_meta['glie_gt']['sha256']})"
                     if "Hybrid" in method_choice:

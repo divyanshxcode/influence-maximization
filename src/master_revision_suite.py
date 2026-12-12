@@ -34,6 +34,7 @@ from src.convincing_benchmarks import (
 from src.data_loader import (
     assign_constant_cascade_probs,
     assign_weighted_cascade_probs,
+    generate_synthetic_training_graphs,
     load_bitcoin_otc_stream,
     load_dynamic_snapshots,
     load_static_graph,
@@ -53,10 +54,12 @@ from src.models import (
     align_prev_node_states,
     build_glie_gt_lite,
     glie_gt_hybrid_select,
+    glie_gt_lite_adaptive_hybrid_select,
     graph_to_tensor_data,
     neural_adaptive_select,
+    precompute_selector_cache,
 )
-from src.prospective_dynamic import load_prefix_and_future_splits, paired_reach_per_world
+from src.prospective_dynamic import load_prefix_and_future_splits, paired_reach_per_world, run_prospective_suite
 from src.run_manifest import (
     CKPT_DIR,
     RESULTS_DIR,
@@ -215,6 +218,7 @@ def run_adaptive_hybrid_lite_study(glie_gt, glie_lite, glie_distilled) -> Dict[s
         s_im, t_im, _ = imm_cpp_seeds(G, k, eps=0.25, seed=42, max_rr=80000)
         s_h50, t_h50, inf_50 = glie_gt_hybrid_select(glie_gt, G, k, filter_k=50, mc_sims=150, device="cpu")
         s_h100, t_h100, inf_100 = glie_gt_hybrid_select(glie_gt, G, k, filter_k=100, mc_sims=150, device="cpu")
+        s_lhy, t_lhy, inf_lhy = glie_gt_lite_adaptive_hybrid_select(glie_distilled, G, k, filter_k=100, mc_sims=150, device="cpu")
 
         hmap = {
             "Degree-Filter-100 + CELF": (s_dc, t_dc),
@@ -223,6 +227,7 @@ def run_adaptive_hybrid_lite_study(glie_gt, glie_lite, glie_distilled) -> Dict[s
             "GLIE-GT (Adaptive)": (s_ad, dt_ad),
             "GLIE-GT Hybrid (k=50)": (s_h50, t_h50),
             "GLIE-GT Hybrid (k=100)": (s_h100, t_h100),
+            "GLIE-GT-Lite (Hybrid)": (s_lhy, t_lhy),
         }
         hnames = list(hmap.keys())
         hmeans = np.zeros((len(hnames), 5), dtype=np.float64)
@@ -285,14 +290,16 @@ def run_adaptive_hybrid_lite_study(glie_gt, glie_lite, glie_distilled) -> Dict[s
                 ("b=4", {"block_size": 4}),
                 ("b=8", {"block_size": 8}),
                 ("Adaptive", {"adaptive_block": True}),
+                ("Adaptive-2HopPen", {"adaptive_block": True, "overlap_hops": 2, "overlap_lambda": 0.15}),
             ]:
                 ls, rt, inf = neural_adaptive_select(glie_gt, G_obs, 15, top_m_verify=8, device="cpu", **kw)
                 arms_s[key] = [ids[u] for u in ls]
                 arms_t[key] = round(rt, 4)
                 arms_blk[key] = [int(x) for x in inf.get("block_sizes_history", [])]
             sim = FastICGraph(G_fut)
-            arr = paired_reach_per_world(sim, [arms_s[k_] for k_ in ("b=1", "b=4", "b=8", "Adaptive")], trials=250, seed=4400 + dec["decision_step"])
-            m_vals = {k_: round(float(np.mean(arr[i])), 2) for i, k_ in enumerate(("b=1", "b=4", "b=8", "Adaptive"))}
+            order_k = ("b=1", "b=4", "b=8", "Adaptive", "Adaptive-2HopPen")
+            arr = paired_reach_per_world(sim, [arms_s[k_] for k_ in order_k], trials=250, seed=4400 + dec["decision_step"])
+            m_vals = {k_: round(float(np.mean(arr[i])), 2) for i, k_ in enumerate(order_k)}
             b1_r = m_vals["b=1"]
             w_list.append({
                 "window": f"W{dec['target_window']}",
@@ -301,11 +308,34 @@ def run_adaptive_hybrid_lite_study(glie_gt, glie_lite, glie_distilled) -> Dict[s
                 "ret_b4_pct": round(100.0 * m_vals["b=4"] / max(1e-6, b1_r), 2),
                 "ret_b8_pct": round(100.0 * m_vals["b=8"] / max(1e-6, b1_r), 2),
                 "ret_adaptive_pct": round(100.0 * m_vals["Adaptive"] / max(1e-6, b1_r), 2),
+                "ret_adaptive_2hop_pct": round(100.0 * m_vals["Adaptive-2HopPen"] / max(1e-6, b1_r), 2),
                 "adaptive_blocks": arms_blk["Adaptive"],
             })
         dyn_window_recovery[ds_name] = w_list
 
-    # Improvement 7 CSR vs scatter_add microbenchmark on ego-Facebook (16 repeated forwards)
+    # Priority 7 + Reviewer Sec B.1: Synthetic validation sweep over (tau_ov, overlap_lambda, overlap_hops)
+    # Uses strictly held-out synthetic validation graphs (NO real-dataset tuning!)
+    val_syn = generate_synthetic_training_graphs(num_graphs=64, min_nodes=60, max_nodes=200, seed=42)[52:58]
+    syn_sweep = {}
+    for cfg_lbl, kw in [
+        ("tau=0.10,h1", {"overlap_threshold": 0.10, "overlap_hops": 1, "overlap_lambda": 0.0}),
+        ("tau=0.25,h1", {"overlap_threshold": 0.25, "overlap_hops": 1, "overlap_lambda": 0.0}),
+        ("tau=0.40,h1", {"overlap_threshold": 0.40, "overlap_hops": 1, "overlap_lambda": 0.0}),
+        ("tau=0.60,h1", {"overlap_threshold": 0.60, "overlap_hops": 1, "overlap_lambda": 0.0}),
+        ("tau=0.25,h1,lam=0.15", {"overlap_threshold": 0.25, "overlap_hops": 1, "overlap_lambda": 0.15}),
+        ("tau=0.25,h2,lam=0.15", {"overlap_threshold": 0.25, "overlap_hops": 2, "overlap_lambda": 0.15}),
+    ]:
+        rets, times_s = [], []
+        for gi, Gv in enumerate(val_syn):
+            icv = FastICGraph(Gv)
+            sb1, _, _ = neural_adaptive_select(glie_gt, Gv, 10, top_m_verify=8, block_size=1, device="cpu")
+            sad, t_sad, _ = neural_adaptive_select(glie_gt, Gv, 10, top_m_verify=8, adaptive_block=True, device="cpu", **kw)
+            a = paired_reach_per_world(icv, [sb1, sad], trials=200, seed=9400 + gi)
+            rets.append(100.0 * float(a[1].mean()) / max(1e-6, float(a[0].mean())))
+            times_s.append(t_sad)
+        syn_sweep[cfg_lbl] = {"mean_ret_pct": round(float(np.mean(rets)), 2), "mean_time_sec": round(float(np.mean(times_s)), 4)}
+
+    # Cross-call selector cache speedup on ego-Facebook
     G_fb = load_static_graph("ego-Facebook")
     d_fb = graph_to_tensor_data(G_fb, device="cpu")
     A_csr = d_fb.get_sparse_adj()
@@ -320,17 +350,24 @@ def run_adaptive_hybrid_lite_study(glie_gt, glie_lite, glie_distilled) -> Dict[s
         out.index_add_(0, d_fb.dst, X_test[d_fb.src] * d_fb.edge_prob.unsqueeze(-1))
     scatter_16_sec = round(time.perf_counter() - t1, 4)
 
+    _, dt_uncached, _ = neural_adaptive_select(glie_distilled, G_fb, 10, top_m_verify=4, adaptive_block=True, device="cpu")
+    fb_cache = precompute_selector_cache(glie_distilled, G_fb, device="cpu")
+    _, dt_cached, _ = neural_adaptive_select(glie_distilled, G_fb, 10, top_m_verify=4, adaptive_block=True, device="cpu", graph_cache=fb_cache)
+
     return {
         "static_block_comparison": static_block_cmp,
         "hybrid_comparison": hybrid_cmp,
         "lite_and_distillation": lite_cmp,
         "dynamic_per_window_recovery": dyn_window_recovery,
+        "synthetic_adaptive_threshold_sweep": syn_sweep,
         "csr_optimization_benchmark": {
             "dataset": "ego-Facebook",
             "op_repetitions": 16,
             "csr_sparse_mm_sec": csr_16_sec,
             "edge_scatter_sec": scatter_16_sec,
             "speedup": round(scatter_16_sec / max(1e-4, csr_16_sec), 2),
+            "lite_uncached_k10_sec": round(dt_uncached, 4),
+            "lite_cached_k10_sec": round(dt_cached, 4),
         },
     }
 
@@ -402,9 +439,9 @@ def run_memory_decomposition_af_and_history(glie_gt, glie_mem_f) -> Dict[str, An
         af_results[ds_name] = {"means": means, "delta_vs_A": deltas, "windows": win_rows}
         print(f"  [Mem A-F {ds_name:22s}] " + " | ".join(f"{k[:6]}={deltas[k]:+.2f}" for k in deltas), flush=True)
 
-    # Prefix history horizon L_hist in {1, 2, 3, 5} evaluating W5 future window
+    # Prefix history horizon L_hist in {1, 2, 3, 5} evaluating W5 future window across all 3 SNAP streams
     l_hist_res: Dict[str, Any] = {}
-    for ds_name in ("CollegeMsg", "email-Eu-core-temporal"):
+    for ds_name in ("CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow"):
         n_tot, raw_ev, _ = load_temporal_edge_stream(ds_name, num_snapshots=6, window_mode="equal_events")
         splits = [arr.tolist() for arr in np.array_split(np.arange(len(raw_ev)), 6) if len(arr) > 0]
         target_idxs = splits[-1]
@@ -428,15 +465,77 @@ def run_memory_decomposition_af_and_history(glie_gt, glie_mem_f) -> Dict[str, An
             ls, rt, _ = neural_adaptive_select(glie_gt, G_obs, 15, top_m_verify=8, adaptive_block=True, device="cpu")
             horizon_seeds[L] = [known[u] for u in ls]
             horizon_times[L] = round(rt, 4)
-        arr = paired_reach_per_world(sim, [horizon_seeds[L] for L in (1, 2, 3, 5)], trials=300, seed=6600)
+        mc_lh = 150 if "sx" in ds_name else 300
+        arr = paired_reach_per_world(sim, [horizon_seeds[L] for L in (1, 2, 3, 5)], trials=mc_lh, seed=6600)
         l_hist_res[ds_name] = {
             f"L={L}": {"reach": round(float(np.mean(arr[i])), 2), "runtime_sec": horizon_times[L]}
             for i, L in enumerate((1, 2, 3, 5))
         }
-    return {"configs_af": af_results, "history_horizon_L": l_hist_res}
+
+    # 5-seed real-graph robustness for GLIE-GT-Lite (24.7K) & Config F (129,996 params)
+    seeds_5 = (42, 123, 456, 789, 999)
+    five_seed_lite_real: Dict[str, Any] = {}
+    for ds_s in ("ego-Facebook", "CA-GrQc"):
+        G_s = load_static_graph(ds_s)
+        ic_s = FastICGraph(G_s)
+        lite_sp, hy_sp = [], []
+        for s in seeds_5:
+            p_ls = CKPT_DIR / f"glie_gt_lite_s{s}.pt"
+            if not p_ls.exists():
+                continue
+            ms = build_glie_gt_lite()
+            ms.load_state_dict(torch.load(p_ls, map_location="cpu", weights_only=True))
+            ms.eval()
+            s_a, _, _ = neural_adaptive_select(ms, G_s, 20, top_m_verify=4, adaptive_block=True, device="cpu")
+            s_h, _, _ = glie_gt_lite_adaptive_hybrid_select(ms, G_s, 20, filter_k=100, mc_sims=150, device="cpu")
+            lite_sp.append(float(paired_reach_per_world(ic_s, [s_a], trials=500, seed=6700 + s)[0].mean()))
+            hy_sp.append(float(paired_reach_per_world(ic_s, [s_h], trials=500, seed=6700 + s)[0].mean()))
+        if lite_sp:
+            five_seed_lite_real[ds_s] = {
+                "lite_adapt_mean": round(float(np.mean(lite_sp)), 2),
+                "lite_adapt_std": round(float(np.std(lite_sp)), 2),
+                "lite_hybrid_mean": round(float(np.mean(hy_sp)), 2),
+                "lite_hybrid_std": round(float(np.std(hy_sp)), 2),
+            }
+
+    _, decs_cm = load_prefix_and_future_splits("CollegeMsg", num_snapshots=5, window_mode="equal_events")
+    memf_vals = []
+    for s in seeds_5:
+        p_fs = CKPT_DIR / f"glie_gt_mem_f_s{s}.pt"
+        if not p_fs.exists():
+            continue
+        mf = GLIEGraphTransformer(in_dim=6, hidden_dim=64, num_layers=3, num_heads=4, dropout=0.1, use_learned_decay=True)
+        mf.load_state_dict(torch.load(p_fs, map_location="cpu", weights_only=True))
+        mf.eval()
+        st_f = {"prev_seeds": set(), "prev_deg": {}, "prev_G": None, "prev_h": None}
+        wr = []
+        for dec in decs_cm:
+            G_obs, G_fut = dec["observed_graph"], dec["future_window_graph"]
+            ids = [dec["loc_to_g"][u] for u in range(G_obs.number_of_nodes())]
+            n = G_obs.number_of_nodes()
+            pm = np.array([1.0 if ids[u] in st_f["prev_seeds"] else 0.0 for u in range(n)], dtype=np.float32) if st_f["prev_seeds"] else None
+            pd = np.array([st_f["prev_deg"].get(ids[u], 0.0) for u in range(n)], dtype=np.float32) if st_f["prev_deg"] else None
+            ph = align_prev_node_states(st_f["prev_G"], st_f["prev_h"], G_obs, device="cpu") if (st_f["prev_h"] is not None and st_f["prev_G"] is not None) else None
+            ls, _, _ = neural_adaptive_select(mf, G_obs, 15, prev_seed_mask=pm, prev_out_deg=pd, prev_node_state=ph, top_m_verify=8, adaptive_block=True, device="cpu", memory_mode="all")
+            g_s = [ids[u] for u in ls]
+            wr.append(float(paired_reach_per_world(FastICGraph(G_fut), [g_s], trials=150, seed=6800 + dec["decision_step"])[0].mean()))
+            gd = graph_to_tensor_data(G_obs, pm, pd, prev_node_state=ph, device="cpu", memory_mode="all")
+            sm = torch.zeros((1, n), dtype=torch.float32); sm[0, ls] = 1.0
+            with torch.no_grad():
+                st_f["prev_h"] = mf.extract_node_states(gd, sm)
+            st_f["prev_G"] = G_obs; st_f["prev_seeds"] = set(g_s)
+            st_f["prev_deg"] = {ids[u]: float(G_obs.out_degree(u)) for u in range(n)}
+        memf_vals.append(float(np.mean(wr)))
+    if memf_vals:
+        five_seed_lite_real["CollegeMsg_MemF"] = {
+            "mean": round(float(np.mean(memf_vals)), 2),
+            "std": round(float(np.std(memf_vals)), 2),
+        }
+
+    return {"configs_af": af_results, "history_horizon_L": l_hist_res, "five_seed_lite_and_memf_real": five_seed_lite_real}
 
 
-def run_parameter_sweeps(glie_gt, glie_lite) -> Dict[str, Any]:
+def run_parameter_sweeps(glie_gt, glie_lite, glie_distilled) -> Dict[str, Any]:
     """Sweeps over k in {5,10,20,50,100}, edge prob p in {0.01,0.05,0.10,0.20}, and gate_hops in {2,4,6,8}."""
     print("\n=== [Stage E] Parameter Sweeps (Budget k, Constant-IC p, Reachability Hops) ===", flush=True)
     G_ca = load_static_graph("CA-GrQc")
@@ -452,9 +551,10 @@ def run_parameter_sweeps(glie_gt, glie_lite) -> Dict[str, Any]:
         s_ga, t_ga, _ = neural_adaptive_select(glie_gt, G_ca, k, top_m_verify=8, adaptive_block=True, device="cpu")
         s_gl, t_gl, _ = neural_adaptive_select(glie_lite, G_ca, k, top_m_verify=4, adaptive_block=True, device="cpu")
         s_gh, t_gh, _ = glie_gt_hybrid_select(glie_gt, G_ca, k, filter_k=min(120, max(60, 2 * k)), mc_sims=120, device="cpu")
-        names = ["Degree", "CELF (FW)", "IMM (C++)", "GLIE-GT (b=1)", "GLIE-GT (Adaptive)", "GLIE-GT-Lite", "GLIE-GT Hybrid"]
-        slist = [s_d, s_c, s_i, s_g1, s_ga, s_gl, s_gh]
-        tlist = [t_d, t_c, t_i, t_g1, t_ga, t_gl, t_gh]
+        s_lh, t_lh, _ = glie_gt_lite_adaptive_hybrid_select(glie_distilled, G_ca, k, filter_k=min(120, max(60, 2 * k)), mc_sims=120, device="cpu")
+        names = ["Degree", "CELF (FW)", "IMM (C++)", "GLIE-GT (b=1)", "GLIE-GT (Adaptive)", "GLIE-GT-Lite", "GLIE-GT Hybrid", "GLIE-GT-Lite (Hybrid)"]
+        slist = [s_d, s_c, s_i, s_g1, s_ga, s_gl, s_gh, s_lh]
+        tlist = [t_d, t_c, t_i, t_g1, t_ga, t_gl, t_gh, t_lh]
         arr = paired_reach_per_world(ic_ca, slist, trials=400, seed=7100 + k)
         k_sweep[f"k={k}"] = {
             nm: {"reach": round(float(np.mean(arr[i])), 2), "time_sec": round(float(tlist[i]), 4)}
@@ -471,9 +571,10 @@ def run_parameter_sweeps(glie_gt, glie_lite) -> Dict[str, Any]:
         s_i, t_i, _ = imm_cpp_seeds(G_p, 20, eps=0.25, seed=42, max_rr=60000)
         s_ga, t_ga, _ = neural_adaptive_select(glie_gt, G_p, 20, top_m_verify=8, adaptive_block=True, device="cpu")
         s_gh, t_gh, _ = glie_gt_hybrid_select(glie_gt, G_p, 20, filter_k=100, mc_sims=100, device="cpu")
-        names = ["Degree", "CELF (FW)", "IMM (C++)", "GLIE-GT (Adaptive)", "GLIE-GT Hybrid"]
-        slist = [s_d, s_c, s_i, s_ga, s_gh]
-        tlist = [t_d, t_c, t_i, t_ga, t_gh]
+        s_lh, t_lh, _ = glie_gt_lite_adaptive_hybrid_select(glie_distilled, G_p, 20, filter_k=100, mc_sims=100, device="cpu")
+        names = ["Degree", "CELF (FW)", "IMM (C++)", "GLIE-GT (Adaptive)", "GLIE-GT Hybrid", "GLIE-GT-Lite (Hybrid)"]
+        slist = [s_d, s_c, s_i, s_ga, s_gh, s_lh]
+        tlist = [t_d, t_c, t_i, t_ga, t_gh, t_lh]
         arr = paired_reach_per_world(ic_p, slist, trials=400, seed=7200 + int(p_val * 100))
         p_sweep[f"p={p_val:.2f}"] = {
             nm: {"reach": round(float(np.mean(arr[i])), 2), "time_sec": round(float(tlist[i]), 4)}
@@ -517,6 +618,7 @@ def run_one_shot_unseen_evaluation(glie, glie_gt, glie_lite, glie_distilled, gli
         "GLIE-GT-Lite (Adaptive)": neural_adaptive_select(glie_lite, G_gn, k_gn, top_m_verify=4, adaptive_block=True, device="cpu")[:2],
         "GLIE-GT-Lite (Distilled)": neural_adaptive_select(glie_distilled, G_gn, k_gn, top_m_verify=4, adaptive_block=True, device="cpu")[:2],
         "GLIE-GT Hybrid": glie_gt_hybrid_select(glie_gt, G_gn, k_gn, filter_k=100, mc_sims=150, device="cpu")[:2],
+        "GLIE-GT-Lite (Hybrid)": glie_gt_lite_adaptive_hybrid_select(glie_distilled, G_gn, k_gn, filter_k=100, mc_sims=150, device="cpu")[:2],
     }
     gn_names = list(gn_runs.keys())
     gn_arr = np.zeros((len(gn_names), 5), dtype=np.float64)
@@ -542,7 +644,7 @@ def run_one_shot_unseen_evaluation(glie, glie_gt, glie_lite, glie_distilled, gli
     # 2. Temporal helper for Bitcoin OTC & Wiki-Talk Tail
     def _eval_unseen_stream(ds_label: str, n_tot: int, events: Sequence, bounds: Sequence, weighted_trust: bool, mc_w: int, budget: int) -> Dict:
         decs = _build_stream_prefix_splits(n_tot, events, bounds, weighted_trust=weighted_trust)
-        arms = ("Degree", "CELF (Fixed-World)", "IMM (C++ -O3)", "GLIE-GT (b=1)", "GLIE-GT (Adaptive)", "GLIE-GT-Lite (Adaptive)", "GLIE-GT Hybrid", "GLIE-GT Mem-F")
+        arms = ("Degree", "CELF (Fixed-World)", "IMM (C++ -O3)", "GLIE-GT (b=1)", "GLIE-GT (Adaptive)", "GLIE-GT-Lite (Adaptive)", "GLIE-GT Hybrid", "GLIE-GT-Lite (Hybrid)", "GLIE-GT Mem-F")
         win_reaches = {a: [] for a in arms}
         win_times = {a: [] for a in arms}
         mem_state_f = {"prev_seeds": set(), "prev_deg": {}, "prev_G": None, "prev_h": None}
@@ -561,6 +663,7 @@ def run_one_shot_unseen_evaluation(glie, glie_gt, glie_lite, glie_distilled, gli
             s_ad, t_ad, _ = neural_adaptive_select(glie_gt, G_obs, budget, top_m_verify=8, adaptive_block=True, device="cpu")
             s_li, t_li, _ = neural_adaptive_select(glie_lite, G_obs, budget, top_m_verify=4, adaptive_block=True, device="cpu")
             s_hy, t_hy, _ = glie_gt_hybrid_select(glie_gt, G_obs, budget, filter_k=min(80, n_obs), mc_sims=80 if "Wiki" in ds_label else 120, device="cpu")
+            s_lh, t_lh, _ = glie_gt_lite_adaptive_hybrid_select(glie_distilled, G_obs, budget, filter_k=min(80, n_obs), mc_sims=80 if "Wiki" in ds_label else 120, device="cpu")
 
             cur_deg = {ids[u]: float(G_obs.out_degree(u)) for u in range(n_obs)}
             pm = np.array([1.0 if ids[u] in mem_state_f["prev_seeds"] else 0.0 for u in range(n_obs)], dtype=np.float32) if mem_state_f["prev_seeds"] else None
@@ -587,6 +690,7 @@ def run_one_shot_unseen_evaluation(glie, glie_gt, glie_lite, glie_distilled, gli
                 "GLIE-GT (Adaptive)": ([ids[u] for u in s_ad], t_ad),
                 "GLIE-GT-Lite (Adaptive)": ([ids[u] for u in s_li], t_li),
                 "GLIE-GT Hybrid": ([ids[u] for u in s_hy], t_hy),
+                "GLIE-GT-Lite (Hybrid)": ([ids[u] for u in s_lh], t_lh),
                 "GLIE-GT Mem-F": ([ids[u] for u in s_mf], t_mf),
             }
             sim_fut = FastICGraph(G_fut)
@@ -649,10 +753,12 @@ def main() -> None:
     torch.set_num_threads(1)
     t_start = time.perf_counter()
 
-    # Step 1: Train / verify Lite, Distilled Lite, Learned-Decay Mem-F, and 5-Seed Controlled Comparison
+    # Step 1: Train / verify Lite, Diverse Marginal Distilled Lite, 5-seed Lite & Mem-F, & 5-Seed Objective Study
     print("\n=== [Stage A] Models & Controlled 5-Seed Training Objective Study ===", flush=True)
     orig_meta = train_or_load_orig_glie_and_multi_ckpts(force_retrain=False)
-    lite_meta = train_glie_gt_lite_and_distilled(force_retrain=False, epochs=35, seed=42)
+    # Retrain distilled checkpoint once if 5-seed checkpoints haven't been created with diverse teacher yet
+    need_diverse_retrain = not (CKPT_DIR / "glie_gt_lite_s42.pt").exists()
+    lite_meta = train_glie_gt_lite_and_distilled(force_retrain=need_diverse_retrain, epochs=35, seed=42)
     mem_f_meta = train_learned_decay_memory_model(force_retrain=False, epochs=35, seed=42)
     five_seed_obj = run_controlled_5seed_objective_study(seeds=(42, 123, 456, 789, 999), epochs=35)
 
@@ -664,7 +770,6 @@ def main() -> None:
     # Carry over immutable diagnostic files from prior verified run
     artifacts: List[str] = []
     for fname in (
-        "prospective_dynamic.json",
         "multi_checkpoint_variance.json",
         "budget_by_block.json",
         "hop_analysis.json",
@@ -677,12 +782,11 @@ def main() -> None:
         if src_p.exists():
             shutil.copy2(src_p, run_dir / fname)
             artifacts.append(fname)
-    if (RESULTS_DIR / "three_changes_results.json").exists():
-        shutil.copy2(RESULTS_DIR / "three_changes_results.json", run_dir / "three_changes_results.json")
-        artifacts.append("three_changes_results.json")
-    if (RESULTS_DIR / "preregistered_unseen_hypotheses.json").exists():
-        shutil.copy2(RESULTS_DIR / "preregistered_unseen_hypotheses.json", run_dir / "preregistered_unseen_hypotheses.json")
-        artifacts.append("preregistered_unseen_hypotheses.json")
+    for res_extra in ("three_changes_results.json", "preregistered_unseen_hypotheses.json", "touplegdd_results.json", "touplegdd_finetuned_results.json", "cuda_gpu_timings.json", "cuda_gpu_timings_v2.json"):
+        rp = RESULTS_DIR / res_extra
+        if rp.exists():
+            shutil.copy2(rp, run_dir / res_extra)
+            artifacts.append(res_extra)
 
     train_hist_path = RESULTS_DIR / "training_history.json"
     offline_times = {"GLIE": 25.0, "GLIE-GT": 65.0, "GLIE-GT-Lite": float(lite_meta.get("lite_train_sec", 30.0))}
@@ -709,7 +813,15 @@ def main() -> None:
     glie_mem_f.load_state_dict(torch.load(CKPT_DIR / "glie_gt_mem_f.pt", map_location=DEVICE, weights_only=True))
     glie_mem_f.eval()
 
-    # Step 2: Matched CPU static benchmarks with CSR speedup, Adaptive/Hybrid/Lite, reps=10 median/IQR, OS Peak RSS
+    # Step 2: Prospective Dynamic Suite (now including IMM C++ and UBI alongside GLIE-GT / CELF / Degree)
+    prospective = run_prospective_suite(
+        datasets=("CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow"),
+        window_modes=("equal_events", "equal_duration"),
+        mc_worlds_per_block=200,
+    )
+    artifacts.append(_save(run_dir, "prospective_dynamic.json", prospective))
+
+    # Step 2b: Matched CPU static benchmarks with CSR speedup, Adaptive/Hybrid/Lite-Hybrid, reps=10 median/IQR, OS Peak RSS
     matched = run_matched_static_and_cross_regime(offline_times, num_threads=1)
     artifacts.append(_save(run_dir, "matched_benchmarks.json", matched))
 
@@ -740,7 +852,7 @@ def main() -> None:
     artifacts.append(_save(run_dir, "memory_af_and_5seed.json", {**mem_af, "five_seed_objective_study": five_seed_obj}))
 
     # Step 6: Sweeps (k, p, gate_hops)
-    sweeps = run_parameter_sweeps(glie_gt, glie_lite)
+    sweeps = run_parameter_sweeps(glie_gt, glie_lite, glie_distilled)
     artifacts.append(_save(run_dir, "sweeps_and_rss.json", sweeps))
 
     # Step 7: ONE-SHOT frozen evaluation on p2p-Gnutella08, soc-sign-bitcoinotc, wiki-talk-temporal

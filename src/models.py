@@ -36,6 +36,7 @@ class GraphTensorData:
     edge_feat: Optional[torch.Tensor] = None
     sparse_adj: Optional[torch.Tensor] = None
     out_neighbors: Optional[List[Tuple[np.ndarray, np.ndarray]]] = None
+    out_2hop_sets: Optional[List[set[int]]] = None
 
     def get_augmented_edges(self) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Lazily build and cache self-loop augmented edge tensors once per graph."""
@@ -79,6 +80,22 @@ class GraphTensorData:
                 for i in range(self.num_nodes)
             ]
         return self.out_neighbors
+
+    def get_two_hop_audiences(self) -> List[set[int]]:
+        """Lazily build 2-hop out-neighborhood sets per node for 2-hop overlap penalties."""
+        if self.out_2hop_sets is None:
+            one = self.get_out_neighbor_weights()
+            one_sets = [set(nbrs.tolist()) for nbrs, _ in one]
+            res: List[set[int]] = []
+            for u in range(self.num_nodes):
+                s2 = set(one_sets[u])
+                for v in one_sets[u]:
+                    if len(s2) >= 256:
+                        break
+                    s2.update(one_sets[v])
+                res.append(s2)
+            self.out_2hop_sets = res
+        return self.out_2hop_sets
 
 
 def compute_node_structural_features(
@@ -720,16 +737,86 @@ def _candidate_audience_overlap(
     nbr_weights: List[Tuple[np.ndarray, np.ndarray]],
     u: int,
     block_audience: set[int],
-) -> float:
-    """Weighted 1-hop audience overlap ratio between candidate `u` and union audience of current block."""
+    nbr_2hop: Optional[List[set[int]]] = None,
+    overlap_hops: int = 1,
+) -> Tuple[float, float]:
+    """
+    Return (overlap_ratio, expected_overlap_mass) between candidate `u` and active audience set.
+    Supports 1-hop weighted probability overlap and 2-hop neighborhood Jaccard/containment overlap.
+    """
     nbrs, probs = nbr_weights[u]
+    if overlap_hops >= 2 and nbr_2hop is not None:
+        s2 = nbr_2hop[u]
+        if not s2:
+            return 0.0, 0.0
+        inter = len(s2 & block_audience)
+        return float(inter) / float(len(s2)), float(inter)
     if len(nbrs) == 0:
-        return 0.0
+        return 0.0, 0.0
     total_w = float(probs.sum())
     if total_w <= 1e-8:
-        return 0.0
+        return 0.0, 0.0
     ov_w = float(sum(float(w) for v, w in zip(nbrs.tolist(), probs.tolist()) if v in block_audience))
-    return ov_w / total_w
+    return ov_w / total_w, ov_w
+
+
+def precompute_selector_cache(
+    model: nn.Module,
+    G: nx.DiGraph,
+    prev_seed_mask: Optional[np.ndarray] = None,
+    prev_out_deg: Optional[np.ndarray] = None,
+    prev_node_state: Optional[torch.Tensor] = None,
+    device: str = "cpu",
+    memory_mode: str = "all",
+    build_2hop: bool = False,
+) -> Dict[str, object]:
+    """
+    Priority 7: Precompute and cache invariant graph tensors, CSR adjacency, edge attention
+    terms, and neighbor lists so repeated selections on the same graph skip redundant work.
+    """
+    model.eval()
+    data = graph_to_tensor_data(
+        G, prev_seed_mask, prev_out_deg, prev_node_state=prev_node_state, device=device, memory_mode=memory_mode
+    )
+    with torch.no_grad():
+        cached_edges = model.precompute_graph_cache(data) if hasattr(model, "precompute_graph_cache") else None
+    nbr_weights = data.get_out_neighbor_weights()
+    nbr_2hop = data.get_two_hop_audiences() if build_2hop else None
+    return {
+        "data": data,
+        "cached_edges": cached_edges,
+        "nbr_weights": nbr_weights,
+        "nbr_2hop": nbr_2hop,
+    }
+
+
+def _shortlist_candidates_diverse(
+    scores: np.ndarray,
+    allowed_sorted: List[int],
+    nbr_weights: List[Tuple[np.ndarray, np.ndarray]],
+    filter_k: int,
+    prune_overlap_threshold: Optional[float] = None,
+) -> List[int]:
+    """Select top-`filter_k` candidates while optionally suppressing high-overlap clones."""
+    if prune_overlap_threshold is None or prune_overlap_threshold >= 0.999:
+        return allowed_sorted[: min(filter_k, len(allowed_sorted))]
+    kept: List[int] = []
+    deferred: List[int] = []
+    seen_aud: set[int] = set()
+    for u in allowed_sorted:
+        if len(kept) >= filter_k:
+            break
+        ov_r, _ = _candidate_audience_overlap(nbr_weights, u, seen_aud)
+        if not kept or ov_r <= prune_overlap_threshold:
+            kept.append(u)
+            un, _ = nbr_weights[u]
+            seen_aud.add(u)
+            seen_aud.update(un.tolist())
+        else:
+            deferred.append(u)
+    if len(kept) < filter_k and deferred:
+        kept.extend(deferred[: filter_k - len(kept)])
+    return kept
 
 
 def glie_gt_hybrid_select(
@@ -746,36 +833,70 @@ def glie_gt_hybrid_select(
     eligible_nodes: Optional[List[int]] = None,
     memory_mode: str = "all",
     simulator=None,
+    staged_refresh: bool = True,
+    prune_overlap_threshold: Optional[float] = 0.65,
+    local_swap_refinement: bool = False,
+    max_swaps: int = 2,
+    graph_cache: Optional[Dict[str, object]] = None,
 ) -> Tuple[List[int], float, Dict]:
     """
-    GLIE-GT Hybrid (Improvement 2):
-      1. One full-graph forward+backward neural sensitivity pass ranks all N vertices.
-      2. Keeps top-`filter_k` candidates (50..200) ranked by GLIE-GT gradient score.
-      3. Runs Fixed-World CELF restricted exclusively to those neural candidates.
+    Improved GLIE-GT Hybrid (Priorities 3, 4, 7, 9 + Constant-IC Fix):
+      1. Stage 1 gradient pass ranks all N vertices at S=empty (+ optional overlap pruning).
+      2. Optional Stage 2 residual gradient pass conditioned on top anchor picks prevents cluster collapse
+         under uniform Constant-IC probabilities.
+      3. Runs Fixed-World CELF restricted strictly to the diverse <=`filter_k` neural shortlist.
+      4. Optional 1-swap refinement checks if replacing the weakest seed raises fixed-world spread.
     """
     from src.baselines import celf_seeds
+    from src.ic_simulator import FastICGraph
+    from src.live_edges import paired_spreads
 
     t0 = time.perf_counter()
     model.eval()
-    data = graph_to_tensor_data(
-        G, prev_seed_mask, prev_out_deg, prev_node_state=prev_node_state, device=device, memory_mode=memory_mode
-    )
+    if graph_cache is not None:
+        data = graph_cache["data"]  # type: ignore[assignment]
+        cached_edges = graph_cache["cached_edges"]
+        nbr_weights = graph_cache["nbr_weights"]
+    else:
+        data = graph_to_tensor_data(
+            G, prev_seed_mask, prev_out_deg, prev_node_state=prev_node_state, device=device, memory_mode=memory_mode
+        )
+        with torch.no_grad():
+            cached_edges = model.precompute_graph_cache(data) if hasattr(model, "precompute_graph_cache") else None
+        nbr_weights = data.get_out_neighbor_weights()
     n = data.num_nodes
     allowed_set = set(range(n)) if eligible_nodes is None else {int(u) for u in eligible_nodes if 0 <= int(u) < n}
-
-    seed_in = torch.zeros((1, n), dtype=torch.float32, device=device, requires_grad=True)
-    cached_edges = model.precompute_graph_cache(data) if hasattr(model, "precompute_graph_cache") else None
-    with torch.enable_grad():
-        pred = (
-            model(data, seed_in, cached_layer_edges=cached_edges).sum()
-            if cached_edges is not None
-            else model(data, seed_in).sum()
-        )
-        (grad_t,) = torch.autograd.grad(pred, seed_in)
-    scores = grad_t.detach().squeeze(0).cpu().numpy()
     allowed_list = sorted(allowed_set)
-    allowed_sorted = sorted(allowed_list, key=lambda u: float(scores[u]), reverse=True)
-    filtered = allowed_sorted[: min(filter_k, len(allowed_sorted))]
+
+    def _grad_pass(mask_tensor: torch.Tensor) -> np.ndarray:
+        s_in = mask_tensor.clone().detach().requires_grad_(True)
+        with torch.enable_grad():
+            pred = (
+                model(data, s_in, cached_layer_edges=cached_edges).sum()
+                if cached_edges is not None
+                else model(data, s_in).sum()
+            )
+            (g_t,) = torch.autograd.grad(pred, s_in)
+        return g_t.detach().squeeze(0).cpu().numpy()
+
+    seed_in = torch.zeros((1, n), dtype=torch.float32, device=device)
+    scores1 = _grad_pass(seed_in)
+    sorted1 = sorted(allowed_list, key=lambda u: float(scores1[u]), reverse=True)
+
+    if staged_refresh and len(allowed_list) > 20 and k >= 4:
+        half_k = max(25, filter_k // 2)
+        pool1 = _shortlist_candidates_diverse(scores1, sorted1, nbr_weights, half_k, prune_overlap_threshold)
+        anchors = pool1[: max(1, min(len(pool1), k // 4))]
+        res_mask = torch.zeros((1, n), dtype=torch.float32, device=device)
+        res_mask[0, anchors] = 1.0
+        scores2 = _grad_pass(res_mask)
+        pool1_set = set(pool1)
+        rem_allowed = [u for u in allowed_list if u not in pool1_set]
+        sorted2 = sorted(rem_allowed, key=lambda u: float(scores2[u]), reverse=True)
+        pool2 = _shortlist_candidates_diverse(scores2, sorted2, nbr_weights, filter_k - len(pool1), prune_overlap_threshold)
+        filtered = (pool1 + pool2)[: min(filter_k, len(allowed_list))]
+    else:
+        filtered = _shortlist_candidates_diverse(scores1, sorted1, nbr_weights, filter_k, prune_overlap_threshold)
     neural_filter_sec = time.perf_counter() - t0
 
     t_celf0 = time.perf_counter()
@@ -788,14 +909,74 @@ def glie_gt_hybrid_select(
         eligible_nodes=filtered,
         simulator=simulator,
     )
+    swaps_applied = 0
+    if local_swap_refinement and len(seeds) >= 2 and len(filtered) > len(seeds):
+        sim_obj = simulator if simulator is not None else FastICGraph(G)
+        unused = [u for u in filtered if u not in set(seeds)][:8]
+        for _ in range(max_swaps):
+            if not unused:
+                break
+            cur_sp = paired_spreads(sim_obj, [seeds], trials=mc_sims, seed=seed + 77)[0]
+            leave_one = [[s for i, s in enumerate(seeds) if i != idx] for idx in range(len(seeds))]
+            lo_sp = paired_spreads(sim_obj, leave_one, trials=mc_sims, seed=seed + 77)
+            weak_pos = int(np.argmax(lo_sp))  # removing this seed leaves highest residual spread -> weakest contributor
+            base_wo = leave_one[weak_pos]
+            cand_sets = [base_wo + [c] for c in unused]
+            cand_sp = paired_spreads(sim_obj, cand_sets, trials=mc_sims, seed=seed + 77)
+            best_c_idx = int(np.argmax(cand_sp))
+            if float(cand_sp[best_c_idx]) > float(cur_sp) + 1e-4:
+                old_u = seeds[weak_pos]
+                new_u = unused[best_c_idx]
+                seeds[weak_pos] = new_u
+                unused[best_c_idx] = old_u
+                swaps_applied += 1
+            else:
+                break
+
     celf_verify_sec = time.perf_counter() - t_celf0
     total_sec = time.perf_counter() - t0
     return seeds, total_sec, {
         "neural_filter_sec": round(neural_filter_sec, 4),
         "celf_verify_sec": round(celf_verify_sec, 4),
         "filter_k": len(filtered),
+        "swaps_applied": swaps_applied,
         **celf_stats,
     }
+
+
+def glie_gt_lite_adaptive_hybrid_select(
+    lite_model: nn.Module,
+    G: nx.DiGraph,
+    k: int,
+    filter_k: int = 100,
+    mc_sims: int = 150,
+    seed: int = 42,
+    device: str = "cpu",
+    eligible_nodes: Optional[List[int]] = None,
+    simulator=None,
+    graph_cache: Optional[Dict[str, object]] = None,
+) -> Tuple[List[int], float, Dict]:
+    """
+    Recommended GLIE-GT Lite Adaptive Hybrid Pipeline (Section 4):
+      Distilled Lite Neural Ranker -> Multi-Stage Diverse Shortlist (overlap pruned) ->
+      Restricted Fixed-World CELF -> 2-step Local Seed Swap Refinement.
+    """
+    return glie_gt_hybrid_select(
+        lite_model,
+        G,
+        k,
+        filter_k=filter_k,
+        mc_sims=mc_sims,
+        seed=seed,
+        device=device,
+        eligible_nodes=eligible_nodes,
+        simulator=simulator,
+        staged_refresh=True,
+        prune_overlap_threshold=0.65,
+        local_swap_refinement=True,
+        max_swaps=2,
+        graph_cache=graph_cache,
+    )
 
 
 def neural_adaptive_select(
@@ -816,33 +997,43 @@ def neural_adaptive_select(
     confidence_ratio: float = 0.85,
     max_block_size: int = 8,
     memory_mode: str = "all",
+    overlap_lambda: float = 0.0,
+    overlap_hops: int = 1,
+    graph_cache: Optional[Dict[str, object]] = None,
 ) -> Tuple[List[int], float, Dict[str, object]]:
     """
     Gradient-Guided Adaptive Neural Seed Selection (Full-Graph O(ceil(k/b)) Selection):
     At each greedy step until budget k:
       1. Computes exact gradient d(sigma_hat)/d(seed_mask) in 1 forward+backward pass.
-      2. Verifies top-M highest-gradient candidate nodes in a single mini-batch.
+      2. Verifies top-M highest-gradient candidate nodes in a single mini-batch, optionally subtracting
+         audience overlap penalty `Score(v) = PredictedGain(v) - lambda * Overlap(v)`.
       3. Either commits fixed `block_size` nodes, runs 2-stage `rescore_block`, OR dynamically selects
-         an overlap-aware step block size in {1, 2, 4, 8} capped by audience overlap and confidence margin.
+         an overlap-aware step block size in {1..8} capped by 1/2-hop audience overlap and confidence margin.
     """
     t0 = time.perf_counter()
     model.eval()
-    data = graph_to_tensor_data(
-        G, prev_seed_mask, prev_out_deg, prev_node_state=prev_node_state, device=device, memory_mode=memory_mode
-    )
+    if graph_cache is not None:
+        data = graph_cache["data"]  # type: ignore[assignment]
+        cached_edges = cached_edges_override if cached_edges_override is not None else graph_cache["cached_edges"]
+        nbr_weights = graph_cache.get("nbr_weights")
+        nbr_2hop = graph_cache.get("nbr_2hop")
+    else:
+        data = graph_to_tensor_data(
+            G, prev_seed_mask, prev_out_deg, prev_node_state=prev_node_state, device=device, memory_mode=memory_mode
+        )
+        if cached_edges_override is not None:
+            cached_edges = cached_edges_override
+        elif hasattr(model, "precompute_graph_cache"):
+            with torch.no_grad():
+                cached_edges = model.precompute_graph_cache(data)
+        else:
+            cached_edges = None
+        nbr_weights = data.get_out_neighbor_weights() if (adaptive_block or overlap_lambda > 0.0) else None
+        nbr_2hop = data.get_two_hop_audiences() if (overlap_hops >= 2 and (adaptive_block or overlap_lambda > 0.0)) else None
     n = data.num_nodes
     allowed_set = set(range(n)) if eligible_nodes is None else {int(u) for u in eligible_nodes if 0 <= int(u) < n}
     k_eff = min(k, len(allowed_set))
     b_step = max(1, int(block_size))
-
-    if cached_edges_override is not None:
-        cached_edges = cached_edges_override
-    elif hasattr(model, "precompute_graph_cache"):
-        with torch.no_grad():
-            cached_edges = model.precompute_graph_cache(data)
-    else:
-        cached_edges = None
-    nbr_weights = data.get_out_neighbor_weights() if adaptive_block else None
     graph_prep_sec = time.perf_counter() - t0
 
     def _run_model(masks: torch.Tensor) -> torch.Tensor:
@@ -853,6 +1044,7 @@ def neural_adaptive_select(
     t_sel0 = time.perf_counter()
     seeds: List[int] = []
     chosen_set: set[int] = set()
+    global_selected_aud: set[int] = set()
     disallowed = set(range(n)) - allowed_set
     base_mask = torch.zeros((1, n), dtype=torch.float32, device=device)
     neural_evals = 0
@@ -891,33 +1083,57 @@ def neural_adaptive_select(
                     batch_masks[row, int(u)] = 1.0
                 preds = _run_model(batch_masks).detach().cpu().numpy()
                 neural_evals += m_eff
+
+                # Priority 4: Score(v) = PredictedGain(v) - lambda * Overlap(v) against chosen audience
+                if overlap_lambda > 0.0 and nbr_weights is not None and global_selected_aud:
+                    pen_scores = np.array(
+                        [
+                            float(preds[idx] - current_spread)
+                            - overlap_lambda
+                            * _candidate_audience_overlap(
+                                nbr_weights, int(u), global_selected_aud, nbr_2hop=nbr_2hop, overlap_hops=overlap_hops
+                            )[1]
+                            for idx, u in enumerate(top_cands)
+                        ],
+                        dtype=np.float64,
+                    )
+                else:
+                    pen_scores = preds - current_spread
+
                 if adaptive_block and nbr_weights is not None:
-                    # Rank by verified marginal score and greedily grow block while audience overlap is small & score close
-                    order = np.argsort(-preds)
+                    order = np.argsort(-pen_scores)
                     first_idx = int(order[0])
                     first_u = int(top_cands[first_idx])
-                    first_gain = max(1e-6, float(preds[first_idx]) - current_spread)
+                    first_gain = max(1e-6, float(pen_scores[first_idx]))
                     picked = [first_u]
-                    u_nbrs, _ = nbr_weights[first_u]
-                    block_audience = {first_u} | set(u_nbrs.tolist())
+                    first_aud = (
+                        nbr_2hop[first_u]
+                        if (overlap_hops >= 2 and nbr_2hop is not None)
+                        else set(nbr_weights[first_u][0].tolist())
+                    )
+                    block_audience = set(global_selected_aud) | {first_u} | first_aud
                     for oidx in order[1:]:
                         if len(picked) >= pick_b:
                             break
                         cand_u = int(top_cands[int(oidx)])
-                        cand_gain = max(0.0, float(preds[int(oidx)]) - current_spread)
-                        ov_ratio = _candidate_audience_overlap(nbr_weights, cand_u, block_audience)
+                        cand_gain = max(0.0, float(pen_scores[int(oidx)]))
+                        ov_ratio, _ = _candidate_audience_overlap(
+                            nbr_weights, cand_u, block_audience, nbr_2hop=nbr_2hop, overlap_hops=overlap_hops
+                        )
                         if (cand_gain / first_gain) >= confidence_ratio and ov_ratio <= overlap_threshold:
                             picked.append(cand_u)
-                            cn, _ = nbr_weights[cand_u]
+                            cand_aud = (
+                                nbr_2hop[cand_u]
+                                if (overlap_hops >= 2 and nbr_2hop is not None)
+                                else set(nbr_weights[cand_u][0].tolist())
+                            )
                             block_audience.add(cand_u)
-                            block_audience.update(cn.tolist())
+                            block_audience.update(cand_aud)
                         else:
-                            # Stop growing block immediately once high audience overlap or wide score drop is hit
                             break
-                    # Snap step block to clean {1, 2, 4, 8} cap when smaller budget remains
                     current_spread = float(preds[first_idx])
                 elif rescore_block and pick_b > 1:
-                    first_idx = int(np.argmax(preds))
+                    first_idx = int(np.argmax(pen_scores))
                     first_u = int(top_cands[first_idx])
                     picked = [first_u]
                     work_mask = base_mask.clone()
@@ -935,7 +1151,7 @@ def neural_adaptive_select(
                             picked.append(int(rem_cands[int(sidx)]))
                         current_spread = float(rescore_preds[int(sub_order[0])])
                 else:
-                    order = np.argsort(-preds)[:pick_b]
+                    order = np.argsort(-pen_scores)[:pick_b]
                     picked = [int(top_cands[int(idx)]) for idx in order]
                     current_spread = float(preds[int(order[0])])
 
@@ -944,6 +1160,11 @@ def neural_adaptive_select(
             seeds.append(u)
             chosen_set.add(u)
             base_mask[0, u] = 1.0
+            if nbr_weights is not None:
+                global_selected_aud.add(u)
+                global_selected_aud.update(
+                    nbr_2hop[u] if (overlap_hops >= 2 and nbr_2hop is not None) else nbr_weights[u][0].tolist()
+                )
 
     if seeds and (b_step > 1 or adaptive_block):
         with torch.no_grad():

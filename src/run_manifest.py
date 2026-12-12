@@ -45,7 +45,10 @@ def get_git_revision() -> Dict[str, Any]:
         ).strip()
         dirty = bool(
             subprocess.check_output(
-                ["git", "status", "--porcelain"], cwd=ROOT_DIR, stderr=subprocess.DEVNULL, text=True
+                ["git", "status", "--porcelain", "--", ".", ":(exclude)results"],
+                cwd=ROOT_DIR,
+                stderr=subprocess.DEVNULL,
+                text=True,
             ).strip()
         )
         return {"commit": commit, "dirty": dirty}
