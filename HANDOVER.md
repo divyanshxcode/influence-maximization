@@ -4,9 +4,9 @@
 
 - **Project:** Dynamic Influence Maximization in Social Networks using Graph Neural Networks (`GLIE`) and Sparse Graph Transformers (`GLIE-GT`)
 - **Team / Origin:** DTU/CSE/BTP/GP067 — Divyansh Singh, Garvit Gandhi, Kartikey Jindal (Supervisor: Dr. Sanjay Kumar), Delhi Technological University
-- **Last Updated:** 2026-12-12
-- **Active Immutable Paper Run (`results/PAPER_RUN_ID.txt`):** `20261212_085103Z_master_conference_revision`
-- **Current Milestone:** Completed full peer-review revision across **7 algorithmic/systems upgrades**, **critical statistical & OS Peak RSS (`ru_maxrss`) fixes**, **pre-registered one-shot unseen evaluation** (`p2p-Gnutella08`, `soc-sign-bitcoinotc`, `wiki-talk-temporal`), **100% single-source artifact generation** (zero loose unversioned JSON mixing), focused `Adaptive Block-Greedy` manuscript + Supplementary Appendix (`paper/main.pdf`, **14 pages**, compiled cleanly via Tectonic with **0 `Overfull \hbox`**, **0 undefined refs/citations**), rebuilt `.docx`/`.pptx`/`GLIE_GT_Conference_Paper.zip`, expanded Streamlit `app.py`, and **13/13 passing unit tests**.
+- **Last Updated:** 2026-12-13
+- **Active Immutable Paper Run (`results/PAPER_RUN_ID.txt`):** `20261213_102555Z_master_conference_revision` (`git commit: 73122fc`, **`"dirty": false`** verified)
+- **Current Milestone:** Implemented **GLIE-GT-RR** (zero-copy C++ CSR parallel RR solver `src/cpp_imm/rr_solver.cpp` + `src/rr_native.py`, chunked `no_grad` zero-mask ranking, 7-topology `0.4*L_spread + 0.4*L_rank + 0.2*L_marginal` Lite-RR training -> `glie_gt_lite_rr.pt`, reaching **`271,230.7` in `11.72s`** on **`1.13M`-node `YouTube`** alongside `Structural-RR (NoNeural)` ablation), completed matched same-VM **Google Colab Tesla T4 GPU** benchmarks (`results/cuda_gpu_timings_v2.json`, up to `7.0x` GPU speedup vs `C++ IMM` on `Email-Enron`), `5`-seed Lite/Mem-F real-graph checks, two-stage Hybrid Constant-IC fix (`462.4` in `0.53s`), cleanly paginated **15-page** `paper/main.pdf` (`9` pp main text/refs + `6` pp Appendices A–C via Tectonic, **0 `Overfull \hbox`**, **0 undefined refs**), updated `.docx`/`.pptx`/`GLIE_GT_Conference_Paper.zip`/`app.py`, and **15/15 passing unit tests**.
 
 ---
 
@@ -94,11 +94,11 @@ Given a directed weighted graph $G = (V, E, p)$:
 - `external_baselines/finetune_touplegdd.py` — Fine-tunes `tripling.ckpt` over 100 Weighted-Cascade RL episodes on CUDA -> `results/touplegdd_finetuned_results.json`.
 
 ### Checkpoints, Results, Bundles & Paper
-- **Checkpoints (`checkpoints/`):** Added `glie_gt_lite.pt` (`24,665` params), `glie_gt_lite_distilled.pt` (`24,665` params, CELF teacher-distilled), and `glie_gt_mem_f.pt` (`130,314` params with `decay_gate`) alongside existing `glie`, `glie_orig`, `glie_gt`, `gnn_rank`, `s42/123/999`, and `h2/h4/h6`.
-- **Single-Source Immutable Run (`results/runs/20261212_085103Z_master_conference_revision/`):** Consolidated all 18 JSON artifacts under one immutable run ID (`PAPER_RUN_ID.txt`) and stamped `% Run-ID` on every generated `paper/tables/*.tex` file.
+- **Checkpoints (`checkpoints/`):** `glie_gt_lite.pt` (`24,665` params), `glie_gt_lite_distilled.pt` (`24,665` params, diverse CELF-distilled), `glie_gt_lite_rr.pt` (`24,665` params, 7-family composite `0.4/0.4/0.2` loss), `glie_gt_mem_f.pt` (`129,996` params with `decay_gate`), `glie_gt_lite_s{42,123,456,789,999}.pt`, and `glie_gt_mem_f_s{42,123,456,789,999}.pt` alongside `glie`, `glie_orig`, `glie_gt`, `gnn_rank`, `s42/123/999`, and `h2/h4/h6`.
+- **Single-Source Immutable Run (`results/runs/20261213_102555Z_master_conference_revision/`):** Clean-commit run (`"dirty": false`) linking all JSON artifacts (incl. `cuda_gpu_timings_v2.json` and `large_network_rr_benchmark.json`) under one ID (`PAPER_RUN_ID.txt`).
 - **Paper (`paper/`):**
-  - `paper/main.tex`, `paper/generated_tables.tex`, `paper/tables/*.tex`, `paper/references.bib` (added `liu2015batch` / `arXiv:1509.08516`), vector `.pdf`/`.png` figures in `paper/figures/` (including `adaptive_hybrid_lite.pdf` and `memory_af_and_unseen.pdf`).
-  - `paper/main.pdf` (**14 pages**, 8–9 pp main text + Appendices A–C covering Fairness, Prospective Regimes A/B, Parameter Sweeps & GPU Scaling; compiled cleanly via Tectonic, zero `Overfull \hbox`, zero undefined citations/references) and updated `paper/GLIE_GT_Conference_Paper.zip`.
+  - `paper/main.tex`, `paper/generated_tables.tex`, `paper/tables/*.tex`, `paper/references.bib`, vector `.pdf`/`.png` figures in `paper/figures/` (including `large_network_rr_comparison.pdf`, `adaptive_hybrid_lite.pdf`, `memory_af_and_unseen.pdf`).
+  - `paper/main.pdf` (**15 pages**: Pages 1–9 complete Main Text + Conclusion + References with zero spilled floats; Pages 10–15 Appendices A–C; compiled cleanly via Tectonic, zero `Overfull \hbox`, zero undefined citations/references) and updated `paper/GLIE_GT_Conference_Paper.zip`.
 
 ---
 
@@ -134,6 +134,9 @@ Given a directed weighted graph $G = (V, E, p)$:
 ---
 
 ## 6. Change Log
+- **2026-12-13 (`GLIE-GT-RR`, Matched Colab Tesla T4 GPU, 5-Seed Generalization, & Clean-Commit Proof -> `20261213_102555Z_master_conference_revision`):**
+  - **`GLIE-GT-RR` (`src/cpp_imm/rr_solver.cpp`, `src/rr_native.py`, `src/large_network_rr_benchmark.py`):** Replaced CELF verification with zero-copy multi-threaded C++ CSR RR coverage over a quota-unique `300`-node pool (`100 Lite-RR + 150 2-hop + 25 Deg + 25 PR`) plus chunked `@torch.no_grad()` zero-mask ranking (`glie_gt_fast_empty_mask_rank`) and `glie_gt_lite_rr.pt` (trained on 7 topologies under `0.4*L_spread + 0.4*L_rank + 0.2*L_marginal`, `4.8%` val MAPE). On `1.13M`-node `YouTube`, `GLIE-GT-RR (8T)` reached `271,230.7` in `11.72s` (`5.83x` faster than `CELF-300`, `1.67x` faster than `IMM 8T`); included explicit `Structural-RR (NoNeural)` ablation (`271,058.5`).
+  - **Two-Stage Hybrid Constant-IC Fix, Matched T4 GPU, & Pagination:** Fixed single-pass Hybrid Constant-IC collapse (`462.4` in `0.53s` on `CA-GrQc p=0.10`), added `IMM (C++)` & `UBI` to `prospective_dynamic`, completed `sx-mathoverflow Best L_hist` (`L=1: 1930.0`), ran matched same-VM Tesla T4 GPU benchmarks (`Email-Enron Lite 1.61s` vs `C++ IMM 11.28s`), fixed `129,996` `Mem-F` parameter count, separated main paper + references (`Pages 1–9`) cleanly from Appendices A–C (`Pages 10–15`), verified `15/15` unit tests, and logged `"dirty": false` in `manifest.json`.
 - **2026-12-12 (Full Peer-Review Revision, Adaptive Block-Greedy Novelty, OS Peak RSS, & Unseen Evaluation -> `20261212_085103Z_master_conference_revision`):**
   - **Statistical & Terminological Fixes (`src/factorial_verdict.py`):** Separated exact paired `b=1`, `b=4`, interaction, and `2x2` average contrasts with 95% CIs, Holm-Bonferroni correction (`p_holm`), separated `se_mc`/`se_window`, full min–max (`85.8%–101.7%` on `CollegeMsg`) and `>5%` loss retention reporting, and renamed retrospective final periods honestly (eliminating false "untouched" claims).
   - **7 Algorithmic & Speed Improvements (`src/models.py`, `src/train.py`, `src/convincing_benchmarks.py`):** Replaced `scatter_add_` with cached CSR `torch.sparse.mm` (`7.24x` op speedup on `ego-Facebook`) + split `static_proj`; implemented overlap-aware `adaptive_block=True` (`CollegeMsg W2` `84.8% -> 93.4%`, `wiki-talk-temporal` `+87.34` over `b=1` at `2.65x` speedup), `glie_gt_hybrid_select` (`0.42–1.14s`, `+90.6` over `Deg-100+CELF`), `build_glie_gt_lite` (`24,665` params, `2.52x–3.95x` faster, `-31%` Peak RSS) + CELF distillation, Memory `A–F` decomposition (`Config F` `decay_gate` `+10.78` on `CollegeMsg`), `L_hist in {1,2,3,5}`, controlled 5-seed objective study (`{42,123,456,789,999}`), `k/p/hop` sweeps, and isolated subprocess OS Peak RSS (`ru_maxrss`).

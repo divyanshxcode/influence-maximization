@@ -1,0 +1,25 @@
+% Run-ID: 20261213_102555Z_master_conference_revision
+\begin{table*}[t]
+\centering
+\caption{Large-Scale Zero-Copy C++ CSR \& Parallel RR Evaluation ($k=20$, $1{,}000$ Shared Worlds, Explicit Neural vs.\ Structural-RR Ablation).}
+\label{tab:large_rr}
+\setlength{\tabcolsep}{3.0pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccc}
+\toprule
+Network ($|V|, |E|$) & Metric & \texttt{Degree} & \texttt{CELF-300 (CSR)} & \texttt{IMM (CSR, 1T)} & \texttt{Struct-RR (1T)} & \texttt{2Hop-RR (1T)} & \texttt{GLIE-GT-RR (1T)} & \texttt{GLIE-GT-RR (8T)} \\
+\midrule
+\texttt{MathOverflow} & Spread & 9,664.3 & 9,959.9 & 9,920.1 & 9,899.5 & 9,899.5 & 9,899.5 & \textbf{9,897.1} \\
+\quad (24.8K, 228K) & Time(s) & 0.001 & 1.021 & 1.202 & 0.699 & 0.703 & 0.888 & \textbf{0.285} \\
+\texttt{AskUbuntu} & Spread & 41,119.7 & 42,678.3 & 42,584.8 & 42,546.2 & 42,546.2 & 42,546.2 & \textbf{42,484.9} \\
+\quad (157K, 545K) & Time(s) & 0.005 & 3.671 & 1.633 & 0.873 & 0.765 & 1.212 & \textbf{0.619} \\
+\texttt{WikiTalk-tail1M} & Spread & 65,855.5 & 77,596.9 & 77,441.8 & 77,051.7 & 77,051.7 & 77,051.7 & \textbf{77,347.0} \\
+\quad (311K, 521K) & Time(s) & 0.002 & 0.749 & 0.012 & 0.087 & 0.008 & 0.537 & \textbf{0.520} \\
+\texttt{Email-EuAll} & Spread & 12,054.7 & 12,204.5 & 12,156.9 & 11,943.9 & 11,943.9 & 11,943.9 & \textbf{12,044.4} \\
+\quad (265K, 419K) & Time(s) & 0.006 & 0.780 & 0.312 & 0.269 & 0.210 & 0.748 & \textbf{0.576} \\
+\texttt{YouTube} & Spread & 269,072.2 & 271,194.6 & 271,148.2 & 271,058.5 & 270,768.2 & 270,998.9 & \textbf{271,230.7} \\
+\quad (1.13M, 5.98M) & Time(s) & 0.050 & 68.340 & 72.604 & 29.579 & 32.315 & 35.211 & \textbf{11.717} \\
+\bottomrule
+\end{tabular}}
+\end{table*}

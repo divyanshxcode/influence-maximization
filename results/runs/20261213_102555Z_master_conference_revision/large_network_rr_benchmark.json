@@ -1,0 +1,673 @@
+{
+  "checkpoint": "glie_gt_lite_rr.pt",
+  "k": 20,
+  "eval_trials": 1000,
+  "threads_multi": 8,
+  "networks": {
+    "MathOverflow": {
+      "nodes": 24759,
+      "directed_edges": 227991,
+      "load_sec": 0.3,
+      "methods": {
+        "Degree": {
+          "mean_spread": 9664.29,
+          "diff_vs_celf": -295.65,
+          "ci95_diff": 15.73,
+          "runtime_sec": 0.0008,
+          "overlap_with_imm": 6,
+          "overlap_with_celf": 4,
+          "details": {}
+        },
+        "PageRank": {
+          "mean_spread": 9603.97,
+          "diff_vs_celf": -355.97,
+          "ci95_diff": 16.41,
+          "runtime_sec": 0.0009,
+          "overlap_with_imm": 5,
+          "overlap_with_celf": 3,
+          "details": {}
+        },
+        "CELF-300 (C++ CSR)": {
+          "mean_spread": 9959.94,
+          "diff_vs_celf": 0.0,
+          "ci95_diff": 0.0,
+          "runtime_sec": 1.0211,
+          "overlap_with_imm": 12,
+          "overlap_with_celf": 20,
+          "details": {
+            "mc_evaluations": 861,
+            "num_cands": 300
+          }
+        },
+        "IMM (C++ CSR, 1T)": {
+          "mean_spread": 9920.11,
+          "diff_vs_celf": -39.83,
+          "ci95_diff": 12.35,
+          "runtime_sec": 1.2018,
+          "overlap_with_imm": 20,
+          "overlap_with_celf": 12,
+          "details": {
+            "rr_sets": 16777,
+            "num_threads": 1
+          }
+        },
+        "IMM (C++ CSR, 8T)": {
+          "mean_spread": 9902.54,
+          "diff_vs_celf": -57.4,
+          "ci95_diff": 11.63,
+          "runtime_sec": 0.2283,
+          "overlap_with_imm": 13,
+          "overlap_with_celf": 12,
+          "details": {
+            "rr_sets": 16992,
+            "num_threads": 8
+          }
+        },
+        "Structural-RR (1T, NoNeural)": {
+          "mean_spread": 9899.47,
+          "diff_vs_celf": -60.47,
+          "ci95_diff": 10.27,
+          "runtime_sec": 0.6989,
+          "overlap_with_imm": 13,
+          "overlap_with_celf": 14,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.0,
+            "struct_sec": 0.0171,
+            "rr_sec": 0.6805,
+            "shortlist_size": 300,
+            "neural_unique": 0,
+            "rr_sets": 9351,
+            "num_threads": 1
+          }
+        },
+        "TwoHop-300 RR (1T, NoNeural)": {
+          "mean_spread": 9899.47,
+          "diff_vs_celf": -60.47,
+          "ci95_diff": 10.27,
+          "runtime_sec": 0.7026,
+          "overlap_with_imm": 13,
+          "overlap_with_celf": 14,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.0,
+            "struct_sec": 0.0006,
+            "rr_sec": 0.7015,
+            "shortlist_size": 300,
+            "neural_unique": 0,
+            "rr_sets": 9351,
+            "num_threads": 1
+          }
+        },
+        "GLIE-GT-RR (1T)": {
+          "mean_spread": 9899.47,
+          "diff_vs_celf": -60.47,
+          "ci95_diff": 10.27,
+          "runtime_sec": 0.8881,
+          "overlap_with_imm": 13,
+          "overlap_with_celf": 14,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.1143,
+            "struct_sec": 0.0217,
+            "rr_sec": 0.7505,
+            "shortlist_size": 300,
+            "neural_unique": 0,
+            "rr_sets": 9351,
+            "num_threads": 1
+          }
+        },
+        "GLIE-GT-RR (8T)": {
+          "mean_spread": 9897.11,
+          "diff_vs_celf": -62.83,
+          "ci95_diff": 12.84,
+          "runtime_sec": 0.2846,
+          "overlap_with_imm": 12,
+          "overlap_with_celf": 10,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.1012,
+            "struct_sec": 0.0166,
+            "rr_sec": 0.1654,
+            "shortlist_size": 300,
+            "neural_unique": 0,
+            "rr_sets": 9428,
+            "num_threads": 8
+          }
+        }
+      }
+    },
+    "AskUbuntu": {
+      "nodes": 157222,
+      "directed_edges": 544621,
+      "load_sec": 0.561,
+      "methods": {
+        "Degree": {
+          "mean_spread": 41119.72,
+          "diff_vs_celf": -1558.55,
+          "ci95_diff": 71.14,
+          "runtime_sec": 0.0053,
+          "overlap_with_imm": 7,
+          "overlap_with_celf": 8,
+          "details": {}
+        },
+        "PageRank": {
+          "mean_spread": 41241.28,
+          "diff_vs_celf": -1436.98,
+          "ci95_diff": 70.47,
+          "runtime_sec": 0.0069,
+          "overlap_with_imm": 6,
+          "overlap_with_celf": 8,
+          "details": {}
+        },
+        "CELF-300 (C++ CSR)": {
+          "mean_spread": 42678.26,
+          "diff_vs_celf": 0.0,
+          "ci95_diff": 0.0,
+          "runtime_sec": 3.6713,
+          "overlap_with_imm": 16,
+          "overlap_with_celf": 20,
+          "details": {
+            "mc_evaluations": 674,
+            "num_cands": 300
+          }
+        },
+        "IMM (C++ CSR, 1T)": {
+          "mean_spread": 42584.78,
+          "diff_vs_celf": -93.48,
+          "ci95_diff": 46.72,
+          "runtime_sec": 1.6325,
+          "overlap_with_imm": 20,
+          "overlap_with_celf": 16,
+          "details": {
+            "rr_sets": 30403,
+            "num_threads": 1
+          }
+        },
+        "IMM (C++ CSR, 8T)": {
+          "mean_spread": 42610.71,
+          "diff_vs_celf": -67.55,
+          "ci95_diff": 55.03,
+          "runtime_sec": 0.3585,
+          "overlap_with_imm": 14,
+          "overlap_with_celf": 14,
+          "details": {
+            "rr_sets": 30403,
+            "num_threads": 8
+          }
+        },
+        "Structural-RR (1T, NoNeural)": {
+          "mean_spread": 42546.21,
+          "diff_vs_celf": -132.05,
+          "ci95_diff": 44.41,
+          "runtime_sec": 0.8734,
+          "overlap_with_imm": 12,
+          "overlap_with_celf": 14,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.0,
+            "struct_sec": 0.1056,
+            "rr_sec": 0.7634,
+            "shortlist_size": 300,
+            "neural_unique": 0,
+            "rr_sets": 14688,
+            "num_threads": 1
+          }
+        },
+        "TwoHop-300 RR (1T, NoNeural)": {
+          "mean_spread": 42546.21,
+          "diff_vs_celf": -132.05,
+          "ci95_diff": 44.41,
+          "runtime_sec": 0.7653,
+          "overlap_with_imm": 12,
+          "overlap_with_celf": 14,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.0,
+            "struct_sec": 0.0026,
+            "rr_sec": 0.7614,
+            "shortlist_size": 300,
+            "neural_unique": 0,
+            "rr_sets": 14688,
+            "num_threads": 1
+          }
+        },
+        "GLIE-GT-RR (1T)": {
+          "mean_spread": 42546.21,
+          "diff_vs_celf": -132.05,
+          "ci95_diff": 44.41,
+          "runtime_sec": 1.212,
+          "overlap_with_imm": 12,
+          "overlap_with_celf": 14,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.3387,
+            "struct_sec": 0.1056,
+            "rr_sec": 0.7624,
+            "shortlist_size": 300,
+            "neural_unique": 0,
+            "rr_sets": 14688,
+            "num_threads": 1
+          }
+        },
+        "GLIE-GT-RR (8T)": {
+          "mean_spread": 42484.86,
+          "diff_vs_celf": -193.4,
+          "ci95_diff": 50.61,
+          "runtime_sec": 0.6187,
+          "overlap_with_imm": 13,
+          "overlap_with_celf": 15,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.3331,
+            "struct_sec": 0.1053,
+            "rr_sec": 0.1749,
+            "shortlist_size": 300,
+            "neural_unique": 0,
+            "rr_sets": 14270,
+            "num_threads": 8
+          }
+        }
+      }
+    },
+    "WikiTalk-tail1M": {
+      "nodes": 310628,
+      "directed_edges": 520766,
+      "load_sec": 1.72,
+      "methods": {
+        "Degree": {
+          "mean_spread": 65855.48,
+          "diff_vs_celf": -11741.44,
+          "ci95_diff": 121.05,
+          "runtime_sec": 0.0024,
+          "overlap_with_imm": 16,
+          "overlap_with_celf": 15,
+          "details": {}
+        },
+        "PageRank": {
+          "mean_spread": 71410.57,
+          "diff_vs_celf": -6186.35,
+          "ci95_diff": 94.66,
+          "runtime_sec": 0.0027,
+          "overlap_with_imm": 13,
+          "overlap_with_celf": 13,
+          "details": {}
+        },
+        "CELF-300 (C++ CSR)": {
+          "mean_spread": 77596.93,
+          "diff_vs_celf": 0.0,
+          "ci95_diff": 0.0,
+          "runtime_sec": 0.7485,
+          "overlap_with_imm": 19,
+          "overlap_with_celf": 20,
+          "details": {
+            "mc_evaluations": 386,
+            "num_cands": 300
+          }
+        },
+        "IMM (C++ CSR, 1T)": {
+          "mean_spread": 77441.83,
+          "diff_vs_celf": -155.1,
+          "ci95_diff": 34.46,
+          "runtime_sec": 0.0122,
+          "overlap_with_imm": 20,
+          "overlap_with_celf": 19,
+          "details": {
+            "rr_sets": 34941,
+            "num_threads": 1
+          }
+        },
+        "IMM (C++ CSR, 8T)": {
+          "mean_spread": 77550.9,
+          "diff_vs_celf": -46.02,
+          "ci95_diff": 7.44,
+          "runtime_sec": 0.0053,
+          "overlap_with_imm": 18,
+          "overlap_with_celf": 19,
+          "details": {
+            "rr_sets": 35416,
+            "num_threads": 8
+          }
+        },
+        "Structural-RR (1T, NoNeural)": {
+          "mean_spread": 77051.71,
+          "diff_vs_celf": -545.22,
+          "ci95_diff": 62.11,
+          "runtime_sec": 0.0867,
+          "overlap_with_imm": 18,
+          "overlap_with_celf": 17,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.0,
+            "struct_sec": 0.077,
+            "rr_sec": 0.0047,
+            "shortlist_size": 300,
+            "neural_unique": 0,
+            "rr_sets": 16494,
+            "num_threads": 1
+          }
+        },
+        "TwoHop-300 RR (1T, NoNeural)": {
+          "mean_spread": 77051.71,
+          "diff_vs_celf": -545.22,
+          "ci95_diff": 62.11,
+          "runtime_sec": 0.0082,
+          "overlap_with_imm": 18,
+          "overlap_with_celf": 17,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.0,
+            "struct_sec": 0.0017,
+            "rr_sec": 0.0045,
+            "shortlist_size": 300,
+            "neural_unique": 0,
+            "rr_sets": 16494,
+            "num_threads": 1
+          }
+        },
+        "GLIE-GT-RR (1T)": {
+          "mean_spread": 77051.71,
+          "diff_vs_celf": -545.22,
+          "ci95_diff": 62.11,
+          "runtime_sec": 0.5372,
+          "overlap_with_imm": 18,
+          "overlap_with_celf": 17,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.4508,
+            "struct_sec": 0.0748,
+            "rr_sec": 0.0047,
+            "shortlist_size": 300,
+            "neural_unique": 4,
+            "rr_sets": 16494,
+            "num_threads": 1
+          }
+        },
+        "GLIE-GT-RR (8T)": {
+          "mean_spread": 77347.04,
+          "diff_vs_celf": -249.88,
+          "ci95_diff": 21.15,
+          "runtime_sec": 0.5197,
+          "overlap_with_imm": 18,
+          "overlap_with_celf": 18,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.4339,
+            "struct_sec": 0.0764,
+            "rr_sec": 0.0023,
+            "shortlist_size": 300,
+            "neural_unique": 4,
+            "rr_sets": 16160,
+            "num_threads": 8
+          }
+        }
+      }
+    },
+    "Email-EuAll": {
+      "nodes": 265009,
+      "directed_edges": 418956,
+      "load_sec": 0.209,
+      "methods": {
+        "Degree": {
+          "mean_spread": 12054.71,
+          "diff_vs_celf": -149.79,
+          "ci95_diff": 42.22,
+          "runtime_sec": 0.0056,
+          "overlap_with_imm": 13,
+          "overlap_with_celf": 14,
+          "details": {}
+        },
+        "PageRank": {
+          "mean_spread": 11969.31,
+          "diff_vs_celf": -235.19,
+          "ci95_diff": 43.67,
+          "runtime_sec": 0.0105,
+          "overlap_with_imm": 12,
+          "overlap_with_celf": 13,
+          "details": {}
+        },
+        "CELF-300 (C++ CSR)": {
+          "mean_spread": 12204.5,
+          "diff_vs_celf": 0.0,
+          "ci95_diff": 0.0,
+          "runtime_sec": 0.7805,
+          "overlap_with_imm": 14,
+          "overlap_with_celf": 20,
+          "details": {
+            "mc_evaluations": 1170,
+            "num_cands": 300
+          }
+        },
+        "IMM (C++ CSR, 1T)": {
+          "mean_spread": 12156.92,
+          "diff_vs_celf": -47.59,
+          "ci95_diff": 43.33,
+          "runtime_sec": 0.312,
+          "overlap_with_imm": 20,
+          "overlap_with_celf": 14,
+          "details": {
+            "rr_sets": 60000,
+            "num_threads": 1
+          }
+        },
+        "IMM (C++ CSR, 8T)": {
+          "mean_spread": 12080.24,
+          "diff_vs_celf": -124.26,
+          "ci95_diff": 38.93,
+          "runtime_sec": 0.0814,
+          "overlap_with_imm": 12,
+          "overlap_with_celf": 14,
+          "details": {
+            "rr_sets": 60000,
+            "num_threads": 8
+          }
+        },
+        "Structural-RR (1T, NoNeural)": {
+          "mean_spread": 11943.93,
+          "diff_vs_celf": -260.57,
+          "ci95_diff": 51.8,
+          "runtime_sec": 0.2691,
+          "overlap_with_imm": 13,
+          "overlap_with_celf": 11,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.0,
+            "struct_sec": 0.057,
+            "rr_sec": 0.2051,
+            "shortlist_size": 300,
+            "neural_unique": 0,
+            "rr_sets": 40000,
+            "num_threads": 1
+          }
+        },
+        "TwoHop-300 RR (1T, NoNeural)": {
+          "mean_spread": 11943.93,
+          "diff_vs_celf": -260.57,
+          "ci95_diff": 51.8,
+          "runtime_sec": 0.2102,
+          "overlap_with_imm": 13,
+          "overlap_with_celf": 11,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.0,
+            "struct_sec": 0.0031,
+            "rr_sec": 0.2042,
+            "shortlist_size": 300,
+            "neural_unique": 0,
+            "rr_sets": 40000,
+            "num_threads": 1
+          }
+        },
+        "GLIE-GT-RR (1T)": {
+          "mean_spread": 11943.93,
+          "diff_vs_celf": -260.57,
+          "ci95_diff": 51.8,
+          "runtime_sec": 0.7475,
+          "overlap_with_imm": 13,
+          "overlap_with_celf": 11,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.4531,
+            "struct_sec": 0.0615,
+            "rr_sec": 0.2239,
+            "shortlist_size": 300,
+            "neural_unique": 0,
+            "rr_sets": 40000,
+            "num_threads": 1
+          }
+        },
+        "GLIE-GT-RR (8T)": {
+          "mean_spread": 12044.36,
+          "diff_vs_celf": -160.14,
+          "ci95_diff": 45.86,
+          "runtime_sec": 0.5759,
+          "overlap_with_imm": 13,
+          "overlap_with_celf": 13,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.4539,
+            "struct_sec": 0.0589,
+            "rr_sec": 0.0546,
+            "shortlist_size": 300,
+            "neural_unique": 0,
+            "rr_sets": 40000,
+            "num_threads": 8
+          }
+        }
+      }
+    },
+    "YouTube": {
+      "nodes": 1134890,
+      "directed_edges": 5975248,
+      "load_sec": 2.649,
+      "methods": {
+        "Degree": {
+          "mean_spread": 269072.15,
+          "diff_vs_celf": -2122.45,
+          "ci95_diff": 56.39,
+          "runtime_sec": 0.0499,
+          "overlap_with_imm": 0,
+          "overlap_with_celf": 2,
+          "details": {}
+        },
+        "PageRank": {
+          "mean_spread": 268973.46,
+          "diff_vs_celf": -2221.14,
+          "ci95_diff": 59.06,
+          "runtime_sec": 0.0701,
+          "overlap_with_imm": 0,
+          "overlap_with_celf": 1,
+          "details": {}
+        },
+        "CELF-300 (C++ CSR)": {
+          "mean_spread": 271194.6,
+          "diff_vs_celf": 0.0,
+          "ci95_diff": 0.0,
+          "runtime_sec": 68.3398,
+          "overlap_with_imm": 2,
+          "overlap_with_celf": 20,
+          "details": {
+            "mc_evaluations": 619,
+            "num_cands": 300
+          }
+        },
+        "IMM (C++ CSR, 1T)": {
+          "mean_spread": 271148.19,
+          "diff_vs_celf": -46.41,
+          "ci95_diff": 61.51,
+          "runtime_sec": 72.6044,
+          "overlap_with_imm": 20,
+          "overlap_with_celf": 2,
+          "details": {
+            "rr_sets": 41483,
+            "num_threads": 1
+          }
+        },
+        "IMM (C++ CSR, 8T)": {
+          "mean_spread": 271458.93,
+          "diff_vs_celf": 264.33,
+          "ci95_diff": 57.44,
+          "runtime_sec": 19.5895,
+          "overlap_with_imm": 4,
+          "overlap_with_celf": 4,
+          "details": {
+            "rr_sets": 40748,
+            "num_threads": 8
+          }
+        },
+        "Structural-RR (1T, NoNeural)": {
+          "mean_spread": 271058.52,
+          "diff_vs_celf": -136.08,
+          "ci95_diff": 46.46,
+          "runtime_sec": 29.5789,
+          "overlap_with_imm": 6,
+          "overlap_with_celf": 9,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.0,
+            "struct_sec": 0.8745,
+            "rr_sec": 28.679,
+            "shortlist_size": 300,
+            "neural_unique": 0,
+            "rr_sets": 17981,
+            "num_threads": 1
+          }
+        },
+        "TwoHop-300 RR (1T, NoNeural)": {
+          "mean_spread": 270768.18,
+          "diff_vs_celf": -426.42,
+          "ci95_diff": 43.08,
+          "runtime_sec": 32.3151,
+          "overlap_with_imm": 3,
+          "overlap_with_celf": 11,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 0.0,
+            "struct_sec": 0.0234,
+            "rr_sec": 32.2791,
+            "shortlist_size": 300,
+            "neural_unique": 0,
+            "rr_sets": 18029,
+            "num_threads": 1
+          }
+        },
+        "GLIE-GT-RR (1T)": {
+          "mean_spread": 270998.9,
+          "diff_vs_celf": -195.7,
+          "ci95_diff": 44.58,
+          "runtime_sec": 35.2106,
+          "overlap_with_imm": 5,
+          "overlap_with_celf": 10,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 3.5611,
+            "struct_sec": 0.8944,
+            "rr_sec": 30.7217,
+            "shortlist_size": 300,
+            "neural_unique": 8,
+            "rr_sets": 17993,
+            "num_threads": 1
+          }
+        },
+        "GLIE-GT-RR (8T)": {
+          "mean_spread": 271230.66,
+          "diff_vs_celf": 36.06,
+          "ci95_diff": 47.64,
+          "runtime_sec": 11.7171,
+          "overlap_with_imm": 2,
+          "overlap_with_celf": 8,
+          "details": {
+            "prep_sec": 0.0,
+            "neural_sec": 3.3386,
+            "struct_sec": 0.8356,
+            "rr_sec": 7.5099,
+            "shortlist_size": 300,
+            "neural_unique": 8,
+            "rr_sets": 17807,
+            "num_threads": 8
+          }
+        }
+      }
+    }
+  }
+}

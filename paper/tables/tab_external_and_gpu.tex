@@ -1,0 +1,30 @@
+% Run-ID: 20261213_102555Z_master_conference_revision
+\begin{table*}[t]
+\centering
+\caption{Same-VM Google Colab Tesla T4 GPU vs.\ CPU Solvers ($k=20$, Peak VRAM MB) and External PyG DRL Baselines.}
+\label{tab:external_gpu}
+\setlength{\tabcolsep}{3.0pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\multicolumn{6}{l}{\textit{(a) Same-VM Tesla T4 GPU vs.\ Matched Linux CPU Solvers ($k=20$, Median Latency / Peak GPU VRAM)}} \\
+Dataset & \texttt{IMM (C++ -O3)} & \texttt{CELF (FW)} & \texttt{GLIE-GT (Adapt)} & \texttt{Lite (Adapt, VRAM)} & \texttt{Lite-Hybrid (VRAM)} \\
+\midrule
+\texttt{ego-Facebook} & 1201.3 (1.30s) & 1209.3 (10.09s) & 1187.1 (2.99s) & 1195.5 (1.23s, 823M) & 1212.0 (8.13s, 258M) \\
+\texttt{Wiki-Vote} & 455.1 (0.24s) & 456.9 (6.93s) & 457.0 (2.81s) & 457.0 (1.11s, 580M) & 445.7 (5.04s, 176M) \\
+\texttt{CA-HepTh} & 489.9 (0.18s) & 489.0 (9.96s) & 464.1 (0.74s) & 478.9 (0.30s, 423M) & 490.1 (9.04s, 121M) \\
+\texttt{CA-GrQc} & 361.8 (0.14s) & 357.2 (6.22s) & 348.3 (0.37s) & 339.1 (0.18s, 239M) & 356.8 (5.83s, 76M) \\
+\texttt{Email-Enron} & 11169.0 (11.28s) & 11209.4 (33.68s) & 10665.0 (2.62s) & 10687.7 (1.61s, 2232M) & 11172.8 (21.83s, 623M) \\
+\texttt{soc-Epinions1} & 8706.6 (7.03s) & 8730.6 (44.74s) & 8504.9 (7.00s) & 8531.4 (3.89s, 3560M) & 8703.0 (33.72s, 950M) \\
+\midrule
+\multicolumn{6}{l}{\textit{(b) External PyG DRL Baselines ($k=20$, Mean Spread)}} \\
+Graph & \texttt{S2V-DQN (5-seed)} & \texttt{ToupleGDD} & \texttt{ToupleGDD-FT} & \texttt{GLIE-GT-Lite (Hybrid)} & \\
+\midrule
+\texttt{ego-Facebook} & 1155.36 & 1167.44 & 1183.48 & \textbf{1206.81} & \\
+\texttt{Wiki-Vote} & 126.37 & 450.86 & 444.01 & \textbf{444.06} & \\
+\texttt{CA-HepTh} & 483.73 & 397.93 & 409.95 & \textbf{489.08} & \\
+\texttt{CA-GrQc} & 309.42 & 341.44 & 346.85 & \textbf{359.04} & \\
+\bottomrule
+\end{tabular}}
+\end{table*}

@@ -1,0 +1,20 @@
+{
+  "offline_times": {
+    "GLIE": 22.99,
+    "GLIE-GT": 161.58,
+    "GLIE-GT-Lite": 44.0,
+    "GLIE-GT-Lite-RR": 45.0
+  },
+  "extra_ckpts": {},
+  "lite_distill_meta": {
+    "params": 24665,
+    "lite_ckpt": "/Users/kartikey/Documents/coding/btech project/BTP_Phase1_Package/checkpoints/glie_gt_lite.pt",
+    "distilled_ckpt": "/Users/kartikey/Documents/coding/btech project/BTP_Phase1_Package/checkpoints/glie_gt_lite_distilled.pt",
+    "retrained": false
+  },
+  "mem_f_meta": {
+    "params": 129996,
+    "ckpt": "/Users/kartikey/Documents/coding/btech project/BTP_Phase1_Package/checkpoints/glie_gt_mem_f.pt",
+    "retrained": false
+  }
+}
