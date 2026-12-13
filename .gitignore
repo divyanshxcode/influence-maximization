@@ -17,6 +17,7 @@ Thumbs.db
 data/*.txt
 data/*.txt.gz
 data/*.gz
+data/cache_csr/
 *.zip
 
 # External baseline clones (cloned locally for optional verification)

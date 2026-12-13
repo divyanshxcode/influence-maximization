@@ -279,3 +279,87 @@ class TemporalCorrectnessTests(unittest.TestCase):
         self.assertGreater(info_str["rr_sets"], 0)
         ev = paired_spread_csr_eval(fwd, [s_rr, s_str], trials=50, seed=42, num_threads=2)
         self.assertEqual(ev.shape, (2, 50))
+
+    def test_eligibility_edge_cases_and_rr_contract(self) -> None:
+        """Verify strict eligibility boundaries, tied timestamps, fixed_rr, cache, and shared config."""
+        from src.data_loader import assign_weighted_cascade_probs
+        from src.models import (
+            RR_DEFAULT_CONFIG,
+            build_glie_gt_lite,
+            clear_rr_score_cache,
+            glie_gt_rr_select,
+        )
+        from src.rr_native import build_fwd_rev_csr
+
+        torch.manual_seed(7)
+        g = nx.barabasi_albert_graph(40, 3, seed=13).to_directed()
+        assign_weighted_cascade_probs(g)
+        fwd, rev = build_fwd_rev_csr(g)
+        lite = build_glie_gt_lite().eval()
+
+        # 1. Empty eligibility list -> must return empty across all selectors
+        s_rr0, _, inf0 = glie_gt_rr_select(lite, fwd_csr=fwd, rev_csr=rev, k=5, eligible_nodes=[])
+        self.assertEqual(s_rr0, [])
+        self.assertEqual(inf0["status"], "no_eligible_candidates")
+
+        s_ad0, _, inf_ad0 = neural_adaptive_select(lite, g, 5, eligible_nodes=[])
+        self.assertEqual(s_ad0, [])
+        self.assertEqual(inf_ad0["status"], "no_eligible_candidates")
+
+        s_hy0, _, inf_hy0 = glie_gt_hybrid_select(lite, g, 5, eligible_nodes=[])
+        self.assertEqual(s_hy0, [])
+        self.assertEqual(inf_hy0["status"], "no_eligible_candidates")
+
+        # 2. Out-of-range/negative/duplicate IDs -> only valid eligible IDs allowed
+        s_bad, _, inf_bad = glie_gt_rr_select(lite, fwd_csr=fwd, rev_csr=rev, k=5, eligible_nodes=[-1, 999, 1000])
+        self.assertEqual(s_bad, [])
+        self.assertEqual(inf_bad["status"], "no_eligible_candidates")
+
+        s_one, _, inf_one = glie_gt_rr_select(lite, fwd_csr=fwd, rev_csr=rev, k=5, eligible_nodes=[7, 7, -2, 500])
+        self.assertEqual(s_one, [7])
+        self.assertEqual(inf_one["eligible_count"], 1)
+
+        s_few, _, _ = glie_gt_rr_select(lite, fwd_csr=fwd, rev_csr=rev, k=10, eligible_nodes=[3, 5, 8, 5, 3])
+        self.assertEqual(set(s_few), {3, 5, 8})
+        self.assertEqual(len(s_few), 3)
+
+        # 3. Empty graph
+        g_empty = nx.DiGraph()
+        fwd_e, rev_e = build_fwd_rev_csr(g_empty)
+        s_emp, _, _ = glie_gt_rr_select(lite, fwd_csr=fwd_e, rev_csr=rev_e, k=5)
+        self.assertEqual(s_emp, [])
+
+        # 4. All scoring sources disabled -> fails loudly rather than silent range(k)
+        s_nosrc, _, inf_nosrc = glie_gt_rr_select(lite, fwd_csr=fwd, rev_csr=rev, k=5, use_neural=False, use_structural=False)
+        self.assertEqual(s_nosrc, [])
+        self.assertEqual(inf_nosrc["status"], "no_scoring_sources_enabled")
+
+        # 5. Deterministic 1T == 8T fixed_rr equivalence + score cache hit
+        clear_rr_score_cache()
+        s_f1, _, inf_f1 = glie_gt_rr_select(
+            lite, fwd_csr=fwd, rev_csr=rev, k=6,
+            neural_k=int(RR_DEFAULT_CONFIG["neural_k"]),
+            two_hop_k=int(RR_DEFAULT_CONFIG["two_hop_k"]),
+            deg_k=int(RR_DEFAULT_CONFIG["deg_k"]),
+            pr_k=int(RR_DEFAULT_CONFIG["pr_k"]),
+            fixed_rr=2000, num_threads=1, seed=42, use_cache=True,
+        )
+        s_f8, _, inf_f8 = glie_gt_rr_select(
+            lite, fwd_csr=fwd, rev_csr=rev, k=6,
+            neural_k=int(RR_DEFAULT_CONFIG["neural_k"]),
+            two_hop_k=int(RR_DEFAULT_CONFIG["two_hop_k"]),
+            deg_k=int(RR_DEFAULT_CONFIG["deg_k"]),
+            pr_k=int(RR_DEFAULT_CONFIG["pr_k"]),
+            fixed_rr=2000, num_threads=8, seed=42, use_cache=True,
+        )
+        self.assertEqual(s_f1, s_f8)
+        self.assertFalse(inf_f1["cache_hit"])
+        self.assertTrue(inf_f8["cache_hit"])
+        self.assertEqual(inf_f1["rr_sets"], 2000)
+        self.assertEqual(inf_f8["rr_sets"], 2000)
+
+        # 6. Tied timestamp boundary integrity in equal_events mode
+        ts_tied = np.array([10, 10, 10, 20, 20, 20, 20, 30, 30], dtype=np.int64)
+        bins = _compute_window_bins(ts_tied, num_snapshots=3, window_mode="equal_events")
+        for i in range(len(bins) - 1):
+            self.assertLess(int(ts_tied[bins[i][-1]]), int(ts_tied[bins[i + 1][0]]))

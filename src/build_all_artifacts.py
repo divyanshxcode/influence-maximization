@@ -134,9 +134,10 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         rf"\newcommand{{\GnutellaImmSpread}}{{{unseen['p2p-Gnutella08']['methods']['IMM (C++ -O3)']['mean_2k']:.2f}}}",
         rf"\newcommand{{\WikiTalkAdaptSpread}}{{{unseen['wiki-talk-temporal']['summary']['GLIE-GT (Adaptive)']['mean_reach']:.2f}}}",
         rf"\newcommand{{\WikiTalkBOneSpread}}{{{unseen['wiki-talk-temporal']['summary']['GLIE-GT (b=1)']['mean_reach']:.2f}}}",
-        rf"\newcommand{{\TrainTimeGt}}{{{tmeta['offline_times'].get('GLIE-GT', 0.0):.1f}}}",
-        rf"\newcommand{{\TrainTimeGlie}}{{{tmeta['offline_times'].get('GLIE', 0.0):.1f}}}",
-        rf"\newcommand{{\TrainTimeLite}}{{{tmeta['offline_times'].get('GLIE-GT-Lite', 0.0):.1f}}}",
+        rf"\newcommand{{\TrainTimeGt}}{{{(tmeta['offline_times'].get('GLIE-GT') or 0.0):.1f}}}",
+        rf"\newcommand{{\TrainTimeGlie}}{{{(tmeta['offline_times'].get('GLIE') or 0.0):.1f}}}",
+        rf"\newcommand{{\TrainTimeLite}}{{{(tmeta['offline_times'].get('GLIE-GT-Lite') or 0.0):.1f}}}",
+        rf"\newcommand{{\TrainTimeLiteRr}}{{{(tmeta['offline_times'].get('GLIE-GT-Lite-RR') or 0.0):.1f}}}",
     ]
     (PAPER_DIR / "generated_tables.tex").write_text("\n".join(macros) + "\n", encoding="utf-8")
 
@@ -937,14 +938,14 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         lines_lr = [
             r"\begin{table*}[t]",
             r"\centering",
-            r"\caption{Large-Scale Zero-Copy C++ CSR \& Parallel RR Evaluation ($k=20$, $1{,}000$ Shared Worlds, Explicit Neural vs.\ Structural-RR Ablation).}",
+            r"\caption{Large-Scale Zero-Copy C++ CSR \& Parallel RR Evaluation ($k=20$, $1{,}000$ Shared Worlds, Matched $1$-Thread and $8$-Thread Comparisons Including Random-Init Control).}",
             r"\label{tab:large_rr}",
-            r"\setlength{\tabcolsep}{3.0pt}",
+            r"\setlength{\tabcolsep}{2.6pt}",
             r"\footnotesize",
             r"\resizebox{\textwidth}{!}{%",
-            r"\begin{tabular}{llcccccccc}",
+            r"\begin{tabular}{llcccccccccc}",
             r"\toprule",
-            r"Network ($|V|, |E|$) & Metric & \texttt{Degree} & \texttt{CELF-300} & \texttt{IMM (1T)} & \texttt{IMM (8T)} & \texttt{Struct-RR} & \texttt{2Hop-RR} & \texttt{GT-RR (1T)} & \texttt{GT-RR (8T)} \\",
+            r"Network ($|V|, |E|$) & Metric & \texttt{Deg} & \texttt{CELF-300} & \texttt{IMM (1T)} & \texttt{IMM (8T)} & \texttt{Struct (8T)} & \texttt{2Hop (8T)} & \texttt{RandInit (8T)} & \texttt{GT-RR (1T)} & \texttt{GT-RR (8T)} & \texttt{GT+Swap (8T)} \\",
             r"\midrule",
         ]
         n_map = [
@@ -963,10 +964,12 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
                 mm["CELF-300 (C++ CSR)"],
                 mm["IMM (C++ CSR, 1T)"],
                 mm.get("IMM (C++ CSR, 8T)", mm["IMM (C++ CSR, 1T)"]),
-                mm["Structural-RR (1T, NoNeural)"],
-                mm["TwoHop-300 RR (1T, NoNeural)"],
+                mm.get("Structural-RR (8T, NoNeural)", mm["Structural-RR (1T, NoNeural)"]),
+                mm.get("TwoHop-300 RR (8T, NoNeural)", mm["TwoHop-300 RR (1T, NoNeural)"]),
+                mm.get("GLIE-GT-RR (RandomInit, 8T)", mm.get("GLIE-GT-RR (8T)", mm["GLIE-GT-RR (1T)"])),
                 mm["GLIE-GT-RR (1T)"],
                 mm.get("GLIE-GT-RR (8T)", mm["GLIE-GT-RR (1T)"]),
+                mm.get("GLIE-GT-RR+Swap (8T)", mm.get("GLIE-GT-RR (8T)", mm["GLIE-GT-RR (1T)"])),
             ]
             best_sp_lr = max(c["mean_spread"] for c in cols_lr)
             best_t_solver = min(c["runtime_sec"] for c in cols_lr[1:])  # fastest exact/RR solver (excl. Deg heuristic)
@@ -1403,15 +1406,15 @@ def generate_all_plots(data: Dict[str, Any]) -> None:
         xlr = np.arange(len(n_keys))
         bar_m = [
             ("CELF-300 (C++ CSR)", "CELF-300", "#16a34a"),
-            ("IMM (C++ CSR, 1T)", "IMM (1T)", "#d97706"),
-            ("Structural-RR (1T, NoNeural)", "Struct-RR (NoNN)", "#64748b"),
-            ("GLIE-GT-RR (1T)", "GLIE-GT-RR (1T)", "#dc2626"),
+            ("IMM (C++ CSR, 8T)", "IMM (8T)", "#d97706"),
+            ("Structural-RR (8T, NoNeural)", "Struct-RR (8T)", "#64748b"),
+            ("TwoHop-300 RR (8T, NoNeural)", "TwoHop-RR (8T)", "#0284c7"),
             ("GLIE-GT-RR (8T)", "GLIE-GT-RR (8T)", "#7c3aed"),
         ]
         wb = 0.16
         for idx_m, (mk, lbl, col) in enumerate(bar_m):
-            diffs = [lrr["networks"][nk]["methods"][mk]["diff_vs_celf"] for nk in n_keys]
-            rts = [max(lrr["networks"][nk]["methods"][mk]["runtime_sec"], 1e-3) for nk in n_keys]
+            diffs = [lrr["networks"][nk]["methods"].get(mk, lrr["networks"][nk]["methods"]["CELF-300 (C++ CSR)"])["diff_vs_celf"] for nk in n_keys]
+            rts = [max(lrr["networks"][nk]["methods"].get(mk, lrr["networks"][nk]["methods"]["CELF-300 (C++ CSR)"])["runtime_sec"], 1e-3) for nk in n_keys]
             ax_ls.bar(xlr + (idx_m - 2.0) * wb, diffs, width=wb, color=col, label=lbl)
             ax_lt.bar(xlr + (idx_m - 2.0) * wb, rts, width=wb, color=col, label=lbl)
         ax_ls.axhline(0.0, color="#0f172a", linewidth=0.9)

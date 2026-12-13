@@ -176,6 +176,7 @@ def write_run_manifest(
     datasets: Optional[Iterable[str]] = None,
     config: Optional[Dict[str, Any]] = None,
     artifacts: Optional[Iterable[str]] = None,
+    artifact_provenance: Optional[Dict[str, Any]] = None,
 ) -> Path:
     manifest = {
         "run_id": run_dir.name,
@@ -188,6 +189,7 @@ def write_run_manifest(
         "datasets": collect_dataset_inventory(datasets),
         "config": config or {},
         "artifacts": list(artifacts or []),
+        "artifact_provenance": artifact_provenance or {},
     }
     out_path = run_dir / "manifest.json"
     out_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")

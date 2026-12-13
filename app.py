@@ -30,6 +30,7 @@ from src.models import (
     GLIEEstimator,
     GLIEGraphTransformer,
     GLIEOriginalBaseline,
+    RR_DEFAULT_CONFIG,
     build_glie_gt_lite,
     glie_gt_hybrid_select,
     glie_gt_lite_adaptive_hybrid_select,
@@ -61,12 +62,14 @@ def load_models():
     glie_gt = GLIEGraphTransformer(in_dim=6, hidden_dim=64, num_layers=3, num_heads=4, dropout=0.1)
     glie_orig = GLIEOriginalBaseline(in_dim=2, hidden_dim=64, num_layers=3)
     glie_lite = build_glie_gt_lite()
+    glie_rr = build_glie_gt_lite()
     glie_p = CKPT_DIR / "glie.pt"
     gt_p = CKPT_DIR / "glie_gt.pt"
     orig_p = CKPT_DIR / "glie_orig.pt"
     lite_p = CKPT_DIR / "glie_gt_lite_distilled.pt"
     if not lite_p.exists():
         lite_p = CKPT_DIR / "glie_gt_lite.pt"
+    rr_p = CKPT_DIR / str(RR_DEFAULT_CONFIG["checkpoint"])
     meta: Dict[str, Dict] = {}
     if glie_p.exists() and gt_p.exists():
         glie.load_state_dict(torch.load(glie_p, map_location=DEVICE, weights_only=True))
@@ -101,8 +104,18 @@ def load_models():
                 "params": count_model_parameters(glie_lite)["total"],
                 "sha256": (sha256_file(lite_p) or "")[:10],
             }
-        return glie, glie_gt, (glie_orig if orig_loaded else None), (glie_lite if lite_p.exists() else None), meta, True
-    return glie.to(DEVICE), glie_gt.to(DEVICE), None, None, meta, False
+        rr_loaded = False
+        if rr_p.exists():
+            glie_rr.load_state_dict(torch.load(rr_p, map_location="cpu", weights_only=True), strict=True)
+            glie_rr.to("cpu").eval()
+            rr_loaded = True
+            meta["glie_gt_rr"] = {
+                "file": rr_p.name,
+                "params": count_model_parameters(glie_rr)["total"],
+                "sha256": (sha256_file(rr_p) or "")[:10],
+            }
+        return glie, glie_gt, (glie_orig if orig_loaded else None), (glie_lite if lite_p.exists() else None), (glie_rr if rr_loaded else None), meta, True
+    return glie.to(DEVICE), glie_gt.to(DEVICE), None, None, None, meta, False
 
 
 @st.cache_resource
@@ -180,7 +193,7 @@ def main():
     st.title("Dynamic Influence Maximization: GNN (GLIE) & Graph Transformer")
     st.caption("DTU/CSE/BTP/GP067 | Guide: Dr. Sanjay Kumar | Comparative Study on Static & Temporal SNAP Networks")
 
-    glie, glie_gt, glie_orig, glie_lite, ckpt_meta, ckpts_ok = load_models()
+    glie, glie_gt, glie_orig, glie_lite, glie_rr, ckpt_meta, ckpts_ok = load_models()
     if not ckpts_ok:
         st.warning("Model checkpoints not found in `checkpoints/`. Run `python -m src.train` or `python -m src.quick_reproduce` first.")
 
@@ -371,7 +384,9 @@ def main():
         )
         budget_k = c4.slider("Seed Budget (k)", min_value=5, max_value=50, value=20, step=5)
         block_size = c5.selectbox("Fixed Block Size (b)", [1, 2, 4, 8], index=0)
-        mc_trials = st.slider("Verification Live-Edge Trials", min_value=100, max_value=1000, value=250, step=50)
+        tc1, tc2 = st.columns([3, 1])
+        mc_trials = tc1.slider("Verification Live-Edge Trials", min_value=100, max_value=1000, value=250, step=50)
+        rr_threads = tc2.selectbox("RR Threads (GLIE-GT-RR / IMM)", [8, 1], index=0)
 
         snap_idx = 0
         if "Dynamic" in ds_choice:
@@ -398,14 +413,24 @@ def main():
                 sel_sec = 0.0
                 used_ckpt = "Classical / Non-Neural"
                 if method_choice.startswith("GLIE-GT-RR"):
-                    if glie_lite is None:
-                        st.error("checkpoints/glie_gt_lite.pt not found.")
+                    if glie_rr is None:
+                        st.error(f"checkpoints/{RR_DEFAULT_CONFIG['checkpoint']} not found — refusing fallback to distilled checkpoint.")
                         return
-                    used_ckpt = f"{ckpt_meta['glie_gt_lite']['file']} ({ckpt_meta['glie_gt_lite']['params']:,} params, sha256:{ckpt_meta['glie_gt_lite']['sha256']})"
+                    used_ckpt = f"{ckpt_meta['glie_gt_rr']['file']} ({ckpt_meta['glie_gt_rr']['params']:,} params, sha256:{ckpt_meta['glie_gt_rr']['sha256']})"
                     seeds, runtime, ninfo = glie_gt_rr_select(
-                        glie_lite, G=G, k=budget_k, num_threads=4
+                        glie_rr,
+                        G=G,
+                        k=budget_k,
+                        neural_k=int(RR_DEFAULT_CONFIG["neural_k"]),
+                        two_hop_k=int(RR_DEFAULT_CONFIG["two_hop_k"]),
+                        deg_k=int(RR_DEFAULT_CONFIG["deg_k"]),
+                        pr_k=int(RR_DEFAULT_CONFIG["pr_k"]),
+                        eps=float(RR_DEFAULT_CONFIG["eps"]),
+                        max_rr=int(RR_DEFAULT_CONFIG["max_rr"]),
+                        num_threads=int(rr_threads),
+                        seed=42,
                     )
-                    prep_sec = float(ninfo.get("neural_sec", 0.0)) + float(ninfo.get("struct_sec", 0.0))
+                    prep_sec = float(ninfo.get("prep_sec", 0.0)) + float(ninfo.get("neural_sec", 0.0)) + float(ninfo.get("struct_sec", 0.0))
                     sel_sec = float(ninfo.get("rr_sec", runtime))
                 elif method_choice.startswith("GLIE-GT-Lite"):
                     if glie_lite is None:

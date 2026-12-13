@@ -867,6 +867,13 @@ def glie_gt_hybrid_select(
     n = data.num_nodes
     allowed_set = set(range(n)) if eligible_nodes is None else {int(u) for u in eligible_nodes if 0 <= int(u) < n}
     allowed_list = sorted(allowed_set)
+    if n == 0 or k <= 0 or not allowed_list:
+        return [], round(time.perf_counter() - t0, 4), {
+            "status": "no_eligible_candidates",
+            "eligible_count": len(allowed_list),
+            "neural_filter_sec": 0.0,
+            "celf_verify_sec": 0.0,
+        }
 
     def _grad_pass(mask_tensor: torch.Tensor) -> np.ndarray:
         s_in = mask_tensor.clone().detach().requires_grad_(True)
@@ -1032,9 +1039,21 @@ def neural_adaptive_select(
         nbr_2hop = data.get_two_hop_audiences() if (overlap_hops >= 2 and (adaptive_block or overlap_lambda > 0.0)) else None
     n = data.num_nodes
     allowed_set = set(range(n)) if eligible_nodes is None else {int(u) for u in eligible_nodes if 0 <= int(u) < n}
-    k_eff = min(k, len(allowed_set))
+    k_eff = min(max(0, int(k)), len(allowed_set))
     b_step = max(1, int(block_size))
     graph_prep_sec = time.perf_counter() - t0
+    if n == 0 or k_eff == 0:
+        return [], round(graph_prep_sec, 4), {
+            "status": "no_eligible_candidates",
+            "candidates": float(len(allowed_set)),
+            "neural_evaluations": 0.0,
+            "rounds": 0.0,
+            "mean_block_size": 0.0,
+            "block_sizes_history": [],
+            "predicted_spread": 0.0,
+            "graph_prep_sec": float(graph_prep_sec),
+            "selection_sec": 0.0,
+        }
 
     def _run_model(masks: torch.Tensor) -> torch.Tensor:
         if cached_edges is not None:
@@ -1281,25 +1300,69 @@ def glie_gt_fast_empty_mask_rank(
     return scores + 1.0
 
 
+RR_DEFAULT_CONFIG: Dict[str, object] = {
+    "checkpoint": "glie_gt_lite_rr.pt",
+    "neural_k": 100,
+    "two_hop_k": 150,
+    "deg_k": 25,
+    "pr_k": 25,
+    "eps": 0.25,
+    "max_rr": 40000,
+    "fixed_rr": 0,
+    "num_threads": 8,
+}
+
+_RR_SCORE_CACHE: Dict[str, Dict[str, object]] = {}
+
+
+def _rr_cache_key(fwd_csr, model: Optional[nn.Module], eligible_mask: Optional[np.ndarray]) -> str:
+    import hashlib
+
+    h = hashlib.blake2b(digest_size=16)
+    h.update(f"{fwd_csr.shape[0]}:{fwd_csr.nnz}".encode("utf-8"))
+    if fwd_csr.nnz > 0:
+        step = max(1, fwd_csr.nnz // 64)
+        h.update(fwd_csr.indices[::step].tobytes())
+        h.update(fwd_csr.data[::step].tobytes())
+    h.update(fwd_csr.indptr[: min(len(fwd_csr.indptr), 128)].tobytes())
+    if model is not None:
+        w = next((p.detach().cpu().numpy() for p in model.parameters()), None)
+        if w is not None:
+            h.update(w.ravel()[:64].tobytes())
+    if eligible_mask is not None:
+        h.update(np.packbits(eligible_mask.astype(np.uint8)).tobytes()[:64])
+        h.update(str(int(eligible_mask.sum())).encode("utf-8"))
+    return h.hexdigest()
+
+
+def clear_rr_score_cache() -> None:
+    _RR_SCORE_CACHE.clear()
+
+
 def glie_gt_rr_select(
     model: Optional[nn.Module],
     G: Optional[nx.DiGraph] = None,
     fwd_csr=None,
     rev_csr=None,
     k: int = 20,
-    neural_k: int = 100,
-    deg_k: int = 50,
-    pr_k: int = 50,
-    two_hop_k: int = 100,
+    neural_k: int = int(RR_DEFAULT_CONFIG["neural_k"]),
+    deg_k: int = int(RR_DEFAULT_CONFIG["deg_k"]),
+    pr_k: int = int(RR_DEFAULT_CONFIG["pr_k"]),
+    two_hop_k: int = int(RR_DEFAULT_CONFIG["two_hop_k"]),
     use_neural: bool = True,
     use_structural: bool = True,
-    eps: float = 0.25,
-    max_rr: int = 40000,
+    eps: float = float(RR_DEFAULT_CONFIG["eps"]),
+    max_rr: int = int(RR_DEFAULT_CONFIG["max_rr"]),
     num_threads: int = 1,
     seed: int = 42,
+    fixed_rr: int = int(RR_DEFAULT_CONFIG["fixed_rr"]),
     eligible_nodes: Optional[List[int]] = None,
     cached_neural_scores: Optional[np.ndarray] = None,
     cached_struct: Optional[Dict[str, np.ndarray]] = None,
+    use_cache: bool = False,
+    overlap_swap: bool = False,
+    swap_candidates: int = 32,
+    swap_trials: int = 100,
 ) -> Tuple[List[int], float, Dict[str, object]]:
     """
     GLIE-GT-RR: Hybrid Multi-Source Candidate Pool + Parallel C++ CSR RR Coverage.
@@ -1314,6 +1377,7 @@ def glie_gt_rr_select(
         csr_reverse_pagerank,
         csr_two_hop_scores,
         csr_weighted_degree_scores,
+        paired_spread_csr_eval,
     )
 
     t0 = time.perf_counter()
@@ -1324,45 +1388,122 @@ def glie_gt_rr_select(
     n = int(fwd_csr.shape[0])
     prep_sec = time.perf_counter() - t0
 
+    if n <= 0 or k <= 0:
+        return [], round(time.perf_counter() - t0, 4), {
+            "status": "empty_graph_or_budget",
+            "prep_sec": round(prep_sec, 4),
+            "neural_sec": 0.0,
+            "struct_sec": 0.0,
+            "rr_sec": 0.0,
+            "shortlist_size": 0,
+            "eligible_count": 0,
+            "neural_unique": 0,
+            "neural_selected_in_final": [],
+            "neural_selected_count": 0,
+            "rr_sets": 0,
+            "num_threads": num_threads,
+            "cache_hit": False,
+        }
+
     allowed_mask = None
     if eligible_nodes is not None:
         allowed_mask = np.zeros(n, dtype=bool)
         for u in eligible_nodes:
-            if 0 <= int(u) < n:
-                allowed_mask[int(u)] = True
+            uid = int(u)
+            if 0 <= uid < n:
+                allowed_mask[uid] = True
+    eligible_count = n if allowed_mask is None else int(allowed_mask.sum())
+    if eligible_count == 0:
+        return [], round(time.perf_counter() - t0, 4), {
+            "status": "no_eligible_candidates",
+            "prep_sec": round(prep_sec, 4),
+            "neural_sec": 0.0,
+            "struct_sec": 0.0,
+            "rr_sec": 0.0,
+            "shortlist_size": 0,
+            "eligible_count": 0,
+            "neural_unique": 0,
+            "neural_selected_in_final": [],
+            "neural_selected_count": 0,
+            "rr_sets": 0,
+            "num_threads": num_threads,
+            "cache_hit": False,
+        }
 
-    def _top_idx(arr: np.ndarray, take: int) -> List[int]:
-        if take <= 0:
+    neural_active = bool(use_neural and model is not None and neural_k > 0)
+    struct_active = bool(use_structural and (deg_k > 0 or pr_k > 0 or two_hop_k > 0))
+    if not neural_active and not struct_active:
+        return [], round(time.perf_counter() - t0, 4), {
+            "status": "no_scoring_sources_enabled",
+            "prep_sec": round(prep_sec, 4),
+            "neural_sec": 0.0,
+            "struct_sec": 0.0,
+            "rr_sec": 0.0,
+            "shortlist_size": 0,
+            "eligible_count": eligible_count,
+            "neural_unique": 0,
+            "neural_selected_in_final": [],
+            "neural_selected_count": 0,
+            "rr_sets": 0,
+            "num_threads": num_threads,
+            "cache_hit": False,
+        }
+
+    def _top_idx(arr: Optional[np.ndarray], take: int) -> List[int]:
+        if arr is None or take <= 0:
             return []
+        take_eff = min(int(take), eligible_count)
         vals = arr if allowed_mask is None else np.where(allowed_mask, arr, -np.inf)
-        cnt = min(take, n)
-        top = np.argpartition(-vals, kth=cnt - 1)[:cnt]
+        top = np.argpartition(-vals, kth=take_eff - 1)[:take_eff]
         top = top[np.argsort(-vals[top], kind="stable")]
-        return [int(x) for x in top if allowed_mask is None or allowed_mask[int(x)]]
+        return [int(x) for x in top if vals[int(x)] > -np.inf]
+
+    cache_hit = False
+    cache_entry = None
+    cache_k = None
+    if use_cache:
+        cache_k = _rr_cache_key(fwd_csr, model if neural_active else None, allowed_mask)
+        cache_entry = _RR_SCORE_CACHE.get(cache_k)
 
     neural_sec = 0.0
     neural_scores = None
-    if use_neural and model is not None and neural_k > 0:
+    if neural_active:
         tn0 = time.perf_counter()
-        neural_scores = (
-            cached_neural_scores
-            if cached_neural_scores is not None
-            else glie_gt_fast_empty_mask_rank(model, fwd_csr, rev_csr)
-        )
+        if cached_neural_scores is not None:
+            neural_scores = cached_neural_scores
+        elif cache_entry is not None and "neural" in cache_entry:
+            neural_scores = cache_entry["neural"]  # type: ignore[assignment]
+            cache_hit = True
+        else:
+            neural_scores = glie_gt_fast_empty_mask_rank(model, fwd_csr, rev_csr)
+            if use_cache and cache_k is not None:
+                _RR_SCORE_CACHE.setdefault(cache_k, {})["neural"] = neural_scores
         neural_sec = time.perf_counter() - tn0
 
     struct_sec = 0.0
     w_deg = pr = two_h = None
-    if use_structural:
+    if struct_active:
         ts0 = time.perf_counter()
         if cached_struct is not None:
-            w_deg = cached_struct["deg"]
-            pr = cached_struct["pr"]
-            two_h = cached_struct["two_hop"]
+            w_deg = cached_struct.get("deg")
+            pr = cached_struct.get("pr")
+            two_h = cached_struct.get("two_hop")
+        elif cache_entry is not None and "struct" in cache_entry:
+            sc = cache_entry["struct"]  # type: ignore[assignment]
+            w_deg = sc.get("deg")
+            two_h = sc.get("two_hop")
+            pr = sc.get("pr")
+            cache_hit = True
         else:
             w_deg = csr_weighted_degree_scores(fwd_csr) if deg_k > 0 else None
             two_h = csr_two_hop_scores(fwd_csr) if two_hop_k > 0 else None
             pr = csr_reverse_pagerank(rev_csr) if pr_k > 0 else None
+            if use_cache and cache_k is not None:
+                _RR_SCORE_CACHE.setdefault(cache_k, {})["struct"] = {
+                    "deg": w_deg,
+                    "two_hop": two_h,
+                    "pr": pr,
+                }
         struct_sec = time.perf_counter() - ts0
 
     # Unique-quota pool construction: each source contributes up to its quota of DISTINCT nodes
@@ -1370,20 +1511,19 @@ def glie_gt_rr_select(
     seen_pool: set[int] = set()
     shortlist: List[int] = []
     neural_top: List[int] = []
-    th_top: List[int] = []
-    deg_top: List[int] = []
-    pr_top: List[int] = []
 
     def _add_unique(arr: Optional[np.ndarray], quota: int) -> List[int]:
-        if arr is None or quota <= 0:
+        if arr is None or quota <= 0 or len(seen_pool) >= eligible_count:
             return []
         vals = arr if allowed_mask is None else np.where(allowed_mask, arr, -np.inf)
-        scan = min(n, max(quota * 4, len(seen_pool) + quota + 32))
+        scan = min(eligible_count, max(quota * 4, len(seen_pool) + quota + 32))
         top = np.argpartition(-vals, kth=scan - 1)[:scan]
         top = top[np.argsort(-vals[top], kind="stable")]
         added: List[int] = []
         for idx_u in top:
             u = int(idx_u)
+            if vals[u] <= -np.inf:
+                continue
             if allowed_mask is not None and not allowed_mask[u]:
                 continue
             if u not in seen_pool:
@@ -1397,34 +1537,95 @@ def glie_gt_rr_select(
     if neural_scores is not None:
         neural_top = _add_unique(neural_scores, neural_k)
     if two_h is not None:
-        th_top = _add_unique(two_h, two_hop_k)
+        _add_unique(two_h, two_hop_k)
     if w_deg is not None:
-        deg_top = _add_unique(w_deg, deg_k)
+        _add_unique(w_deg, deg_k)
     if pr is not None:
-        pr_top = _add_unique(pr, pr_k)
+        _add_unique(pr, pr_k)
 
-    if not shortlist:
-        shortlist = list(range(min(k, n)))
-    neural_only_cnt = len(set(neural_top) - set(_top_idx(two_h, two_hop_k) if two_h is not None else []) - set(_top_idx(w_deg, deg_k) if w_deg is not None else []))
+    struct_union = (
+        set(_top_idx(two_h, two_hop_k))
+        | set(_top_idx(w_deg, deg_k))
+        | set(_top_idx(pr, pr_k))
+    )
+    neural_only_pool = set(neural_top) - struct_union
+    neural_only_cnt = len(neural_only_pool)
 
+    k_eff = min(int(k), len(shortlist))
     seeds, rr_sec, rr_info = candidate_rr_seeds(
         rev_csr,
         shortlist,
-        k=k,
+        k=k_eff,
         eps=eps,
         seed=seed,
         max_rr=max_rr,
         num_threads=num_threads,
+        fixed_rr=fixed_rr,
     )
+
+    swap_sec = 0.0
+    swap_delta = 0.0
+    swap_accepted = False
+    if overlap_swap and neural_scores is not None and len(seeds) >= 2:
+        tsw0 = time.perf_counter()
+        # Leave-one-out marginal identification on weakest RR seed
+        loo_sets = [seeds[:i] + seeds[i + 1 :] for i in range(len(seeds))] + [seeds]
+        loo_mat = paired_spread_csr_eval(
+            fwd_csr, loo_sets, trials=max(40, swap_trials), seed=seed + 701, num_threads=max(1, num_threads)
+        )
+        base_sp = float(loo_mat[-1].mean())
+        marg = [base_sp - float(loo_mat[i].mean()) for i in range(len(seeds))]
+        weak_idx = int(np.argmin(marg))
+        weak_u = seeds[weak_idx]
+        rem_seeds = [s for i, s in enumerate(seeds) if i != weak_idx]
+        # Coverage set of remaining seeds
+        rem_aud = set(rem_seeds)
+        for rs in rem_seeds:
+            rem_aud.update(fwd_csr.indices[fwd_csr.indptr[rs] : fwd_csr.indptr[rs + 1]].tolist())
+        # Rank unused eligible neural+pool candidates penalized by 1-hop overlap with remaining seeds
+        pool_unused = [u for u in shortlist if u not in seeds]
+        cand_pool_all = list(dict.fromkeys(pool_unused + _top_idx(neural_scores, swap_candidates)))
+        cand_pool_all = [u for u in cand_pool_all if u not in seeds]
+        scored_swaps = []
+        for cu in cand_pool_all[: max(20, swap_candidates)]:
+            c_nbrs = fwd_csr.indices[fwd_csr.indptr[cu] : fwd_csr.indptr[cu + 1]]
+            ov = float(sum(1 for nb in c_nbrs if int(nb) in rem_aud)) / max(1.0, float(len(c_nbrs)))
+            scored_swaps.append((float(neural_scores[cu]) * (1.0 - 0.5 * ov), cu))
+        scored_swaps.sort(key=lambda x: x[0], reverse=True)
+        alt_cands = [cu for _, cu in scored_swaps[: min(8, len(scored_swaps))]]
+        if alt_cands:
+            test_sets = [seeds] + [rem_seeds + [cu] for cu in alt_cands]
+            sw_mat = paired_spread_csr_eval(
+                fwd_csr, test_sets, trials=max(60, swap_trials), seed=seed + 907, num_threads=max(1, num_threads)
+            )
+            best_i = int(np.argmax(sw_mat[1:].mean(axis=1))) + 1
+            best_sp = float(sw_mat[best_i].mean())
+            orig_sp = float(sw_mat[0].mean())
+            if best_sp > orig_sp + 1e-6:
+                seeds = test_sets[best_i]
+                swap_delta = best_sp - orig_sp
+                swap_accepted = True
+        swap_sec = time.perf_counter() - tsw0
+
+    neural_only_in_final = sorted(set(seeds) & neural_only_pool)
     total_sec = time.perf_counter() - t0
     return seeds, total_sec, {
+        "status": "ok",
         "prep_sec": round(prep_sec, 4),
         "neural_sec": round(neural_sec, 4),
         "struct_sec": round(struct_sec, 4),
         "rr_sec": round(rr_sec, 4),
+        "swap_sec": round(swap_sec, 4),
+        "swap_accepted": swap_accepted,
+        "swap_delta": round(float(swap_delta), 4),
         "shortlist_size": len(shortlist),
+        "eligible_count": eligible_count,
         "neural_unique": neural_only_cnt,
+        "neural_selected_in_final": neural_only_in_final,
+        "neural_selected_count": len(neural_only_in_final),
         "rr_sets": rr_info["rr_sets"],
         "num_threads": num_threads,
+        "fixed_rr": fixed_rr,
+        "cache_hit": cache_hit,
     }
 

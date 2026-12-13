@@ -1,0 +1,775 @@
+{
+  "change1_block_sizes_no_retrain_k5": {
+    "budget_k": 5,
+    "static": {
+      "ego-Facebook": {
+        "b=1": {
+          "block_size": 1,
+          "rounds": 5,
+          "mean_2k": 934.12,
+          "std_5block": 3.15,
+          "diff_vs_b1": 0.0,
+          "runtime_sec": 8.041,
+          "speedup_vs_b1": 1.0,
+          "neighbor_overlap_pct": 0.21,
+          "seeds": [
+            107,
+            1684,
+            1912,
+            3437,
+            0
+          ]
+        },
+        "b=2": {
+          "block_size": 2,
+          "rounds": 3,
+          "mean_2k": 934.12,
+          "std_5block": 3.15,
+          "diff_vs_b1": 0.0,
+          "runtime_sec": 4.9372,
+          "speedup_vs_b1": 1.63,
+          "neighbor_overlap_pct": 0.21,
+          "seeds": [
+            107,
+            1684,
+            1912,
+            3437,
+            0
+          ]
+        },
+        "b=4": {
+          "block_size": 4,
+          "rounds": 2,
+          "mean_2k": 934.12,
+          "std_5block": 3.15,
+          "diff_vs_b1": 0.0,
+          "runtime_sec": 3.5472,
+          "speedup_vs_b1": 2.27,
+          "neighbor_overlap_pct": 0.21,
+          "seeds": [
+            107,
+            1684,
+            1912,
+            3437,
+            0
+          ]
+        }
+      },
+      "Wiki-Vote": {
+        "b=1": {
+          "block_size": 1,
+          "rounds": 5,
+          "mean_2k": 205.83,
+          "std_5block": 2.49,
+          "diff_vs_b1": 0.0,
+          "runtime_sec": 5.4099,
+          "speedup_vs_b1": 1.0,
+          "neighbor_overlap_pct": 28.35,
+          "seeds": [
+            8,
+            2356,
+            431,
+            702,
+            1427
+          ]
+        },
+        "b=2": {
+          "block_size": 2,
+          "rounds": 3,
+          "mean_2k": 205.83,
+          "std_5block": 2.49,
+          "diff_vs_b1": 0.0,
+          "runtime_sec": 3.4041,
+          "speedup_vs_b1": 1.59,
+          "neighbor_overlap_pct": 28.35,
+          "seeds": [
+            8,
+            2356,
+            431,
+            702,
+            1427
+          ]
+        },
+        "b=4": {
+          "block_size": 4,
+          "rounds": 2,
+          "mean_2k": 205.83,
+          "std_5block": 2.49,
+          "diff_vs_b1": 0.0,
+          "runtime_sec": 2.3317,
+          "speedup_vs_b1": 2.32,
+          "neighbor_overlap_pct": 28.35,
+          "seeds": [
+            8,
+            2356,
+            431,
+            702,
+            1427
+          ]
+        }
+      },
+      "CA-HepTh": {
+        "b=1": {
+          "block_size": 1,
+          "rounds": 5,
+          "mean_2k": 174.51,
+          "std_5block": 3.93,
+          "diff_vs_b1": 0.0,
+          "runtime_sec": 3.8682,
+          "speedup_vs_b1": 1.0,
+          "neighbor_overlap_pct": 0.71,
+          "seeds": [
+            222,
+            2786,
+            4340,
+            6291,
+            3356
+          ]
+        },
+        "b=2": {
+          "block_size": 2,
+          "rounds": 3,
+          "mean_2k": 174.51,
+          "std_5block": 3.93,
+          "diff_vs_b1": 0.0,
+          "runtime_sec": 2.3952,
+          "speedup_vs_b1": 1.61,
+          "neighbor_overlap_pct": 0.71,
+          "seeds": [
+            222,
+            2786,
+            4340,
+            6291,
+            3356
+          ]
+        },
+        "b=4": {
+          "block_size": 4,
+          "rounds": 2,
+          "mean_2k": 174.51,
+          "std_5block": 3.93,
+          "diff_vs_b1": 0.0,
+          "runtime_sec": 1.6634,
+          "speedup_vs_b1": 2.33,
+          "neighbor_overlap_pct": 0.71,
+          "seeds": [
+            222,
+            2786,
+            4340,
+            3356,
+            6291
+          ]
+        }
+      },
+      "CA-GrQc": {
+        "b=1": {
+          "block_size": 1,
+          "rounds": 5,
+          "mean_2k": 122.91,
+          "std_5block": 1.83,
+          "diff_vs_b1": 0.0,
+          "runtime_sec": 1.9977,
+          "speedup_vs_b1": 1.0,
+          "neighbor_overlap_pct": 0.54,
+          "seeds": [
+            2713,
+            2725,
+            2773,
+            4232,
+            554
+          ]
+        },
+        "b=2": {
+          "block_size": 2,
+          "rounds": 3,
+          "mean_2k": 122.19,
+          "std_5block": 2.13,
+          "diff_vs_b1": -0.72,
+          "runtime_sec": 1.2477,
+          "speedup_vs_b1": 1.6,
+          "neighbor_overlap_pct": 0.54,
+          "seeds": [
+            2713,
+            2725,
+            2773,
+            2464,
+            554
+          ]
+        },
+        "b=4": {
+          "block_size": 4,
+          "rounds": 2,
+          "mean_2k": 123.14,
+          "std_5block": 1.21,
+          "diff_vs_b1": 0.23,
+          "runtime_sec": 0.8582,
+          "speedup_vs_b1": 2.33,
+          "neighbor_overlap_pct": 0.62,
+          "seeds": [
+            2713,
+            2725,
+            4281,
+            2773,
+            554
+          ]
+        }
+      }
+    },
+    "prospective_equal_events": {
+      "CollegeMsg": {
+        "b=1": {
+          "block_size": 1,
+          "rounds": 5,
+          "mean_future_spread": 114.78,
+          "diff_vs_b1": 0.0,
+          "mean_runtime_sec": 0.6137,
+          "speedup_vs_b1": 1.0,
+          "neighbor_overlap_pct": 10.09
+        },
+        "b=2": {
+          "block_size": 2,
+          "rounds": 3,
+          "mean_future_spread": 121.74,
+          "diff_vs_b1": 6.95,
+          "mean_runtime_sec": 0.3807,
+          "speedup_vs_b1": 1.61,
+          "neighbor_overlap_pct": 10.62
+        },
+        "b=4": {
+          "block_size": 4,
+          "rounds": 2,
+          "mean_future_spread": 118.23,
+          "diff_vs_b1": 3.45,
+          "mean_runtime_sec": 0.2616,
+          "speedup_vs_b1": 2.35,
+          "neighbor_overlap_pct": 10.36
+        }
+      },
+      "email-Eu-core-temporal": {
+        "b=1": {
+          "block_size": 1,
+          "rounds": 5,
+          "mean_future_spread": 160.26,
+          "diff_vs_b1": 0.0,
+          "mean_runtime_sec": 0.8071,
+          "speedup_vs_b1": 1.0,
+          "neighbor_overlap_pct": 31.71
+        },
+        "b=2": {
+          "block_size": 2,
+          "rounds": 3,
+          "mean_future_spread": 160.26,
+          "diff_vs_b1": 0.0,
+          "mean_runtime_sec": 0.5047,
+          "speedup_vs_b1": 1.6,
+          "neighbor_overlap_pct": 31.71
+        },
+        "b=4": {
+          "block_size": 4,
+          "rounds": 2,
+          "mean_future_spread": 160.26,
+          "diff_vs_b1": 0.0,
+          "mean_runtime_sec": 0.348,
+          "speedup_vs_b1": 2.32,
+          "neighbor_overlap_pct": 31.71
+        }
+      },
+      "sx-mathoverflow": {
+        "b=1": {
+          "block_size": 1,
+          "rounds": 5,
+          "mean_future_spread": 1195.36,
+          "diff_vs_b1": 0.0,
+          "mean_runtime_sec": 7.4525,
+          "speedup_vs_b1": 1.0,
+          "neighbor_overlap_pct": 19.65
+        },
+        "b=2": {
+          "block_size": 2,
+          "rounds": 3,
+          "mean_future_spread": 1195.36,
+          "diff_vs_b1": 0.0,
+          "mean_runtime_sec": 4.4927,
+          "speedup_vs_b1": 1.66,
+          "neighbor_overlap_pct": 19.65
+        },
+        "b=4": {
+          "block_size": 4,
+          "rounds": 2,
+          "mean_future_spread": 1195.36,
+          "diff_vs_b1": 0.0,
+          "mean_runtime_sec": 3.172,
+          "speedup_vs_b1": 2.35,
+          "neighbor_overlap_pct": 19.65
+        }
+      }
+    }
+  },
+  "changes2_and3_tomorrow_and_marginal": {
+    "train_meta": {
+      "GLIE-GT (Tomorrow)": {
+        "train_time_sec": 123.11,
+        "val_tomorrow_mae": 2.2173
+      },
+      "GLIE-GT (Tomorrow+Marginal)": {
+        "train_time_sec": 215.94,
+        "val_tomorrow_mae": 2.3617
+      }
+    },
+    "synthetic_verification": {
+      "GLIE-GT (Same-Graph)": {
+        "static_val_mae": 0.815,
+        "tomorrow_val_mae": 2.3248,
+        "tomorrow_val_mape": 15.06,
+        "contrast_accuracy_pct": 97.3,
+        "marginal_gain_mae": 0.8499,
+        "num_contrast_pairs": 148
+      },
+      "GLIE-GT (Tomorrow)": {
+        "static_val_mae": 1.448,
+        "tomorrow_val_mae": 2.2173,
+        "tomorrow_val_mape": 15.68,
+        "contrast_accuracy_pct": 98.65,
+        "marginal_gain_mae": 0.9873,
+        "num_contrast_pairs": 148
+      },
+      "GLIE-GT (Tomorrow+Marginal)": {
+        "static_val_mae": 1.2544,
+        "tomorrow_val_mae": 2.3617,
+        "tomorrow_val_mape": 15.35,
+        "contrast_accuracy_pct": 98.65,
+        "marginal_gain_mae": 0.8572,
+        "num_contrast_pairs": 148
+      }
+    },
+    "prospective_snap_b2": {
+      "CollegeMsg": {
+        "equal_events": {
+          "k=5": {
+            "Degree": {
+              "mean_future_spread": 114.41,
+              "diff_vs_same_graph": -0.94,
+              "wilcoxon_p_vs_same_graph": 0.125,
+              "mean_runtime_sec": 0.0043,
+              "mean_inactive_pct": 10.0,
+              "neighbor_overlap_pct": 15.46
+            },
+            "GLIE-GT (Same-Graph)": {
+              "mean_future_spread": 115.35,
+              "diff_vs_same_graph": 0.0,
+              "wilcoxon_p_vs_same_graph": null,
+              "mean_runtime_sec": 0.408,
+              "mean_inactive_pct": 15.0,
+              "neighbor_overlap_pct": 11.79
+            },
+            "GLIE-GT (Tomorrow)": {
+              "mean_future_spread": 114.51,
+              "diff_vs_same_graph": -0.84,
+              "wilcoxon_p_vs_same_graph": 0.3125,
+              "mean_runtime_sec": 0.3945,
+              "mean_inactive_pct": 10.0,
+              "neighbor_overlap_pct": 11.53
+            },
+            "GLIE-GT (Tomorrow+Marginal)": {
+              "mean_future_spread": 113.04,
+              "diff_vs_same_graph": -2.31,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 0.389,
+              "mean_inactive_pct": 10.0,
+              "neighbor_overlap_pct": 11.03
+            }
+          },
+          "k=15": {
+            "Degree": {
+              "mean_future_spread": 229.02,
+              "diff_vs_same_graph": 0.61,
+              "wilcoxon_p_vs_same_graph": 0.3125,
+              "mean_runtime_sec": 0.0042,
+              "mean_inactive_pct": 8.3,
+              "neighbor_overlap_pct": 8.54
+            },
+            "GLIE-GT (Same-Graph)": {
+              "mean_future_spread": 228.41,
+              "diff_vs_same_graph": 0.0,
+              "wilcoxon_p_vs_same_graph": null,
+              "mean_runtime_sec": 0.9996,
+              "mean_inactive_pct": 8.3,
+              "neighbor_overlap_pct": 7.99
+            },
+            "GLIE-GT (Tomorrow)": {
+              "mean_future_spread": 233.47,
+              "diff_vs_same_graph": 5.06,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 1.0019,
+              "mean_inactive_pct": 8.3,
+              "neighbor_overlap_pct": 8.68
+            },
+            "GLIE-GT (Tomorrow+Marginal)": {
+              "mean_future_spread": 233.47,
+              "diff_vs_same_graph": 5.06,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 1.0076,
+              "mean_inactive_pct": 8.3,
+              "neighbor_overlap_pct": 8.68
+            }
+          }
+        },
+        "equal_duration": {
+          "k=5": {
+            "Degree": {
+              "mean_future_spread": 72.11,
+              "diff_vs_same_graph": 5.68,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 0.0069,
+              "mean_inactive_pct": 20.0,
+              "neighbor_overlap_pct": 14.88
+            },
+            "GLIE-GT (Same-Graph)": {
+              "mean_future_spread": 66.43,
+              "diff_vs_same_graph": 0.0,
+              "wilcoxon_p_vs_same_graph": null,
+              "mean_runtime_sec": 0.6217,
+              "mean_inactive_pct": 20.0,
+              "neighbor_overlap_pct": 14.16
+            },
+            "GLIE-GT (Tomorrow)": {
+              "mean_future_spread": 79.92,
+              "diff_vs_same_graph": 13.49,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 0.6035,
+              "mean_inactive_pct": 20.0,
+              "neighbor_overlap_pct": 14.15
+            },
+            "GLIE-GT (Tomorrow+Marginal)": {
+              "mean_future_spread": 79.92,
+              "diff_vs_same_graph": 13.49,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 0.5975,
+              "mean_inactive_pct": 20.0,
+              "neighbor_overlap_pct": 14.15
+            }
+          },
+          "k=15": {
+            "Degree": {
+              "mean_future_spread": 139.24,
+              "diff_vs_same_graph": 1.31,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 0.0066,
+              "mean_inactive_pct": 23.3,
+              "neighbor_overlap_pct": 9.48
+            },
+            "GLIE-GT (Same-Graph)": {
+              "mean_future_spread": 137.93,
+              "diff_vs_same_graph": 0.0,
+              "wilcoxon_p_vs_same_graph": null,
+              "mean_runtime_sec": 1.5297,
+              "mean_inactive_pct": 26.7,
+              "neighbor_overlap_pct": 9.37
+            },
+            "GLIE-GT (Tomorrow)": {
+              "mean_future_spread": 142.39,
+              "diff_vs_same_graph": 4.46,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 1.5326,
+              "mean_inactive_pct": 25.0,
+              "neighbor_overlap_pct": 9.63
+            },
+            "GLIE-GT (Tomorrow+Marginal)": {
+              "mean_future_spread": 141.3,
+              "diff_vs_same_graph": 3.36,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 1.525,
+              "mean_inactive_pct": 28.3,
+              "neighbor_overlap_pct": 9.71
+            }
+          }
+        }
+      },
+      "email-Eu-core-temporal": {
+        "equal_events": {
+          "k=5": {
+            "Degree": {
+              "mean_future_spread": 162.93,
+              "diff_vs_same_graph": 3.24,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 0.0062,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 25.07
+            },
+            "GLIE-GT (Same-Graph)": {
+              "mean_future_spread": 159.68,
+              "diff_vs_same_graph": 0.0,
+              "wilcoxon_p_vs_same_graph": null,
+              "mean_runtime_sec": 0.5177,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 24.26
+            },
+            "GLIE-GT (Tomorrow)": {
+              "mean_future_spread": 160.96,
+              "diff_vs_same_graph": 1.27,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 0.508,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 29.86
+            },
+            "GLIE-GT (Tomorrow+Marginal)": {
+              "mean_future_spread": 160.96,
+              "diff_vs_same_graph": 1.27,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 0.5076,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 29.86
+            }
+          },
+          "k=15": {
+            "Degree": {
+              "mean_future_spread": 246.16,
+              "diff_vs_same_graph": -3.78,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 0.0059,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 14.73
+            },
+            "GLIE-GT (Same-Graph)": {
+              "mean_future_spread": 249.95,
+              "diff_vs_same_graph": 0.0,
+              "wilcoxon_p_vs_same_graph": null,
+              "mean_runtime_sec": 1.3014,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 14.74
+            },
+            "GLIE-GT (Tomorrow)": {
+              "mean_future_spread": 247.56,
+              "diff_vs_same_graph": -2.39,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 1.2968,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 15.31
+            },
+            "GLIE-GT (Tomorrow+Marginal)": {
+              "mean_future_spread": 248.55,
+              "diff_vs_same_graph": -1.4,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 1.301,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 15.41
+            }
+          }
+        },
+        "equal_duration": {
+          "k=5": {
+            "Degree": {
+              "mean_future_spread": 148.91,
+              "diff_vs_same_graph": 4.77,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 0.0072,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 30.13
+            },
+            "GLIE-GT (Same-Graph)": {
+              "mean_future_spread": 144.15,
+              "diff_vs_same_graph": 0.0,
+              "wilcoxon_p_vs_same_graph": null,
+              "mean_runtime_sec": 0.6144,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 24.84
+            },
+            "GLIE-GT (Tomorrow)": {
+              "mean_future_spread": 138.31,
+              "diff_vs_same_graph": -5.83,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 0.5923,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 29.43
+            },
+            "GLIE-GT (Tomorrow+Marginal)": {
+              "mean_future_spread": 138.17,
+              "diff_vs_same_graph": -5.98,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 0.5929,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 27.2
+            }
+          },
+          "k=15": {
+            "Degree": {
+              "mean_future_spread": 218.12,
+              "diff_vs_same_graph": -0.81,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 0.0069,
+              "mean_inactive_pct": 1.7,
+              "neighbor_overlap_pct": 15.69
+            },
+            "GLIE-GT (Same-Graph)": {
+              "mean_future_spread": 218.93,
+              "diff_vs_same_graph": 0.0,
+              "wilcoxon_p_vs_same_graph": null,
+              "mean_runtime_sec": 1.5065,
+              "mean_inactive_pct": 3.3,
+              "neighbor_overlap_pct": 15.32
+            },
+            "GLIE-GT (Tomorrow)": {
+              "mean_future_spread": 219.1,
+              "diff_vs_same_graph": 0.17,
+              "wilcoxon_p_vs_same_graph": 0.4375,
+              "mean_runtime_sec": 1.5416,
+              "mean_inactive_pct": 1.7,
+              "neighbor_overlap_pct": 17.26
+            },
+            "GLIE-GT (Tomorrow+Marginal)": {
+              "mean_future_spread": 221.45,
+              "diff_vs_same_graph": 2.52,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 1.5102,
+              "mean_inactive_pct": 1.7,
+              "neighbor_overlap_pct": 16.91
+            }
+          }
+        }
+      },
+      "sx-mathoverflow": {
+        "equal_events": {
+          "k=5": {
+            "Degree": {
+              "mean_future_spread": 1274.17,
+              "diff_vs_same_graph": 77.95,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 0.0675,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 18.04
+            },
+            "GLIE-GT (Same-Graph)": {
+              "mean_future_spread": 1196.21,
+              "diff_vs_same_graph": 0.0,
+              "wilcoxon_p_vs_same_graph": null,
+              "mean_runtime_sec": 5.0566,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 19.68
+            },
+            "GLIE-GT (Tomorrow)": {
+              "mean_future_spread": 1188.9,
+              "diff_vs_same_graph": -7.31,
+              "wilcoxon_p_vs_same_graph": 0.1875,
+              "mean_runtime_sec": 4.5459,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 19.65
+            },
+            "GLIE-GT (Tomorrow+Marginal)": {
+              "mean_future_spread": 1188.9,
+              "diff_vs_same_graph": -7.31,
+              "wilcoxon_p_vs_same_graph": 0.1875,
+              "mean_runtime_sec": 4.7163,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 19.65
+            }
+          },
+          "k=15": {
+            "Degree": {
+              "mean_future_spread": 1872.21,
+              "diff_vs_same_graph": 33.01,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 0.0609,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 14.6
+            },
+            "GLIE-GT (Same-Graph)": {
+              "mean_future_spread": 1839.2,
+              "diff_vs_same_graph": 0.0,
+              "wilcoxon_p_vs_same_graph": null,
+              "mean_runtime_sec": 11.9336,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 15.43
+            },
+            "GLIE-GT (Tomorrow)": {
+              "mean_future_spread": 1847.73,
+              "diff_vs_same_graph": 8.53,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 11.7604,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 15.67
+            },
+            "GLIE-GT (Tomorrow+Marginal)": {
+              "mean_future_spread": 1844.1,
+              "diff_vs_same_graph": 4.9,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 11.7016,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 15.6
+            }
+          }
+        },
+        "equal_duration": {
+          "k=5": {
+            "Degree": {
+              "mean_future_spread": 1191.45,
+              "diff_vs_same_graph": 92.21,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 0.0653,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 17.28
+            },
+            "GLIE-GT (Same-Graph)": {
+              "mean_future_spread": 1099.25,
+              "diff_vs_same_graph": 0.0,
+              "wilcoxon_p_vs_same_graph": null,
+              "mean_runtime_sec": 5.5418,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 19.16
+            },
+            "GLIE-GT (Tomorrow)": {
+              "mean_future_spread": 1079.75,
+              "diff_vs_same_graph": -19.5,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 5.2722,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 19.3
+            },
+            "GLIE-GT (Tomorrow+Marginal)": {
+              "mean_future_spread": 1079.75,
+              "diff_vs_same_graph": -19.5,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 5.5313,
+              "mean_inactive_pct": 0.0,
+              "neighbor_overlap_pct": 19.3
+            }
+          },
+          "k=15": {
+            "Degree": {
+              "mean_future_spread": 1788.88,
+              "diff_vs_same_graph": 37.64,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 0.0696,
+              "mean_inactive_pct": 3.3,
+              "neighbor_overlap_pct": 14.14
+            },
+            "GLIE-GT (Same-Graph)": {
+              "mean_future_spread": 1751.24,
+              "diff_vs_same_graph": 0.0,
+              "wilcoxon_p_vs_same_graph": null,
+              "mean_runtime_sec": 13.8207,
+              "mean_inactive_pct": 1.7,
+              "neighbor_overlap_pct": 15.02
+            },
+            "GLIE-GT (Tomorrow)": {
+              "mean_future_spread": 1745.36,
+              "diff_vs_same_graph": -5.88,
+              "wilcoxon_p_vs_same_graph": 0.0625,
+              "mean_runtime_sec": 13.3405,
+              "mean_inactive_pct": 1.7,
+              "neighbor_overlap_pct": 15.24
+            },
+            "GLIE-GT (Tomorrow+Marginal)": {
+              "mean_future_spread": 1754.14,
+              "diff_vs_same_graph": 2.9,
+              "wilcoxon_p_vs_same_graph": 0.625,
+              "mean_runtime_sec": 13.295,
+              "mean_inactive_pct": 1.7,
+              "neighbor_overlap_pct": 15.03
+            }
+          }
+        }
+      }
+    }
+  },
+  "total_runtime_sec": 1174.07
+}

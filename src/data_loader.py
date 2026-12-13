@@ -132,7 +132,33 @@ def _compute_window_bins(timestamps: np.ndarray, num_snapshots: int, window_mode
     if n_events == 0:
         return []
     if window_mode == "equal_events":
-        return [arr for arr in np.array_split(np.arange(n_events), num_snapshots) if len(arr) > 0]
+        if num_snapshots <= 1:
+            return [np.arange(n_events)]
+        # Never split identical timestamps across adjacent windows: snap cuts to ts change boundaries.
+        targets = [int(round(n_events * i / num_snapshots)) for i in range(1, num_snapshots)]
+        cuts = [0]
+        for tgt in targets:
+            prev_c = cuts[-1]
+            if tgt <= prev_c:
+                tgt = min(n_events, prev_c + 1)
+            if tgt >= n_events:
+                continue
+            # Find closest boundary where timestamps[idx - 1] != timestamps[idx]
+            lo, hi = tgt, tgt
+            while lo > prev_c and timestamps[lo] == timestamps[lo - 1]:
+                lo -= 1
+            while hi < n_events and timestamps[hi] == timestamps[hi - 1]:
+                hi += 1
+            if hi < n_events and (lo <= prev_c or (hi - tgt) < (tgt - lo)):
+                chosen = hi
+            elif lo > prev_c:
+                chosen = lo
+            else:
+                chosen = hi if hi < n_events else n_events
+            if chosen > prev_c and chosen < n_events:
+                cuts.append(chosen)
+        cuts.append(n_events)
+        return [np.arange(cuts[i], cuts[i + 1]) for i in range(len(cuts) - 1) if cuts[i + 1] > cuts[i]]
     if window_mode == "equal_duration":
         t_min, t_max = float(timestamps[0]), float(timestamps[-1])
         if t_max <= t_min:
@@ -463,6 +489,59 @@ def generate_synthetic_training_graphs(
         assign_weighted_cascade_probs(G)
         graphs.append(G)
 
+    return graphs
+
+
+def generate_overlap_trap_graphs(
+    num_graphs: int = 16,
+    min_nodes: int = 200,
+    max_nodes: int = 420,
+    seed: int = 909,
+) -> List[nx.DiGraph]:
+    """
+    Generate multi-community overlap-trap graphs (200-420 nodes) where one dense hub
+    cluster traps greedy structural heuristics into overlapping audiences, while
+    moderate-degree cross-community bridge vertices unlock separate clusters.
+    """
+    rng = np.random.default_rng(seed)
+    graphs: List[nx.DiGraph] = []
+    for i in range(num_graphs):
+        n = int(rng.integers(min_nodes, max_nodes + 1))
+        c_big = max(40, int(0.46 * n))
+        c_rest = max(20, (n - c_big) // 3)
+        c_last = max(20, n - c_big - 2 * c_rest)
+        sizes = [c_big, c_rest, c_rest, c_last]
+        # Dense overlapping cliques inside Cluster 0, sparser distinct peripheral clusters
+        probs = [
+            [0.14, 0.004, 0.003, 0.003],
+            [0.004, 0.11, 0.006, 0.004],
+            [0.003, 0.006, 0.11, 0.006],
+            [0.003, 0.004, 0.006, 0.11],
+        ]
+        undir = nx.stochastic_block_model(sizes, probs, seed=int(seed + i * 17))
+        # Add sparse strategic bridge nodes connecting non-primary communities
+        offs = [0, sizes[0], sizes[0] + sizes[1], sizes[0] + sizes[1] + sizes[2]]
+        G = nx.DiGraph()
+        G.add_nodes_from(range(sum(sizes)))
+        for u, v in undir.edges():
+            r = rng.random()
+            if r < 0.45:
+                G.add_edge(int(u), int(v))
+            elif r < 0.90:
+                G.add_edge(int(v), int(u))
+            else:
+                G.add_edge(int(u), int(v))
+                G.add_edge(int(v), int(u))
+        for b_idx in range(3):
+            b_u = offs[b_idx + 1] + int(rng.integers(0, sizes[b_idx + 1]))
+            for tgt_c in range(4):
+                if tgt_c == b_idx + 1:
+                    continue
+                t_v = offs[tgt_c] + int(rng.integers(0, sizes[tgt_c]))
+                G.add_edge(b_u, t_v)
+        G = relabel_contiguous(G)
+        assign_weighted_cascade_probs(G)
+        graphs.append(G)
     return graphs
 
 

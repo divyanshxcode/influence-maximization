@@ -1,8 +1,8 @@
 {
-  "run_id": "20261213_102555Z_master_conference_revision",
+  "run_id": "20261213_114608Z_master_conference_revision",
   "git": {
-    "commit": "73122fcc9d2b1bd71fd7a89a5cc8eb6d40c9c361",
-    "dirty": false
+    "commit": "4fa915daabd91055e44ea9381c7f876a45683ea2",
+    "dirty": true
   },
   "hardware": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",
@@ -10,7 +10,7 @@
     "python": "3.9.6",
     "cpu_count": 10,
     "torch_version": "2.8.0",
-    "torch_num_threads": 1,
+    "torch_num_threads": 4,
     "cuda_available": false,
     "gpu_name": null
   },
@@ -66,7 +66,7 @@
     "glie_gt_lite_rr.pt": {
       "path": "checkpoints/glie_gt_lite_rr.pt",
       "bytes": 116631,
-      "sha256": "77ed4448be660f6b6848c0390c7a9f9c80a03bd966a78f6db98a7a22ee40315d",
+      "sha256": "297039e5950b4ad08f001069095678bcb5e3488891e0c0eabd89d1d9e95fcf5b",
       "params": 24665
     },
     "glie_gt_lite_s123.pt": {
@@ -5573,23 +5573,23 @@
           },
           {
             "window": 2,
-            "num_events": 66467,
+            "num_events": 66466,
             "unique_edges": 10118,
             "active_users": 789,
             "new_arrivals": 48,
             "returning_users": 741,
             "t_start": 10662307,
-            "t_end": 19577018
+            "t_end": 19576972
           },
           {
             "window": 3,
             "num_events": 66467,
-            "unique_edges": 10296,
+            "unique_edges": 10297,
             "active_users": 789,
             "new_arrivals": 33,
             "returning_users": 756,
             "t_start": 19577018,
-            "t_end": 29410277
+            "t_end": 29410253
           },
           {
             "window": 4,
@@ -5598,17 +5598,17 @@
             "active_users": 846,
             "new_arrivals": 76,
             "returning_users": 770,
-            "t_start": 29410284,
-            "t_end": 39013887
+            "t_start": 29410277,
+            "t_end": 39013871
           },
           {
             "window": 5,
-            "num_events": 66466,
+            "num_events": 66467,
             "unique_edges": 10736,
             "active_users": 834,
             "new_arrivals": 27,
             "returning_users": 807,
-            "t_start": 39013910,
+            "t_start": 39013887,
             "t_end": 69459254
           }
         ],
@@ -5668,7 +5668,7 @@
                   "future_spread_mean": 241.18,
                   "future_spread_std": 1.16,
                   "diff_vs_glie_gt_mem": 3.14,
-                  "runtime_sec": 0.0044,
+                  "runtime_sec": 0.0038,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 0.0
@@ -5694,7 +5694,7 @@
                   "future_spread_mean": 239.1,
                   "future_spread_std": 1.31,
                   "diff_vs_glie_gt_mem": 5.21,
-                  "runtime_sec": 31.9528,
+                  "runtime_sec": 32.7316,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 0.0
@@ -5720,7 +5720,7 @@
                   "future_spread_mean": 242.35,
                   "future_spread_std": 0.9,
                   "diff_vs_glie_gt_mem": 1.96,
-                  "runtime_sec": 0.4868,
+                  "runtime_sec": 0.5051,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 0.0
@@ -5746,7 +5746,7 @@
                   "future_spread_mean": 244.67,
                   "future_spread_std": 0.74,
                   "diff_vs_glie_gt_mem": -0.36,
-                  "runtime_sec": 0.0228,
+                  "runtime_sec": 0.0221,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 0.0
@@ -5772,7 +5772,7 @@
                   "future_spread_mean": 244.72,
                   "future_spread_std": 1.09,
                   "diff_vs_glie_gt_mem": -0.41,
-                  "runtime_sec": 0.1141,
+                  "runtime_sec": 0.138,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 0.0
@@ -5798,7 +5798,7 @@
                   "future_spread_mean": 244.31,
                   "future_spread_std": 0.92,
                   "diff_vs_glie_gt_mem": 0.0,
-                  "runtime_sec": 1.274,
+                  "runtime_sec": 0.6663,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 0.0
@@ -5824,7 +5824,7 @@
                   "future_spread_mean": 244.31,
                   "future_spread_std": 0.92,
                   "diff_vs_glie_gt_mem": 0.0,
-                  "runtime_sec": 1.2937,
+                  "runtime_sec": 0.6642,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 0.0
@@ -5855,9 +5855,9 @@
                     772,
                     316
                   ],
-                  "future_spread_mean": 238.78,
-                  "future_spread_std": 2.08,
-                  "diff_vs_glie_gt_mem": 17.96,
+                  "future_spread_mean": 238.26,
+                  "future_spread_std": 1.82,
+                  "diff_vs_glie_gt_mem": 17.32,
                   "runtime_sec": 0.0,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
@@ -5881,10 +5881,10 @@
                     135,
                     968
                   ],
-                  "future_spread_mean": 249.88,
-                  "future_spread_std": 2.02,
-                  "diff_vs_glie_gt_mem": 6.85,
-                  "runtime_sec": 0.006,
+                  "future_spread_mean": 249.45,
+                  "future_spread_std": 1.78,
+                  "diff_vs_glie_gt_mem": 6.13,
+                  "runtime_sec": 0.0062,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 73.3
@@ -5907,10 +5907,10 @@
                     614,
                     90
                   ],
-                  "future_spread_mean": 234.36,
-                  "future_spread_std": 1.4,
-                  "diff_vs_glie_gt_mem": 22.38,
-                  "runtime_sec": 5.5772,
+                  "future_spread_mean": 234.23,
+                  "future_spread_std": 1.6,
+                  "diff_vs_glie_gt_mem": 21.36,
+                  "runtime_sec": 5.7908,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 53.3
@@ -5933,10 +5933,10 @@
                     61,
                     316
                   ],
-                  "future_spread_mean": 247.28,
-                  "future_spread_std": 1.93,
-                  "diff_vs_glie_gt_mem": 9.46,
-                  "runtime_sec": 0.5268,
+                  "future_spread_mean": 245.5,
+                  "future_spread_std": 1.57,
+                  "diff_vs_glie_gt_mem": 10.09,
+                  "runtime_sec": 0.5392,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 66.7
@@ -5959,10 +5959,10 @@
                     702,
                     968
                   ],
-                  "future_spread_mean": 247.97,
-                  "future_spread_std": 2.0,
-                  "diff_vs_glie_gt_mem": 8.77,
-                  "runtime_sec": 0.0277,
+                  "future_spread_mean": 246.78,
+                  "future_spread_std": 1.65,
+                  "diff_vs_glie_gt_mem": 8.81,
+                  "runtime_sec": 0.026,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 66.7
@@ -5985,10 +5985,10 @@
                     968,
                     316
                   ],
-                  "future_spread_mean": 252.13,
-                  "future_spread_std": 1.79,
-                  "diff_vs_glie_gt_mem": 4.6,
-                  "runtime_sec": 0.1709,
+                  "future_spread_mean": 250.88,
+                  "future_spread_std": 2.01,
+                  "diff_vs_glie_gt_mem": 4.71,
+                  "runtime_sec": 0.1521,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 60.0
@@ -6011,10 +6011,10 @@
                     316,
                     702
                   ],
-                  "future_spread_mean": 252.26,
-                  "future_spread_std": 1.57,
-                  "diff_vs_glie_gt_mem": 4.48,
-                  "runtime_sec": 1.6894,
+                  "future_spread_mean": 251.34,
+                  "future_spread_std": 2.07,
+                  "diff_vs_glie_gt_mem": 4.25,
+                  "runtime_sec": 0.8339,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 66.7
@@ -6037,10 +6037,10 @@
                     61,
                     262
                   ],
-                  "future_spread_mean": 256.74,
-                  "future_spread_std": 2.18,
+                  "future_spread_mean": 255.59,
+                  "future_spread_std": 2.17,
                   "diff_vs_glie_gt_mem": 0.0,
-                  "runtime_sec": 1.7131,
+                  "runtime_sec": 0.8494,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 60.0
@@ -6100,7 +6100,7 @@
                   "future_spread_mean": 240.57,
                   "future_spread_std": 1.59,
                   "diff_vs_glie_gt_mem": 10.44,
-                  "runtime_sec": 0.0069,
+                  "runtime_sec": 0.0071,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 73.3
@@ -6126,7 +6126,7 @@
                   "future_spread_mean": 238.54,
                   "future_spread_std": 1.5,
                   "diff_vs_glie_gt_mem": 12.47,
-                  "runtime_sec": 6.2765,
+                  "runtime_sec": 6.4493,
                   "subsequently_inactive_count": 1,
                   "subsequently_inactive_pct": 6.7,
                   "repeat_selection_pct": 60.0
@@ -6152,7 +6152,7 @@
                   "future_spread_mean": 251.27,
                   "future_spread_std": 1.37,
                   "diff_vs_glie_gt_mem": -0.26,
-                  "runtime_sec": 0.5367,
+                  "runtime_sec": 0.5678,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 73.3
@@ -6178,7 +6178,7 @@
                   "future_spread_mean": 247.29,
                   "future_spread_std": 1.43,
                   "diff_vs_glie_gt_mem": 3.72,
-                  "runtime_sec": 0.0318,
+                  "runtime_sec": 0.0331,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 80.0
@@ -6204,7 +6204,7 @@
                   "future_spread_mean": 251.22,
                   "future_spread_std": 1.73,
                   "diff_vs_glie_gt_mem": -0.21,
-                  "runtime_sec": 0.1792,
+                  "runtime_sec": 0.1878,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 86.7
@@ -6230,7 +6230,7 @@
                   "future_spread_mean": 251.01,
                   "future_spread_std": 1.77,
                   "diff_vs_glie_gt_mem": 0.0,
-                  "runtime_sec": 2.0108,
+                  "runtime_sec": 0.9886,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 80.0
@@ -6256,7 +6256,7 @@
                   "future_spread_mean": 251.01,
                   "future_spread_std": 1.77,
                   "diff_vs_glie_gt_mem": 0.0,
-                  "runtime_sec": 2.0242,
+                  "runtime_sec": 0.9321,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 86.7
@@ -6316,7 +6316,7 @@
                   "future_spread_mean": 245.33,
                   "future_spread_std": 2.96,
                   "diff_vs_glie_gt_mem": -5.66,
-                  "runtime_sec": 0.0082,
+                  "runtime_sec": 0.0083,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 86.7
@@ -6342,7 +6342,7 @@
                   "future_spread_mean": 219.83,
                   "future_spread_std": 2.62,
                   "diff_vs_glie_gt_mem": 19.84,
-                  "runtime_sec": 5.7679,
+                  "runtime_sec": 5.7515,
                   "subsequently_inactive_count": 2,
                   "subsequently_inactive_pct": 13.3,
                   "repeat_selection_pct": 53.3
@@ -6368,7 +6368,7 @@
                   "future_spread_mean": 234.54,
                   "future_spread_std": 3.25,
                   "diff_vs_glie_gt_mem": 5.12,
-                  "runtime_sec": 0.6035,
+                  "runtime_sec": 0.5908,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 80.0
@@ -6394,7 +6394,7 @@
                   "future_spread_mean": 248.34,
                   "future_spread_std": 2.49,
                   "diff_vs_glie_gt_mem": -8.67,
-                  "runtime_sec": 0.0376,
+                  "runtime_sec": 0.0367,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 73.3
@@ -6420,7 +6420,7 @@
                   "future_spread_mean": 240.27,
                   "future_spread_std": 3.78,
                   "diff_vs_glie_gt_mem": -0.61,
-                  "runtime_sec": 0.2084,
+                  "runtime_sec": 0.1966,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 93.3
@@ -6446,7 +6446,7 @@
                   "future_spread_mean": 239.14,
                   "future_spread_std": 3.77,
                   "diff_vs_glie_gt_mem": 0.52,
-                  "runtime_sec": 2.3658,
+                  "runtime_sec": 1.0602,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 80.0
@@ -6472,7 +6472,7 @@
                   "future_spread_mean": 239.66,
                   "future_spread_std": 3.78,
                   "diff_vs_glie_gt_mem": 0.0,
-                  "runtime_sec": 2.3743,
+                  "runtime_sec": 1.0731,
                   "subsequently_inactive_count": 0,
                   "subsequently_inactive_pct": 0.0,
                   "repeat_selection_pct": 86.7
@@ -6482,82 +6482,82 @@
           ],
           "summary": {
             "Static-Freeze": {
-              "mean_future_spread": 239.35,
-              "std_future_spread": 0.88,
-              "paired_diff_glie_gt_mem_minus_method": 8.58,
-              "paired_diff_std": 0.53,
+              "mean_future_spread": 239.22,
+              "std_future_spread": 0.46,
+              "paired_diff_glie_gt_mem_minus_method": 8.42,
+              "paired_diff_std": 0.4,
               "wilcoxon_p_vs_mem": 0.0625,
               "mean_runtime_sec": 0.0,
               "mean_inactive_pct": 0.0,
               "mean_repeat_pct": 100.0
             },
             "Degree": {
-              "mean_future_spread": 244.24,
-              "std_future_spread": 0.75,
-              "paired_diff_glie_gt_mem_minus_method": 3.69,
-              "paired_diff_std": 0.56,
+              "mean_future_spread": 244.13,
+              "std_future_spread": 0.49,
+              "paired_diff_glie_gt_mem_minus_method": 3.51,
+              "paired_diff_std": 0.39,
               "wilcoxon_p_vs_mem": 0.0625,
               "mean_runtime_sec": 0.0064,
               "mean_inactive_pct": 0.0,
               "mean_repeat_pct": 77.8
             },
             "UBI": {
-              "mean_future_spread": 232.95,
-              "std_future_spread": 0.82,
-              "paired_diff_glie_gt_mem_minus_method": 14.98,
-              "paired_diff_std": 0.7,
+              "mean_future_spread": 232.92,
+              "std_future_spread": 0.61,
+              "paired_diff_glie_gt_mem_minus_method": 14.72,
+              "paired_diff_std": 0.43,
               "wilcoxon_p_vs_mem": 0.0625,
-              "mean_runtime_sec": 12.3936,
+              "mean_runtime_sec": 12.6808,
               "mean_inactive_pct": 5.0,
               "mean_repeat_pct": 55.6
             },
             "CELF": {
-              "mean_future_spread": 243.86,
-              "std_future_spread": 0.89,
-              "paired_diff_glie_gt_mem_minus_method": 4.07,
-              "paired_diff_std": 0.61,
+              "mean_future_spread": 243.42,
+              "std_future_spread": 0.78,
+              "paired_diff_glie_gt_mem_minus_method": 4.23,
+              "paired_diff_std": 0.46,
               "wilcoxon_p_vs_mem": 0.0625,
-              "mean_runtime_sec": 0.5385,
+              "mean_runtime_sec": 0.5507,
               "mean_inactive_pct": 0.0,
               "mean_repeat_pct": 73.3
             },
             "IMM (C++)": {
-              "mean_future_spread": 247.06,
-              "std_future_spread": 0.75,
-              "paired_diff_glie_gt_mem_minus_method": 0.87,
-              "paired_diff_std": 0.56,
+              "mean_future_spread": 246.77,
+              "std_future_spread": 0.51,
+              "paired_diff_glie_gt_mem_minus_method": 0.88,
+              "paired_diff_std": 0.29,
               "wilcoxon_p_vs_mem": 0.0625,
-              "mean_runtime_sec": 0.03,
+              "mean_runtime_sec": 0.0294,
               "mean_inactive_pct": 0.0,
               "mean_repeat_pct": 73.3
             },
             "GLIE": {
-              "mean_future_spread": 247.09,
-              "std_future_spread": 1.0,
-              "paired_diff_glie_gt_mem_minus_method": 0.84,
-              "paired_diff_std": 0.41,
+              "mean_future_spread": 246.77,
+              "std_future_spread": 0.78,
+              "paired_diff_glie_gt_mem_minus_method": 0.87,
+              "paired_diff_std": 0.35,
               "wilcoxon_p_vs_mem": 0.0625,
-              "mean_runtime_sec": 0.1681,
+              "mean_runtime_sec": 0.1686,
               "mean_inactive_pct": 0.0,
               "mean_repeat_pct": 80.0
             },
             "GLIE-GT (NoMem)": {
-              "mean_future_spread": 246.68,
-              "std_future_spread": 1.22,
-              "paired_diff_glie_gt_mem_minus_method": 1.25,
-              "paired_diff_std": 0.26,
+              "mean_future_spread": 246.45,
+              "std_future_spread": 0.74,
+              "paired_diff_glie_gt_mem_minus_method": 1.19,
+              "paired_diff_std": 0.14,
               "wilcoxon_p_vs_mem": 0.0625,
-              "mean_runtime_sec": 1.835,
+              "mean_runtime_sec": 0.8872,
               "mean_inactive_pct": 0.0,
               "mean_repeat_pct": 75.6
             },
             "GLIE-GT (Mem)": {
-              "mean_future_spread": 247.93,
-              "std_future_spread": 1.27,
+              "mean_future_spread": 247.64,
+              "std_future_spread": 0.67,
               "paired_diff_glie_gt_mem_minus_method": 0.0,
               "paired_diff_std": 0.0,
               "wilcoxon_p_vs_mem": null,
-              "mean_runtime_sec": 1.8513,
+              "mean_runtime_sec": 0.8797,
               "mean_inactive_pct": 0.0,
               "mean_repeat_pct": 77.8
             }

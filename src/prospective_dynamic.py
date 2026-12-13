@@ -132,7 +132,13 @@ def load_prefix_and_future_splits(
         assign_weighted_cascade_probs(G_obs)
 
         # Strictly future next-window graph (indexed over all 0..n_total-1 global IDs)
-        next_edges = [(events[int(i)][0], events[int(i)][1]) for i in bins[w_next]]
+        t_next_start = int(timestamps[bins[w_next][0]])
+        if t_next_start <= t_cut:
+            raise AssertionError(
+                f"Temporal boundary violation in {dataset_name} ({window_mode}): "
+                f"next_start={t_next_start} <= t_cut={t_cut}"
+            )
+        next_edges = [(events[int(i)][0], events[int(i)][1]) for i in bins[w_next] if events[int(i)][2] > t_cut]
         G_next = nx.DiGraph()
         G_next.add_nodes_from(range(n_total))
         G_next.add_edges_from(next_edges)
@@ -145,7 +151,7 @@ def load_prefix_and_future_splits(
                 "prefix_through_window": w_cur + 1,
                 "target_window": w_next + 1,
                 "t_cut": t_cut,
-                "target_t_start": int(timestamps[bins[w_next][0]]),
+                "target_t_start": t_next_start,
                 "target_t_end": int(timestamps[bins[w_next][-1]]),
                 "observed_graph": G_obs,
                 "g_to_loc": g_to_loc,

@@ -40,13 +40,13 @@ def _ensure_lib() -> ctypes.CDLL:
 
     lib.imm_csr_solve.argtypes = [
         ctypes.c_int32, i64p, i32p, f32p,
-        ctypes.c_int32, ctypes.c_double, ctypes.c_uint64, ctypes.c_int32, ctypes.c_int32, i32p,
+        ctypes.c_int32, ctypes.c_double, ctypes.c_uint64, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, i32p,
     ]
     lib.imm_csr_solve.restype = ctypes.c_int32
 
     lib.candidate_rr_solve.argtypes = [
         ctypes.c_int32, i64p, i32p, f32p,
-        i32p, ctypes.c_int32, ctypes.c_int32, ctypes.c_double, ctypes.c_uint64, ctypes.c_int32, ctypes.c_int32, i32p,
+        i32p, ctypes.c_int32, ctypes.c_int32, ctypes.c_double, ctypes.c_uint64, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, i32p,
     ]
     lib.candidate_rr_solve.restype = ctypes.c_int32
 
@@ -131,9 +131,12 @@ def imm_csr_seeds(
     seed: int = 42,
     max_rr: int = 80000,
     num_threads: int = 1,
+    fixed_rr: int = 0,
 ) -> Tuple[List[int], float, Dict[str, int]]:
-    lib = _ensure_lib()
     n = int(rev_csr.shape[0])
+    if n <= 0 or k <= 0:
+        return [], 0.0, {"rr_sets": 0, "num_threads": int(num_threads), "fixed_rr": int(fixed_rr)}
+    lib = _ensure_lib()
     indptr, indices, data = _csr_ptrs(rev_csr)
     out_arr = np.full(min(k, n), -1, dtype=np.int32)
     t0 = time.perf_counter()
@@ -147,10 +150,12 @@ def imm_csr_seeds(
         int(seed),
         int(max_rr),
         int(num_threads),
+        int(fixed_rr),
         out_arr.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
     )
     elapsed = time.perf_counter() - t0
-    return out_arr.tolist(), elapsed, {"rr_sets": int(rr_used), "num_threads": int(num_threads)}
+    seeds = [int(x) for x in out_arr.tolist() if int(x) >= 0]
+    return seeds, elapsed, {"rr_sets": int(rr_used), "num_threads": int(num_threads), "fixed_rr": int(fixed_rr)}
 
 
 def candidate_rr_seeds(
@@ -161,10 +166,13 @@ def candidate_rr_seeds(
     seed: int = 42,
     max_rr: int = 40000,
     num_threads: int = 1,
+    fixed_rr: int = 0,
 ) -> Tuple[List[int], float, Dict[str, int]]:
-    lib = _ensure_lib()
     n = int(rev_csr.shape[0])
     cand_arr = np.ascontiguousarray(list(dict.fromkeys(int(c) for c in cands if 0 <= int(c) < n)), dtype=np.int32)
+    if n <= 0 or k <= 0 or len(cand_arr) == 0:
+        return [], 0.0, {"rr_sets": 0, "num_cands": int(len(cand_arr)), "num_threads": int(num_threads), "fixed_rr": int(fixed_rr)}
+    lib = _ensure_lib()
     indptr, indices, data = _csr_ptrs(rev_csr)
     out_arr = np.full(min(k, len(cand_arr)), -1, dtype=np.int32)
     t0 = time.perf_counter()
@@ -180,13 +188,16 @@ def candidate_rr_seeds(
         int(seed),
         int(max_rr),
         int(num_threads),
+        int(fixed_rr),
         out_arr.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
     )
     elapsed = time.perf_counter() - t0
-    return out_arr.tolist(), elapsed, {
+    seeds = [int(x) for x in out_arr.tolist() if int(x) >= 0]
+    return seeds, elapsed, {
         "rr_sets": int(rr_used),
         "num_cands": int(len(cand_arr)),
         "num_threads": int(num_threads),
+        "fixed_rr": int(fixed_rr),
     }
 
 

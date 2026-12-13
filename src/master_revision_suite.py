@@ -801,22 +801,48 @@ def main() -> None:
             artifacts.append(res_extra)
 
     train_hist_path = RESULTS_DIR / "training_history.json"
-    offline_times = {
-        "GLIE": 25.0,
-        "GLIE-GT": 65.0,
-        "GLIE-GT-Lite": float(lite_meta.get("lite_train_sec", 44.0)),
-        "GLIE-GT-Lite-RR": float(rr_lite_meta.get("train_sec", 45.0)),
+    offline_times: Dict[str, Any] = {
+        "GLIE": None,
+        "GLIE-GT": None,
+        "GLIE-GT-Lite": lite_meta.get("lite_train_sec"),
+        "GLIE-GT-Lite-RR": rr_lite_meta.get("train_sec"),
+        "GLIE-GT-MemF": mem_f_meta.get("train_sec"),
     }
     if train_hist_path.exists():
         th = json.loads(train_hist_path.read_text(encoding="utf-8"))
-        offline_times["GLIE"] = float(th.get("GLIE", {}).get("train_time_sec", [25.0])[0])
-        offline_times["GLIE-GT"] = float(th.get("GLIE-GT", {}).get("train_time_sec", [65.0])[0])
+        if "GLIE" in th and th["GLIE"].get("train_time_sec"):
+            offline_times["GLIE"] = float(th["GLIE"]["train_time_sec"][0])
+        if "GLIE-GT" in th and th["GLIE-GT"].get("train_time_sec"):
+            offline_times["GLIE-GT"] = float(th["GLIE-GT"]["train_time_sec"][0])
+    for m_k, ck_p in (
+        ("GLIE", CKPT_DIR / "glie_meta.json"),
+        ("GLIE-GT", CKPT_DIR / "glie_gt_meta.json"),
+        ("GLIE-GT-Lite", CKPT_DIR / "glie_gt_lite_meta.json"),
+        ("GLIE-GT-Lite-RR", CKPT_DIR / "glie_gt_lite_rr_meta.json"),
+        ("GLIE-GT-MemF", CKPT_DIR / "glie_gt_mem_f_meta.json"),
+    ):
+        if offline_times.get(m_k) is None and ck_p.exists():
+            offline_times[m_k] = json.loads(ck_p.read_text(encoding="utf-8")).get("train_sec")
     artifacts.append(_save(run_dir, "training_meta.json", {
         "offline_times": offline_times,
         "extra_ckpts": orig_meta,
         "lite_distill_meta": lite_meta,
+        "rr_lite_meta": rr_lite_meta,
         "mem_f_meta": mem_f_meta,
     }))
+
+    artifact_provenance: Dict[str, Any] = {}
+    for fname in artifacts:
+        if fname in (
+            "multi_checkpoint_variance.json", "budget_by_block.json", "hop_analysis.json",
+            "block_overlap_rescoring.json", "causal_bridge_validation.json",
+            "win_loss_dissection.json", "fairness_extension.json",
+        ):
+            artifact_provenance[fname] = {"status": "reused", "source_run": prev_run.name}
+        elif fname in ("three_changes_results.json", "preregistered_unseen_hypotheses.json", "touplegdd_results.json", "touplegdd_finetuned_results.json", "cuda_gpu_timings.json", "cuda_gpu_timings_v2.json", "large_network_rr_benchmark.json"):
+            artifact_provenance[fname] = {"status": "imported_results_json", "source": f"results/{fname}"}
+        else:
+            artifact_provenance[fname] = {"status": "fresh", "source_run": run_dir.name}
 
     # Load all frozen checkpoints AFTER training completes
     glie, glie_gt, _ = load_trained_models()
@@ -833,9 +859,11 @@ def main() -> None:
     # Step 2: Prospective Dynamic Suite & Matched Static Suite
     if fast_resume and (reuse_2 / "prospective_dynamic.json").exists():
         prospective = json.loads((reuse_2 / "prospective_dynamic.json").read_text(encoding="utf-8"))
+        artifact_provenance["prospective_dynamic.json"] = {"status": "reused", "source_run": reuse_2.name}
         print(f"[master-suite] Reusing verified prospective_dynamic.json from {reuse_2.name}", flush=True)
     elif fast_resume and (reuse_1 / "prospective_dynamic.json").exists():
         prospective = json.loads((reuse_1 / "prospective_dynamic.json").read_text(encoding="utf-8"))
+        artifact_provenance["prospective_dynamic.json"] = {"status": "reused", "source_run": reuse_1.name}
         print(f"[master-suite] Reusing verified prospective_dynamic.json from {reuse_1.name}", flush=True)
     else:
         prospective = run_prospective_suite(
@@ -843,21 +871,26 @@ def main() -> None:
             window_modes=("equal_events", "equal_duration"),
             mc_worlds_per_block=200,
         )
+        artifact_provenance["prospective_dynamic.json"] = {"status": "fresh", "source_run": run_dir.name}
     artifacts.append(_save(run_dir, "prospective_dynamic.json", prospective))
 
     if fast_resume and (reuse_2 / "matched_benchmarks.json").exists():
         matched = json.loads((reuse_2 / "matched_benchmarks.json").read_text(encoding="utf-8"))
+        artifact_provenance["matched_benchmarks.json"] = {"status": "reused", "source_run": reuse_2.name}
         print(f"[master-suite] Reusing verified matched_benchmarks.json from {reuse_2.name}", flush=True)
     elif fast_resume and (reuse_1 / "matched_benchmarks.json").exists():
         matched = json.loads((reuse_1 / "matched_benchmarks.json").read_text(encoding="utf-8"))
+        artifact_provenance["matched_benchmarks.json"] = {"status": "reused", "source_run": reuse_1.name}
         print(f"[master-suite] Reusing verified matched_benchmarks.json from {reuse_1.name}", flush=True)
     else:
         matched = run_matched_static_and_cross_regime(offline_times, num_threads=1)
+        artifact_provenance["matched_benchmarks.json"] = {"status": "fresh", "source_run": run_dir.name}
     artifacts.append(_save(run_dir, "matched_benchmarks.json", matched))
 
     # Step 3: Corrected 2x2 factorial verdict with Holm-Bonferroni & retention min/max/>5%
     if fast_resume and (reuse_2 / "factorial_2x2_verdict.json").exists():
         fv_payload = json.loads((reuse_2 / "factorial_2x2_verdict.json").read_text(encoding="utf-8"))
+        artifact_provenance["factorial_2x2_verdict.json"] = {"status": "reused", "source_run": reuse_2.name}
         print(f"[master-suite] Reusing verified factorial_2x2_verdict.json from {reuse_2.name}", flush=True)
     else:
         school = evaluate_school_2x2(glie_gt, reps=3)
@@ -874,27 +907,33 @@ def main() -> None:
             "snap_k15": snap_k15,
             "verdict": verdict,
         }
+        artifact_provenance["factorial_2x2_verdict.json"] = {"status": "fresh", "source_run": run_dir.name}
     (RESULTS_DIR / "factorial_2x2_verdict.json").write_text(json.dumps(fv_payload, indent=2), encoding="utf-8")
     artifacts.append(_save(run_dir, "factorial_2x2_verdict.json", fv_payload))
 
     # Step 4: Adaptive Block, Hybrid, Lite+Distillation, CSR study
     if fast_resume and (reuse_2 / "adaptive_hybrid_lite_distill.json").exists():
         adapt_res = json.loads((reuse_2 / "adaptive_hybrid_lite_distill.json").read_text(encoding="utf-8"))
+        artifact_provenance["adaptive_hybrid_lite_distill.json"] = {"status": "reused", "source_run": reuse_2.name}
         print(f"[master-suite] Reusing verified adaptive_hybrid_lite_distill.json from {reuse_2.name}", flush=True)
     else:
         adapt_res = run_adaptive_hybrid_lite_study(glie_gt, glie_lite, glie_distilled)
+        artifact_provenance["adaptive_hybrid_lite_distill.json"] = {"status": "fresh", "source_run": run_dir.name}
     artifacts.append(_save(run_dir, "adaptive_hybrid_lite_distill.json", adapt_res))
 
     # Step 5: Memory A..F decomposition, prefix horizon L_hist, 5-seed objective study
     mem_af = run_memory_decomposition_af_and_history(glie_gt, glie_mem_f)
+    artifact_provenance["memory_af_and_5seed.json"] = {"status": "fresh", "source_run": run_dir.name}
     artifacts.append(_save(run_dir, "memory_af_and_5seed.json", {**mem_af, "five_seed_objective_study": five_seed_obj}))
 
     # Step 6: Sweeps (k, p, gate_hops)
     sweeps = run_parameter_sweeps(glie_gt, glie_lite, glie_distilled)
+    artifact_provenance["sweeps_and_rss.json"] = {"status": "fresh", "source_run": run_dir.name}
     artifacts.append(_save(run_dir, "sweeps_and_rss.json", sweeps))
 
     # Step 7: ONE-SHOT frozen evaluation on p2p-Gnutella08, soc-sign-bitcoinotc, wiki-talk-temporal
     unseen = run_one_shot_unseen_evaluation(glie, glie_gt, glie_lite, glie_distilled, glie_mem_f)
+    artifact_provenance["unseen_frozen_eval.json"] = {"status": "fresh", "source_run": run_dir.name}
     artifacts.append(_save(run_dir, "unseen_frozen_eval.json", unseen))
 
     total_sec = round(time.perf_counter() - t_start, 2)
@@ -914,6 +953,7 @@ def main() -> None:
             "total_suite_sec": total_sec,
         },
         artifacts=artifacts,
+        artifact_provenance=artifact_provenance,
     )
     print(f"\n[master-suite] ALL DONE in {total_sec}s -> {run_dir}", flush=True)
 
