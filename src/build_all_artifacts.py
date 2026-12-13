@@ -870,14 +870,14 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
 
     # 14. External RL SOTA (S2V-DQN, ToupleGDD) & Matched Tesla T4 GPU Scaling Table
     lines_tg = [
-        r"\begin{table}[t]",
+        r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{External DRL Baselines (\texttt{S2V-DQN}, \texttt{ToupleGDD}, Finetuned) \& Matched GPU Results.}",
+        r"\caption{Same-VM Google Colab Tesla T4 GPU vs.\ CPU Solvers ($k=20$, Peak VRAM MB) and External PyG DRL Baselines.}",
         r"\label{tab:external_gpu}",
-        r"\setlength{\tabcolsep}{2.8pt}",
+        r"\setlength{\tabcolsep}{3.0pt}",
         r"\footnotesize",
-        r"\resizebox{\columnwidth}{!}{%",
-        r"\begin{tabular}{lcccc}",
+        r"\resizebox{\textwidth}{!}{%",
+        r"\begin{tabular}{lccccc}",
         r"\toprule",
     ]
     tg_pre = data.get("touplegdd_pre")
@@ -885,8 +885,8 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     gpu_v2 = data.get("gpu_v2")
     if gpu_v2 and "static_wc_k20" in gpu_v2:
         lines_tg.extend([
-            r"\multicolumn{5}{l}{\textit{(a) Same-VM Google Colab Tesla T4 GPU vs.\ CPU Solvers ($k=20$, Peak VRAM MB)}} \\",
-            r"Dataset & \texttt{IMM (C++)} & \texttt{CELF (FW)} & \texttt{GLIE-GT (Adapt)} & \texttt{Lite-Hybrid} \\",
+            r"\multicolumn{6}{l}{\textit{(a) Same-VM Tesla T4 GPU vs.\ Matched Linux CPU Solvers ($k=20$, Median Latency / Peak GPU VRAM)}} \\",
+            r"Dataset & \texttt{IMM (C++ -O3)} & \texttt{CELF (FW)} & \texttt{GLIE-GT (Adapt)} & \texttt{Lite (Adapt, VRAM)} & \texttt{Lite-Hybrid (VRAM)} \\",
             r"\midrule",
         ])
         for ds_g, blk_g in gpu_v2["static_wc_k20"].items():
@@ -894,29 +894,31 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
             im_g = mm.get("IMM (C++ -O3)", {})
             ce_g = mm.get("CELF (FW)", {})
             ad_g = mm.get("GLIE-GT (Adapt)", {})
+            la_g = mm.get("GLIE-GT-Lite (Adapt)", {})
             lh_g = mm.get("GLIE-GT-Lite (Hybrid)", {})
             lines_tg.append(
                 f"\\texttt{{{_tex_escape(ds_g)}}} & {im_g.get('spread',0):.1f} ({im_g.get('median_sec',0):.2f}s) & "
                 f"{ce_g.get('spread',0):.1f} ({ce_g.get('median_sec',0):.2f}s) & "
                 f"{ad_g.get('spread',0):.1f} ({ad_g.get('median_sec',0):.2f}s) & "
-                f"{lh_g.get('spread',0):.1f} ({lh_g.get('median_sec',0):.2f}s) \\\\"
+                f"{la_g.get('spread',0):.1f} ({la_g.get('median_sec',0):.2f}s, {la_g.get('cuda_peak_mb',0):.0f}M) & "
+                f"{lh_g.get('spread',0):.1f} ({lh_g.get('median_sec',0):.2f}s, {lh_g.get('cuda_peak_mb',0):.0f}M) \\\\"
             )
     if tg_pre and tg_ft:
         lines_tg.extend([
             r"\midrule",
-            r"\multicolumn{5}{l}{\textit{(b) External PyG DRL Baselines ($k=20$, 5-Seed Mean Spread)}} \\",
-            r"Graph & \texttt{S2V-DQN} & \texttt{ToupleGDD} & \texttt{ToupleGDD-FT} & \texttt{Lite-Hyb (10K)} \\",
+            r"\multicolumn{6}{l}{\textit{(b) External PyG DRL Baselines ($k=20$, Mean Spread)}} \\",
+            r"Graph & \texttt{S2V-DQN (5-seed)} & \texttt{ToupleGDD} & \texttt{ToupleGDD-FT} & \texttt{GLIE-GT-Lite (Hybrid)} & \\",
             r"\midrule",
         ])
         for ds_e in ("ego-Facebook", "Wiki-Vote", "CA-HepTh", "CA-GrQc"):
-            s2v = tg_pre["static_wc"].get(ds_e, {}).get("S2V-DQN", {}).get("spread_mean", 0.0)
-            tgp = tg_pre["static_wc"].get(ds_e, {}).get("ToupleGDD", {}).get("spread_mean", 0.0)
+            s2v = tg_pre.get(ds_e, {}).get("S2V-DQN", {}).get("mean_5seed", 0.0)
+            tgp = tg_pre.get(ds_e, {}).get("ToupleGDD", {}).get("mean_5seed", 0.0)
             tgf = tg_ft["eval"].get(ds_e, {}).get("mean_5seed", 0.0)
             ours_v = matched["static_paired_10k"][ds_e]["methods"].get(
                 "GLIE-GT-Lite (Hybrid)", matched["static_paired_10k"][ds_e]["methods"]["GLIE-GT Hybrid"]
             )["mean_10k"]
-            lines_tg.append(f"\\texttt{{{_tex_escape(ds_e)}}} & {s2v:.2f} & {tgp:.2f} & {tgf:.2f} & \\textbf{{{ours_v:.2f}}} \\\\")
-    lines_tg.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table}"])
+            lines_tg.append(f"\\texttt{{{_tex_escape(ds_e)}}} & {s2v:.2f} & {tgp:.2f} & {tgf:.2f} & \\textbf{{{ours_v:.2f}}} & \\\\")
+    lines_tg.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
     (TABLES_DIR / "tab_external_and_gpu.tex").write_text(_stamp(lines_tg), encoding="utf-8")
 
     # 15. Large-Scale CSR + Parallel RR Coverage Benchmark (including YouTube 1.13M & Structural-RR ablation)
