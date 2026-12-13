@@ -701,14 +701,24 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         ls_sp = lc["GLIE-GT-Lite (Spread, 24.7K)"]
         ls_di = lc["GLIE-GT-Lite (Distilled, 24.7K)"]
         lhy = hc.get("GLIE-GT-Lite (Hybrid)", hc["GLIE-GT Hybrid (k=100)"])
+        cells = [
+            hc["Degree-Filter-100 + CELF"],
+            hc["CELF (Deg-250)"],
+            hc["IMM (C++ -O3)"],
+            lhy,
+            ls_sp,
+            ls_di,
+        ]
+        best_m = max(c["mean_2k"] for c in cells)
+        def _fmt_ahl(c: Dict[str, Any]) -> str:
+            v = f"{c['mean_2k']:.2f}"
+            if abs(c["mean_2k"] - best_m) < 1e-6:
+                v = f"\\textbf{{{v}}}"
+            return f"{v} ({c['runtime_sec']:.2f}s)"
         lines_ahl.append(
             f"\\texttt{{{_tex_escape(ds_s)}}} & "
-            f"{hc['Degree-Filter-100 + CELF']['mean_2k']:.2f} ({hc['Degree-Filter-100 + CELF']['runtime_sec']:.2f}s) & "
-            f"{hc['CELF (Deg-250)']['mean_2k']:.2f} ({hc['CELF (Deg-250)']['runtime_sec']:.2f}s) & "
-            f"{hc['IMM (C++ -O3)']['mean_2k']:.2f} ({hc['IMM (C++ -O3)']['runtime_sec']:.2f}s) & "
-            f"\\textbf{{{lhy['mean_2k']:.2f}}} ({lhy['runtime_sec']:.2f}s) & "
-            f"{ls_sp['mean_2k']:.2f} ({ls_sp['runtime_sec']:.2f}s) & "
-            f"{ls_di['mean_2k']:.2f} ({ls_di['runtime_sec']:.2f}s) & {ls_sp['speedup_vs_full']:.2f}$\\times$ \\\\"
+            + " & ".join(_fmt_ahl(c) for c in cells)
+            + f" & {ls_sp['speedup_vs_full']:.2f}$\\times$ \\\\"
         )
     if "synthetic_adaptive_threshold_sweep" in ah:
         syn = ah["synthetic_adaptive_threshold_sweep"]
@@ -932,9 +942,9 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
             r"\setlength{\tabcolsep}{3.0pt}",
             r"\footnotesize",
             r"\resizebox{\textwidth}{!}{%",
-            r"\begin{tabular}{llccccccc}",
+            r"\begin{tabular}{llcccccccc}",
             r"\toprule",
-            r"Network ($|V|, |E|$) & Metric & \texttt{Degree} & \texttt{CELF-300 (CSR)} & \texttt{IMM (CSR, 1T)} & \texttt{Struct-RR (1T)} & \texttt{2Hop-RR (1T)} & \texttt{GLIE-GT-RR (1T)} & \texttt{GLIE-GT-RR (8T)} \\",
+            r"Network ($|V|, |E|$) & Metric & \texttt{Degree} & \texttt{CELF-300} & \texttt{IMM (1T)} & \texttt{IMM (8T)} & \texttt{Struct-RR} & \texttt{2Hop-RR} & \texttt{GT-RR (1T)} & \texttt{GT-RR (8T)} \\",
             r"\midrule",
         ]
         n_map = [
@@ -948,21 +958,28 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
             if net_k not in lrr["networks"]:
                 continue
             mm = lrr["networks"][net_k]["methods"]
-            c_deg = mm["Degree"]
-            c_ce = mm["CELF-300 (C++ CSR)"]
-            c_im = mm["IMM (C++ CSR, 1T)"]
-            c_st = mm["Structural-RR (1T, NoNeural)"]
-            c_2h = mm["TwoHop-300 RR (1T, NoNeural)"]
-            c_g1 = mm["GLIE-GT-RR (1T)"]
-            c_g8 = mm.get("GLIE-GT-RR (8T)", c_g1)
-            lines_lr.append(
-                f"\\texttt{{{_tex_escape(net_k)}}} & Spread & {c_deg['mean_spread']:,.1f} & {c_ce['mean_spread']:,.1f} & {c_im['mean_spread']:,.1f} & "
-                f"{c_st['mean_spread']:,.1f} & {c_2h['mean_spread']:,.1f} & {c_g1['mean_spread']:,.1f} & \\textbf{{{c_g8['mean_spread']:,.1f}}} \\\\"
-            )
-            lines_lr.append(
-                f"\\quad ({sz_s}) & Time(s) & {c_deg['runtime_sec']:.3f} & {c_ce['runtime_sec']:.3f} & {c_im['runtime_sec']:.3f} & "
-                f"{c_st['runtime_sec']:.3f} & {c_2h['runtime_sec']:.3f} & {c_g1['runtime_sec']:.3f} & \\textbf{{{c_g8['runtime_sec']:.3f}}} \\\\"
-            )
+            cols_lr = [
+                mm["Degree"],
+                mm["CELF-300 (C++ CSR)"],
+                mm["IMM (C++ CSR, 1T)"],
+                mm.get("IMM (C++ CSR, 8T)", mm["IMM (C++ CSR, 1T)"]),
+                mm["Structural-RR (1T, NoNeural)"],
+                mm["TwoHop-300 RR (1T, NoNeural)"],
+                mm["GLIE-GT-RR (1T)"],
+                mm.get("GLIE-GT-RR (8T)", mm["GLIE-GT-RR (1T)"]),
+            ]
+            best_sp_lr = max(c["mean_spread"] for c in cols_lr)
+            best_t_solver = min(c["runtime_sec"] for c in cols_lr[1:])  # fastest exact/RR solver (excl. Deg heuristic)
+            sp_cells = [
+                f"\\textbf{{{c['mean_spread']:,.1f}}}" if abs(c["mean_spread"] - best_sp_lr) < 1e-6 else f"{c['mean_spread']:,.1f}"
+                for c in cols_lr
+            ]
+            t_cells = [
+                (f"\\textbf{{{c['runtime_sec']:.3f}}}" if (idx > 0 and abs(c["runtime_sec"] - best_t_solver) < 1e-6) else f"{c['runtime_sec']:.3f}")
+                for idx, c in enumerate(cols_lr)
+            ]
+            lines_lr.append(f"\\texttt{{{_tex_escape(net_k)}}} & Spread & " + " & ".join(sp_cells) + r" \\")
+            lines_lr.append(f"\\quad ({sz_s}) & Time(s) & " + " & ".join(t_cells) + r" \\")
         lines_lr.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
         (TABLES_DIR / "tab_large_network_rr.tex").write_text(_stamp(lines_lr), encoding="utf-8")
 

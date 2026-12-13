@@ -21,8 +21,8 @@ Benchmark & Metric & $b=1$ & $b=4$ (Ret.\,\%) & $b=8$ (Ret.\,\%) & Adaptive (Ret
 Static Graph & \texttt{Deg-100+CELF} & \texttt{FW-CELF} & \texttt{IMM (C++)} & \texttt{Hybrid (k=100)} & \texttt{Lite-Spread} & \texttt{Lite-Distilled} & Lite Speedup \\
 \midrule
 \texttt{ego-Facebook} & 1091.63 (0.79s) & 1206.10 (1.40s) & 1206.80 (0.40s) & \textbf{1207.83} (2.47s) & 1193.17 (6.72s) & 1193.17 (5.65s) & 2.46$\times$ \\
-\texttt{Wiki-Vote} & 455.05 (0.41s) & 455.05 (0.66s) & 453.41 (0.07s) & \textbf{443.65} (1.40s) & 455.47 (5.54s) & 455.47 (5.50s) & 2.90$\times$ \\
-\texttt{CA-HepTh} & 487.86 (0.57s) & 487.86 (0.86s) & 489.44 (0.06s) & \textbf{488.61} (1.46s) & 473.45 (0.81s) & 476.97 (0.86s) & 3.67$\times$ \\
+\texttt{Wiki-Vote} & 455.05 (0.41s) & 455.05 (0.66s) & 453.41 (0.07s) & 443.65 (1.40s) & \textbf{455.47} (5.54s) & \textbf{455.47} (5.50s) & 2.90$\times$ \\
+\texttt{CA-HepTh} & 487.86 (0.57s) & 487.86 (0.86s) & \textbf{489.44} (0.06s) & 488.61 (1.46s) & 473.45 (0.81s) & 476.97 (0.86s) & 3.67$\times$ \\
 \texttt{CA-GrQc} & 285.73 (0.39s) & 359.12 (0.53s) & 359.72 (0.05s) & \textbf{359.87} (0.87s) & 349.08 (0.72s) & 340.17 (0.43s) & 2.46$\times$ \\
 \midrule
 \multicolumn{8}{l}{\textit{(c) Synthetic Val Ablation (No Real Leakage):} tau=0.10,h1: 100.0\% (0.07s) | tau=0.25,h1: 99.7\% (0.06s) | tau=0.40,h1: 99.4\% (0.05s) | tau=0.60,h1: 99.5\% (0.03s) | tau=0.25,h1,lam=0.15: 100.1\% (0.06s) | tau=0.25,h2,lam=0.15: 89.6\% (0.08s)} \\
