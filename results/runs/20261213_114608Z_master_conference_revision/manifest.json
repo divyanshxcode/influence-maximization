@@ -1,11 +1,11 @@
 {
   "run_id": "20261213_114608Z_master_conference_revision",
   "tag": "master_conference_revision",
-  "created_utc": "2026-12-13T11:46:08.063601+00:00",
-  "timestamp_unix": 1797162368.063607,
+  "created_utc": "2026-12-13T11:47:17.710972+00:00",
+  "timestamp_unix": 1797162437.711062,
   "git": {
-    "commit": "4fa915daabd91055e44ea9381c7f876a45683ea2",
-    "dirty": true
+    "commit": "0fae1eb6784963d35d72d6889c1b1376ad5796b4",
+    "dirty": false
   },
   "hardware": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",
