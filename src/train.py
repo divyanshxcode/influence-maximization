@@ -1045,11 +1045,11 @@ def run_controlled_5seed_objective_study(
 def _eval_selection_gain_on_traps(
     model: nn.Module,
     val_traps: List[nx.DiGraph],
-    k: int = 8,
+    k: int = 10,
     eval_trials: int = 200,
     seed: int = 999,
 ) -> Dict[str, float]:
-    """Evaluate downstream RR selection reach vs Structural-RR (NoNeural) on overlap-trap graphs."""
+    """Evaluate downstream RR+Swap selection reach vs Structural-RR+Swap on overlap-trap graphs."""
     from src.rr_native import build_fwd_rev_csr, paired_spread_csr_eval
 
     model.eval()
@@ -1061,20 +1061,22 @@ def _eval_selection_gain_on_traps(
         fwd, rev = build_fwd_rev_csr(G)
         s_nn, _, info_nn = glie_gt_rr_select(
             model, fwd_csr=fwd, rev_csr=rev, k=k,
-            neural_k=min(24, max(8, G.number_of_nodes() // 6)),
-            two_hop_k=min(16, max(6, G.number_of_nodes() // 10)),
-            deg_k=min(8, max(4, G.number_of_nodes() // 20)),
-            pr_k=min(8, max(4, G.number_of_nodes() // 20)),
-            use_neural=True, fixed_rr=2500, num_threads=2, seed=seed + gi,
+            neural_k=min(32, max(10, G.number_of_nodes() // 10)),
+            two_hop_k=min(24, max(8, G.number_of_nodes() // 15)),
+            deg_k=min(10, max(4, G.number_of_nodes() // 30)),
+            pr_k=min(10, max(4, G.number_of_nodes() // 30)),
+            use_neural=True, fixed_rr=2500, num_threads=4, seed=seed + gi,
+            overlap_swap=True, swap_rounds=2, swap_trials=60,
         )
         s_st, _, _ = glie_gt_rr_select(
             None, fwd_csr=fwd, rev_csr=rev, k=k,
-            two_hop_k=min(32, max(12, G.number_of_nodes() // 5)),
-            deg_k=min(12, max(6, G.number_of_nodes() // 12)),
-            pr_k=min(12, max(6, G.number_of_nodes() // 12)),
-            use_neural=False, fixed_rr=2500, num_threads=2, seed=seed + gi,
+            two_hop_k=min(48, max(16, G.number_of_nodes() // 8)),
+            deg_k=min(14, max(6, G.number_of_nodes() // 20)),
+            pr_k=min(14, max(6, G.number_of_nodes() // 20)),
+            use_neural=False, fixed_rr=2500, num_threads=4, seed=seed + gi,
+            overlap_swap=True, swap_rounds=2, swap_trials=60,
         )
-        mat = paired_spread_csr_eval(fwd, [s_nn, s_st], trials=eval_trials, seed=seed + gi * 31, num_threads=2)
+        mat = paired_spread_csr_eval(fwd, [s_nn, s_st], trials=eval_trials, seed=seed + gi * 31, num_threads=4)
         m_nn = float(mat[0].mean())
         m_st = float(mat[1].mean())
         sp_neural.append(m_nn)
@@ -1082,55 +1084,24 @@ def _eval_selection_gain_on_traps(
         gains.append(m_nn - m_st)
         n_unique_in_final += int(info_nn.get("neural_selected_count", 0))
     return {
-        "neural_rr_mean": round(float(np.mean(sp_neural)), 4),
-        "structural_rr_mean": round(float(np.mean(sp_struct)), 4),
-        "mean_gain_over_structural": round(float(np.mean(gains)), 4),
+        "neural_rr_swap_mean": round(float(np.mean(sp_neural)), 4),
+        "structural_rr_swap_mean": round(float(np.mean(sp_struct)), 4),
+        "mean_gain_over_structural_swap": round(float(np.mean(gains)), 4),
         "neural_only_selected_total": int(n_unique_in_final),
     }
 
 
-def train_glie_gt_rr_lite(
-    force_retrain: bool = False,
-    epochs: int = 35,
-    seed: int = 42,
+def _train_one_rr_lite_seed(
+    seed: int,
+    epochs: int,
+    train_data,
+    val_data,
+    tom_train,
+    marg_all,
+    trap_val: List[nx.DiGraph],
+    save_path: Path,
 ) -> Dict[str, Any]:
-    """
-    Train `glie_gt_lite_rr.pt` (`d=32, 2L, 2H`, 24,665 params) across all 7 extended synthetic
-    topologies PLUS 200-420 node community overlap-trap graphs under balanced objective
-    L = 0.4*L_spread + 0.4*L_ranking + 0.2*L_marginal, selecting the best checkpoint by
-    downstream selection spread gain on held-out synthetic overlap traps (jointly with MAE).
-    """
-    CKPT_DIR.mkdir(parents=True, exist_ok=True)
-    p_rr = CKPT_DIR / "glie_gt_lite_rr.pt"
-    if (not force_retrain) and p_rr.exists():
-        m = build_glie_gt_lite()
-        saved = _read_ckpt_meta(p_rr)
-        return {
-            "params": sum(p.numel() for p in m.parameters()),
-            "train_sec": saved.get("train_sec"),
-            "best_val_mae": saved.get("best_val_mae"),
-            "val_selection_gain": saved.get("val_selection_gain"),
-            "ckpt": str(p_rr),
-            "retrained": False,
-        }
-
-    t0_all = time.perf_counter()
-    graphs = generate_synthetic_training_graphs(
-        num_graphs=70, min_nodes=65, max_nodes=260, seed=77, extended_families=True
-    )
-    trap_all = generate_overlap_trap_graphs(num_graphs=24, min_nodes=200, max_nodes=400, seed=909)
-    trap_train, trap_val = trap_all[:14], trap_all[14:]
-    train_graphs = graphs[:56] + trap_train
-    val_graphs = graphs[56:]
-
-    train_data = build_synthetic_dataset(train_graphs, samples_per_graph=16, mc_sims=180, seed=107)
-    val_data = build_synthetic_dataset(val_graphs, samples_per_graph=16, mc_sims=180, seed=207)
-    temp_seqs = generate_synthetic_temporal_sequences(num_sequences=12, num_steps=4, num_nodes=120, seed=307)
-    tom_train = build_prospective_tomorrow_dataset(temp_seqs, samples_per_step=10, mc_sims=160, seed=407)
-    _, distill_marg = build_teacher_distillation_dataset(train_graphs[:40], k_steps=8, cand_top_m=12, mc_sims=150, seed=557)
-    contrast_extra = build_marginal_contrastive_dataset(num_graphs=26, pairs_per_graph=6, mc_sims=160, seed=657)
-    marg_all = distill_marg + contrast_extra
-
+    t0_s = time.perf_counter()
     torch.manual_seed(seed)
     model = build_glie_gt_lite()
     optimizer = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=1e-4)
@@ -1183,13 +1154,12 @@ def train_glie_gt_rr_lite(
         if val_mae < best_val_mae:
             best_val_mae = val_mae
         if epoch == 7 or epoch % 7 == 0 or epoch == epochs:
-            sel_eval = _eval_selection_gain_on_traps(model, trap_val, k=8, eval_trials=200, seed=1400 + seed)
-            # Composite checkpoint score: reward downstream selection spread gain & penalize MAE drift
-            ckpt_score = sel_eval["neural_rr_mean"] - 0.10 * val_mae
+            sel_eval = _eval_selection_gain_on_traps(model, trap_val, k=10, eval_trials=200, seed=1400 + seed)
+            ckpt_score = sel_eval["neural_rr_swap_mean"] - 0.15 * val_mae
             print(
-                f"[GLIE-GT-Lite-RR] Epoch {epoch:02d}/{epochs} | val_mae={val_mae:.3f} | "
-                f"trap_nn={sel_eval['neural_rr_mean']:.2f} vs struct={sel_eval['structural_rr_mean']:.2f} "
-                f"(gain={sel_eval['mean_gain_over_structural']:+.2f})",
+                f"[GLIE-GT-Lite-RR s={seed}] Ep {epoch:02d}/{epochs} | val_mae={val_mae:.3f} | "
+                f"swap_nn={sel_eval['neural_rr_swap_mean']:.2f} vs swap_st={sel_eval['structural_rr_swap_mean']:.2f} "
+                f"(gain={sel_eval['mean_gain_over_structural_swap']:+.2f})",
                 flush=True,
             )
             if ckpt_score > best_score:
@@ -1199,22 +1169,101 @@ def train_glie_gt_rr_lite(
 
     if best_state is not None:
         model.load_state_dict(best_state)
-    torch.save(model.state_dict(), p_rr)
-    train_sec = round(time.perf_counter() - t0_all, 2)
+    torch.save(model.state_dict(), save_path)
     meta = {
-        "model": "glie_gt_lite_rr",
+        "model": save_path.stem,
         "params": sum(p.numel() for p in model.parameters()),
-        "train_sec": train_sec,
+        "train_sec": round(time.perf_counter() - t0_s, 2),
         "best_val_mae": round(float(best_val_mae), 4),
-        "val_selection_gain": best_sel_meta.get("mean_gain_over_structural"),
-        "val_trap_neural_rr": best_sel_meta.get("neural_rr_mean"),
-        "val_trap_structural_rr": best_sel_meta.get("structural_rr_mean"),
+        "val_selection_gain_swap": best_sel_meta.get("mean_gain_over_structural_swap"),
+        "val_trap_neural_swap": best_sel_meta.get("neural_rr_swap_mean"),
+        "val_trap_structural_swap": best_sel_meta.get("structural_rr_swap_mean"),
         "loss_weights": [0.4, 0.4, 0.2],
-        "train_graph_count": len(train_graphs),
-        "val_trap_count": len(trap_val),
         "epochs": epochs,
         "seed": seed,
+        "ckpt": str(save_path),
+        "retrained": True,
+    }
+    _write_ckpt_meta(save_path, meta)
+    return meta
+
+
+def train_glie_gt_rr_lite(
+    force_retrain: bool = False,
+    epochs: int = 28,
+    seed: int = 42,
+    extra_seeds: Tuple[int, ...] = (42, 123, 456, 789, 999),
+) -> Dict[str, Any]:
+    """
+    Train `glie_gt_lite_rr.pt` (`d=32, 2L, 2H`, 24,665 params) AND 5 independent seed
+    checkpoints (`glie_gt_lite_rr_s{seed}.pt`) across multi-scale synthetic topologies
+    (100-500 nodes, 500-2,000 node community/overlap traps, and 2,000-4,000 node
+    large-community validation/training graphs) under L = 0.4*L_spread + 0.4*L_rank + 0.2*L_marginal.
+    """
+    CKPT_DIR.mkdir(parents=True, exist_ok=True)
+    p_rr = CKPT_DIR / "glie_gt_lite_rr.pt"
+    need_seeds = [s for s in extra_seeds if force_retrain or not (CKPT_DIR / f"glie_gt_lite_rr_s{s}.pt").exists()]
+    if (not force_retrain) and p_rr.exists() and not need_seeds:
+        m = build_glie_gt_lite()
+        saved = _read_ckpt_meta(p_rr)
+        return {
+            "params": sum(p.numel() for p in m.parameters()),
+            "train_sec": saved.get("train_sec"),
+            "best_val_mae": saved.get("best_val_mae"),
+            "val_selection_gain_swap": saved.get("val_selection_gain_swap"),
+            "per_seed_meta": saved.get("per_seed_meta", {}),
+            "ckpt": str(p_rr),
+            "retrained": False,
+        }
+
+    # Multi-scale synthetic training & disjoint validation (100..500, 500..2,000, 2,000..4,000)
+    g_small = generate_synthetic_training_graphs(num_graphs=48, min_nodes=100, max_nodes=480, seed=77, extended_families=True)
+    g_med = generate_overlap_trap_graphs(num_graphs=12, min_nodes=500, max_nodes=1800, seed=911, num_communities=6)
+    g_large = generate_overlap_trap_graphs(num_graphs=4, min_nodes=2000, max_nodes=3800, seed=921, num_communities=8)
+    trap_val = generate_overlap_trap_graphs(num_graphs=6, min_nodes=500, max_nodes=1600, seed=955, num_communities=6)
+
+    train_graphs = g_small[:38] + g_med + g_large[:3]
+    val_graphs = g_small[38:] + g_large[3:]
+
+    train_data = build_synthetic_dataset(train_graphs, samples_per_graph=12, mc_sims=140, seed=107)
+    val_data = build_synthetic_dataset(val_graphs, samples_per_graph=12, mc_sims=140, seed=207)
+    temp_seqs = generate_synthetic_temporal_sequences(num_sequences=10, num_steps=4, num_nodes=140, seed=307)
+    tom_train = build_prospective_tomorrow_dataset(temp_seqs, samples_per_step=8, mc_sims=140, seed=407)
+    _, distill_marg = build_teacher_distillation_dataset(g_small[:24] + g_med[:4], k_steps=10, cand_top_m=12, mc_sims=120, seed=557)
+    contrast_extra = build_marginal_contrastive_dataset(num_graphs=24, pairs_per_graph=6, mc_sims=140, seed=657)
+    marg_all = distill_marg + contrast_extra
+
+    per_seed_meta: Dict[str, Dict[str, Any]] = {}
+    for s in extra_seeds:
+        p_s = CKPT_DIR / f"glie_gt_lite_rr_s{s}.pt"
+        if force_retrain or not p_s.exists():
+            sm = _train_one_rr_lite_seed(s, epochs, train_data, val_data, tom_train, marg_all, trap_val, p_s)
+            per_seed_meta[str(s)] = sm
+        else:
+            per_seed_meta[str(s)] = _read_ckpt_meta(p_s)
+
+    # Primary checkpoint uses seed=42 weights & records aggregate multi-scale metadata
+    p_primary = CKPT_DIR / f"glie_gt_lite_rr_s{seed}.pt"
+    if p_primary.exists():
+        import shutil
+        shutil.copy2(p_primary, p_rr)
+    primary_meta = per_seed_meta.get(str(seed), {})
+    meta = {
+        **primary_meta,
+        "model": "glie_gt_lite_rr",
         "ckpt": str(p_rr),
+        "train_graph_count": len(train_graphs),
+        "val_graph_count": len(val_graphs),
+        "val_trap_count": len(trap_val),
+        "scale_bands": ["100-480", "500-1800", "2000-3800"],
+        "per_seed_meta": {
+            k: {
+                "train_sec": v.get("train_sec"),
+                "best_val_mae": v.get("best_val_mae"),
+                "val_selection_gain_swap": v.get("val_selection_gain_swap"),
+            }
+            for k, v in per_seed_meta.items()
+        },
         "retrained": True,
     }
     _write_ckpt_meta(p_rr, meta)

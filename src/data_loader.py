@@ -497,30 +497,40 @@ def generate_overlap_trap_graphs(
     min_nodes: int = 200,
     max_nodes: int = 420,
     seed: int = 909,
+    num_communities: int = 4,
 ) -> List[nx.DiGraph]:
     """
-    Generate multi-community overlap-trap graphs (200-420 nodes) where one dense hub
-    cluster traps greedy structural heuristics into overlapping audiences, while
-    moderate-degree cross-community bridge vertices unlock separate clusters.
+    Generate multi-community overlap-trap graphs (scaling seamlessly from 200 to 5,000+ nodes)
+    where one dense hub cluster traps greedy structural heuristics into overlapping audiences,
+    while moderate-degree cross-community bridge vertices unlock separate clusters.
     """
     rng = np.random.default_rng(seed)
     graphs: List[nx.DiGraph] = []
+    C = max(3, int(num_communities))
     for i in range(num_graphs):
         n = int(rng.integers(min_nodes, max_nodes + 1))
-        c_big = max(40, int(0.46 * n))
-        c_rest = max(20, (n - c_big) // 3)
-        c_last = max(20, n - c_big - 2 * c_rest)
-        sizes = [c_big, c_rest, c_rest, c_last]
-        # Dense overlapping cliques inside Cluster 0, sparser distinct peripheral clusters
-        probs = [
-            [0.14, 0.004, 0.003, 0.003],
-            [0.004, 0.11, 0.006, 0.004],
-            [0.003, 0.006, 0.11, 0.006],
-            [0.003, 0.004, 0.006, 0.11],
-        ]
+        c_big = max(30, int(0.42 * n))
+        rem = max(C - 1, n - c_big)
+        c_each = max(12, rem // (C - 1))
+        sizes = [c_big] + [c_each] * (C - 2) + [max(12, rem - c_each * (C - 2))]
+        p_in_big = float(min(0.16, max(0.025, 16.0 / max(1, c_big))))
+        p_in_sm = float(min(0.14, max(0.03, 9.0 / max(1, c_each))))
+        p_out = float(min(0.008, max(0.0005, 0.8 / max(1, n))))
+        probs = []
+        for r in range(C):
+            row = []
+            for c in range(C):
+                if r == c:
+                    row.append(p_in_big if r == 0 else p_in_sm)
+                else:
+                    row.append(p_out)
+            probs.append(row)
         undir = nx.stochastic_block_model(sizes, probs, seed=int(seed + i * 17))
-        # Add sparse strategic bridge nodes connecting non-primary communities
-        offs = [0, sizes[0], sizes[0] + sizes[1], sizes[0] + sizes[1] + sizes[2]]
+        offs = []
+        cur = 0
+        for sz in sizes:
+            offs.append(cur)
+            cur += sz
         G = nx.DiGraph()
         G.add_nodes_from(range(sum(sizes)))
         for u, v in undir.edges():
@@ -532,10 +542,10 @@ def generate_overlap_trap_graphs(
             else:
                 G.add_edge(int(u), int(v))
                 G.add_edge(int(v), int(u))
-        for b_idx in range(3):
-            b_u = offs[b_idx + 1] + int(rng.integers(0, sizes[b_idx + 1]))
-            for tgt_c in range(4):
-                if tgt_c == b_idx + 1:
+        for b_idx in range(1, C):
+            b_u = offs[b_idx] + int(rng.integers(0, sizes[b_idx]))
+            for tgt_c in range(C):
+                if tgt_c == b_idx:
                     continue
                 t_v = offs[tgt_c] + int(rng.integers(0, sizes[tgt_c]))
                 G.add_edge(b_u, t_v)

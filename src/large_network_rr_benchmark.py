@@ -216,31 +216,57 @@ def run_mathoverflow_ablations(
     rev: csr_matrix,
     lite_rr: torch.nn.Module,
     rand_rr: torch.nn.Module,
+    lite_seed_models: Dict[int, torch.nn.Module],
     threads: int = 8,
     eval_trials: int = 1000,
 ) -> Dict[str, object]:
-    """Pool-size, fixed-RR budget, and k-budget ablations on MathOverflow under matched threads."""
+    """Thread, pool-size, fixed-RR, budget-k, diffusion-regime (WC/IC/LT), and 5-training-seed ablations."""
+    # 1. Thread scaling (1, 2, 4, 8)
+    thread_sweep = {}
+    for nt in (1, 2, 4, 8):
+        si, ti, _ = imm_csr_seeds(rev, 20, eps=0.25, seed=42, max_rr=60000, num_threads=nt)
+        sst, tst, _ = glie_gt_rr_select(None, fwd_csr=fwd, rev_csr=rev, k=20, use_neural=False, two_hop_k=150, deg_k=75, pr_k=75, num_threads=nt, seed=42)
+        snn, tnn, _ = glie_gt_rr_select(lite_rr, fwd_csr=fwd, rev_csr=rev, k=20, num_threads=nt, seed=42)
+        sns, tns, _ = glie_gt_rr_select(lite_rr, fwd_csr=fwd, rev_csr=rev, k=20, num_threads=nt, seed=42, overlap_swap=True, swap_trials=60)
+        ev_t = paired_spread_csr_eval(fwd, [si, sst, snn, sns], trials=eval_trials, seed=23319, num_threads=8)
+        thread_sweep[str(nt)] = {
+            "IMM": {"spread": round(float(ev_t[0].mean()), 2), "time": round(float(ti), 4)},
+            "Structural-RR": {"spread": round(float(ev_t[1].mean()), 2), "time": round(float(tst), 4)},
+            "GLIE-GT-RR": {"spread": round(float(ev_t[2].mean()), 2), "time": round(float(tnn), 4)},
+            "GLIE-GT-RR+Swap": {"spread": round(float(ev_t[3].mean()), 2), "time": round(float(tns), 4)},
+        }
+
+    # 2. Pool size sweep C in (100, 300, 600, 1000)
     pool_sweep = {}
-    for C in (100, 300, 600):
+    for C in (100, 300, 600, 1000):
         nk = max(10, C // 3)
         thk = max(10, C // 2)
         dk = max(5, (C - nk - thk) // 2)
         pk = max(5, C - nk - thk - dk)
         s_nn, t_nn, i_nn = glie_gt_rr_select(lite_rr, fwd_csr=fwd, rev_csr=rev, k=20, neural_k=nk, two_hop_k=thk, deg_k=dk, pr_k=pk, num_threads=threads, seed=42)
+        s_sw, t_sw, _ = glie_gt_rr_select(lite_rr, fwd_csr=fwd, rev_csr=rev, k=20, neural_k=nk, two_hop_k=thk, deg_k=dk, pr_k=pk, num_threads=threads, seed=42, overlap_swap=True, swap_trials=60)
         s_st, t_st, _ = glie_gt_rr_select(None, fwd_csr=fwd, rev_csr=rev, k=20, use_neural=False, two_hop_k=thk + nk // 2, deg_k=dk + nk // 4, pr_k=pk + C - (thk + nk // 2 + dk + nk // 4), num_threads=threads, seed=42)
-        ev = paired_spread_csr_eval(fwd, [s_nn, s_st], trials=eval_trials, seed=23319, num_threads=threads)
-        d_nn, ci_nn = _paired_ci_stats(ev[0], ev[1])
+        s_ss, t_ss, _ = glie_gt_rr_select(None, fwd_csr=fwd, rev_csr=rev, k=20, use_neural=False, two_hop_k=thk + nk // 2, deg_k=dk + nk // 4, pr_k=pk + C - (thk + nk // 2 + dk + nk // 4), num_threads=threads, seed=42, overlap_swap=True, swap_trials=60)
+        ev = paired_spread_csr_eval(fwd, [s_nn, s_sw, s_st, s_ss], trials=eval_trials, seed=23319, num_threads=threads)
+        d_nn, ci_nn = _paired_ci_stats(ev[0], ev[2])
+        d_sw, ci_sw = _paired_ci_stats(ev[1], ev[3])
         pool_sweep[str(C)] = {
             "glie_gt_rr_spread": round(float(ev[0].mean()), 2),
             "glie_gt_rr_time": round(float(t_nn), 4),
-            "structural_rr_spread": round(float(ev[1].mean()), 2),
+            "glie_gt_rr_swap_spread": round(float(ev[1].mean()), 2),
+            "glie_gt_rr_swap_time": round(float(t_sw), 4),
+            "structural_rr_spread": round(float(ev[2].mean()), 2),
             "structural_rr_time": round(float(t_st), 4),
+            "structural_rr_swap_spread": round(float(ev[3].mean()), 2),
+            "structural_rr_swap_time": round(float(t_ss), 4),
             "diff_nn_minus_struct": d_nn,
             "ci95_diff": ci_nn,
+            "diff_nnswap_minus_structswap": d_sw,
+            "ci95_diff_swap": ci_sw,
             "shortlist_size": int(i_nn["shortlist_size"]),
         }
 
-    # Fixed equal RR sample budget (fixed_rr = 20000, 8T)
+    # 3. Fixed equal RR sample budget (fixed_rr = 20000, 8T)
     s_imm_fx, t_imm_fx, _ = imm_csr_seeds(rev, 20, seed=42, max_rr=20000, num_threads=threads, fixed_rr=20000)
     s_str_fx, t_str_fx, _ = glie_gt_rr_select(None, fwd_csr=fwd, rev_csr=rev, k=20, use_neural=False, two_hop_k=150, deg_k=75, pr_k=75, num_threads=threads, seed=42, fixed_rr=20000)
     s_2h_fx, t_2h_fx, _ = glie_gt_rr_select(None, fwd_csr=fwd, rev_csr=rev, k=20, use_neural=False, two_hop_k=300, deg_k=0, pr_k=0, num_threads=threads, seed=42, fixed_rr=20000)
@@ -250,30 +276,107 @@ def run_mathoverflow_ablations(
     for idx, (nm, t_val) in enumerate([("IMM", t_imm_fx), ("Structural-RR", t_str_fx), ("TwoHop-300 RR", t_2h_fx), ("GLIE-GT-RR", t_nn_fx)]):
         fixed_rr_20k[nm] = {"spread": round(float(ev_fx[idx].mean()), 2), "time_sec": round(float(t_val), 4)}
 
-    # Seed budget sweep k in {5, 10, 20, 50, 100}
+    # 4. Seed budget sweep k in {5, 10, 20, 50, 100} across all 6 arms + IMM/CELF
     k_sweep = {}
-    two_h = csr_two_hop_scores(fwd)
-    th300 = np.argsort(-two_h, kind="stable")[: min(300, fwd.shape[0])].tolist()
+    two_h_full = csr_two_hop_scores(fwd)
     for kb in (5, 10, 20, 50, 100):
         s_i, ti, _ = imm_csr_seeds(rev, kb, eps=0.25, seed=42, max_rr=60000, num_threads=threads)
         t_c0 = time.perf_counter()
-        s_c, _, _ = celf_csr_seeds(fwd, np.argsort(-csr_two_hop_scores(fwd), kind="stable")[: min(max(300, kb * 5), fwd.shape[0])].tolist(), kb, mc_sims=100, seed=42)
+        s_c, _, _ = celf_csr_seeds(fwd, np.argsort(-two_h_full, kind="stable")[: min(max(300, kb * 5), fwd.shape[0])].tolist(), kb, mc_sims=100, seed=42)
         tc = time.perf_counter() - t_c0
         s_st, tst, _ = glie_gt_rr_select(None, fwd_csr=fwd, rev_csr=rev, k=kb, use_neural=False, two_hop_k=max(150, kb * 3), deg_k=75, pr_k=75, num_threads=threads, seed=42)
+        s_ss, tss, _ = glie_gt_rr_select(None, fwd_csr=fwd, rev_csr=rev, k=kb, use_neural=False, two_hop_k=max(150, kb * 3), deg_k=75, pr_k=75, num_threads=threads, seed=42, overlap_swap=True, swap_trials=60)
         s_rn, trn, _ = glie_gt_rr_select(rand_rr, fwd_csr=fwd, rev_csr=rev, k=kb, neural_k=max(100, kb * 2), two_hop_k=150, deg_k=25, pr_k=25, num_threads=threads, seed=42)
+        s_rns, trns, _ = glie_gt_rr_select(rand_rr, fwd_csr=fwd, rev_csr=rev, k=kb, neural_k=max(100, kb * 2), two_hop_k=150, deg_k=25, pr_k=25, num_threads=threads, seed=42, overlap_swap=True, swap_trials=60)
         s_nn, tnn, _ = glie_gt_rr_select(lite_rr, fwd_csr=fwd, rev_csr=rev, k=kb, neural_k=max(100, kb * 2), two_hop_k=150, deg_k=25, pr_k=25, num_threads=threads, seed=42)
-        ev_k = paired_spread_csr_eval(fwd, [s_i, s_c, s_st, s_rn, s_nn], trials=eval_trials, seed=23319 + kb, num_threads=threads)
+        s_nns, tnns, _ = glie_gt_rr_select(lite_rr, fwd_csr=fwd, rev_csr=rev, k=kb, neural_k=max(100, kb * 2), two_hop_k=150, deg_k=25, pr_k=25, num_threads=threads, seed=42, overlap_swap=True, swap_trials=60)
+        ev_k = paired_spread_csr_eval(fwd, [s_i, s_c, s_st, s_ss, s_rn, s_rns, s_nn, s_nns], trials=eval_trials, seed=23319 + kb, num_threads=threads)
         k_sweep[str(kb)] = {
             "IMM": {"spread": round(float(ev_k[0].mean()), 2), "time": round(float(ti), 4)},
             "CELF": {"spread": round(float(ev_k[1].mean()), 2), "time": round(float(tc), 4)},
             "Structural-RR": {"spread": round(float(ev_k[2].mean()), 2), "time": round(float(tst), 4)},
-            "GLIE-GT-RR (RandomInit)": {"spread": round(float(ev_k[3].mean()), 2), "time": round(float(trn), 4)},
-            "GLIE-GT-RR": {"spread": round(float(ev_k[4].mean()), 2), "time": round(float(tnn), 4)},
+            "Structural-RR+Swap": {"spread": round(float(ev_k[3].mean()), 2), "time": round(float(tss), 4)},
+            "RandomInit-RR": {"spread": round(float(ev_k[4].mean()), 2), "time": round(float(trn), 4)},
+            "RandomInit-RR+Swap": {"spread": round(float(ev_k[5].mean()), 2), "time": round(float(trns), 4)},
+            "GLIE-GT-RR": {"spread": round(float(ev_k[6].mean()), 2), "time": round(float(tnn), 4)},
+            "GLIE-GT-RR+Swap": {"spread": round(float(ev_k[7].mean()), 2), "time": round(float(tnns), 4)},
         }
+
+    # 5. Constant-IC (p in {0.01, 0.05, 0.10}) across all 6 arms + IMM
+    const_ic_sweep = {}
+    n = fwd.shape[0]
+    for p_val in (0.01, 0.05, 0.10):
+        fwd_c = csr_matrix((np.full_like(fwd.data, float(p_val), dtype=np.float32), fwd.indices, fwd.indptr), shape=(n, n), dtype=np.float32)
+        rev_c = fwd_c.T.tocsr().astype(np.float32)
+        rev_c.sort_indices()
+        s_i, _, _ = imm_csr_seeds(rev_c, 20, eps=0.25, seed=42, max_rr=40000, num_threads=threads)
+        s_st, _, _ = glie_gt_rr_select(None, fwd_csr=fwd_c, rev_csr=rev_c, k=20, use_neural=False, two_hop_k=150, deg_k=75, pr_k=75, num_threads=threads, seed=42)
+        s_ss, _, _ = glie_gt_rr_select(None, fwd_csr=fwd_c, rev_csr=rev_c, k=20, use_neural=False, two_hop_k=150, deg_k=75, pr_k=75, num_threads=threads, seed=42, overlap_swap=True, swap_trials=60)
+        s_rn, _, _ = glie_gt_rr_select(rand_rr, fwd_csr=fwd_c, rev_csr=rev_c, k=20, num_threads=threads, seed=42)
+        s_rns, _, _ = glie_gt_rr_select(rand_rr, fwd_csr=fwd_c, rev_csr=rev_c, k=20, num_threads=threads, seed=42, overlap_swap=True, swap_trials=60)
+        s_nn, _, _ = glie_gt_rr_select(lite_rr, fwd_csr=fwd_c, rev_csr=rev_c, k=20, num_threads=threads, seed=42)
+        s_nns, _, _ = glie_gt_rr_select(lite_rr, fwd_csr=fwd_c, rev_csr=rev_c, k=20, num_threads=threads, seed=42, overlap_swap=True, swap_trials=60)
+        ev_c = paired_spread_csr_eval(fwd_c, [s_i, s_st, s_ss, s_rn, s_rns, s_nn, s_nns], trials=eval_trials, seed=23319, num_threads=threads)
+        const_ic_sweep[f"p={p_val:.2f}"] = {
+            "IMM": round(float(ev_c[0].mean()), 2),
+            "Structural-RR": round(float(ev_c[1].mean()), 2),
+            "Structural-RR+Swap": round(float(ev_c[2].mean()), 2),
+            "RandomInit-RR": round(float(ev_c[3].mean()), 2),
+            "RandomInit-RR+Swap": round(float(ev_c[4].mean()), 2),
+            "GLIE-GT-RR": round(float(ev_c[5].mean()), 2),
+            "GLIE-GT-RR+Swap": round(float(ev_c[6].mean()), 2),
+        }
+
+    # 6. Five independent training seeds {42, 123, 456, 789, 999} for GLIE-GT-RR & +Swap
+    train_seed_eval = {}
+    if lite_seed_models:
+        s_sets_base, s_sets_swap = [], []
+        ts_list = sorted(lite_seed_models.keys())
+        for ts in ts_list:
+            m_ts = lite_seed_models[ts]
+            sb, _, _ = glie_gt_rr_select(m_ts, fwd_csr=fwd, rev_csr=rev, k=20, num_threads=threads, seed=42)
+            ssw, _, _ = glie_gt_rr_select(m_ts, fwd_csr=fwd, rev_csr=rev, k=20, num_threads=threads, seed=42, overlap_swap=True, swap_trials=60)
+            s_sets_base.append(sb)
+            s_sets_swap.append(ssw)
+        ev_b = paired_spread_csr_eval(fwd, s_sets_base, trials=eval_trials, seed=23319, num_threads=threads)
+        ev_sw = paired_spread_csr_eval(fwd, s_sets_swap, trials=eval_trials, seed=23319, num_threads=threads)
+        for idx, ts in enumerate(ts_list):
+            train_seed_eval[str(ts)] = {
+                "glie_gt_rr": round(float(ev_b[idx].mean()), 2),
+                "glie_gt_rr_swap": round(float(ev_sw[idx].mean()), 2),
+                "seeds_rr": [int(x) for x in s_sets_base[idx]],
+                "seeds_swap": [int(x) for x in s_sets_swap[idx]],
+            }
+
+    # 7. Linear Threshold (LT) diffusion cross-check on MathOverflow (all 6 arms, shared LT worlds)
+    import networkx as nx
+    from src.ic_simulator import FastLTGraph
+    lt_g = nx.DiGraph()
+    lt_g.add_nodes_from(range(fwd.shape[0]))
+    coo = fwd.tocoo()
+    lt_g.add_weighted_edges_from(zip(coo.row.tolist(), coo.col.tolist(), coo.data.astype(float).tolist()), weight="weight")
+    lt_sim = FastLTGraph(lt_g)
+    lt_pairs = [
+        ("Structural-RR", glie_gt_rr_select(None, fwd_csr=fwd, rev_csr=rev, k=20, use_neural=False, two_hop_k=150, deg_k=75, pr_k=75, num_threads=threads, seed=42)[0]),
+        ("Structural-RR+Swap", glie_gt_rr_select(None, fwd_csr=fwd, rev_csr=rev, k=20, use_neural=False, two_hop_k=150, deg_k=75, pr_k=75, num_threads=threads, seed=42, overlap_swap=True, swap_trials=60, swap_rounds=2)[0]),
+        ("RandomInit-RR", glie_gt_rr_select(rand_rr, fwd_csr=fwd, rev_csr=rev, k=20, num_threads=threads, seed=42)[0]),
+        ("RandomInit-RR+Swap", glie_gt_rr_select(rand_rr, fwd_csr=fwd, rev_csr=rev, k=20, num_threads=threads, seed=42, overlap_swap=True, swap_trials=60, swap_rounds=2)[0]),
+        ("GLIE-GT-RR", glie_gt_rr_select(lite_rr, fwd_csr=fwd, rev_csr=rev, k=20, num_threads=threads, seed=42)[0]),
+        ("GLIE-GT-RR+Swap", glie_gt_rr_select(lite_rr, fwd_csr=fwd, rev_csr=rev, k=20, num_threads=threads, seed=42, overlap_swap=True, swap_trials=60, swap_rounds=2)[0]),
+    ]
+    lt_res = {}
+    for nm_lt, s_lt in lt_pairs:
+        lt_m = lt_sim.estimate_spread(s_lt, mc_sims=200, seed=23319)
+        lt_res[nm_lt] = {"lt_spread": round(float(lt_m), 2), "seeds": [int(x) for x in s_lt]}
+
     return {
+        "thread_scaling": thread_sweep,
         "pool_size_sweep": pool_sweep,
         "fixed_rr_20000_8T": fixed_rr_20k,
         "budget_k_sweep": k_sweep,
+        "constant_ic_sweep": const_ic_sweep,
+        "linear_threshold_check": lt_res,
+        "five_training_seeds": train_seed_eval,
     }
 
 
@@ -282,7 +385,8 @@ def run_large_rr_benchmark(
     k: int = 20,
     eval_trials: int = 1000,
     threads_multi: int = 8,
-    multi_seeds: Tuple[int, ...] = (42, 43, 44, 45, 46),
+    multi_seeds_default: Tuple[int, ...] = (42, 43, 44, 45, 46, 47, 48, 49, 50, 51),
+    multi_seeds_youtube: Tuple[int, ...] = (42, 43, 44, 45, 46),
 ) -> Dict[str, Dict]:
     torch.set_num_threads(1)
     ckpt_p = CKPT_DIR / str(RR_DEFAULT_CONFIG["checkpoint"])
@@ -291,6 +395,15 @@ def run_large_rr_benchmark(
     lite_rr = build_glie_gt_lite()
     lite_rr.load_state_dict(torch.load(ckpt_p, map_location="cpu", weights_only=True), strict=True)
     lite_rr.eval()
+
+    lite_seed_models: Dict[int, torch.nn.Module] = {}
+    for ts in (42, 123, 456, 789, 999):
+        sp_ckpt = CKPT_DIR / f"glie_gt_lite_rr_s{ts}.pt"
+        if sp_ckpt.exists():
+            mt = build_glie_gt_lite()
+            mt.load_state_dict(torch.load(sp_ckpt, map_location="cpu", weights_only=True), strict=True)
+            mt.eval()
+            lite_seed_models[ts] = mt
 
     torch.manual_seed(777)
     rand_rr = build_glie_gt_lite().eval()
@@ -306,7 +419,8 @@ def run_large_rr_benchmark(
         "k": k,
         "eval_trials": eval_trials,
         "threads_multi": threads_multi,
-        "multi_seeds": list(multi_seeds),
+        "multi_seeds_default": list(multi_seeds_default),
+        "multi_seeds_youtube": list(multi_seeds_youtube),
         "networks": {},
     }
 
@@ -318,7 +432,6 @@ def run_large_rr_benchmark(
         n = int(meta["nodes"])
         print(f"  -> {n:,} nodes, {meta['directed_edges']:,} directed edges ({meta['load_sec']:.2f}s, cache={meta['loaded_from_csr_cache']})", flush=True)
 
-        # ALL baselines compute their own preprocessing INSIDE the timed block
         def _t_deg() -> Tuple[List[int], float, Dict]:
             t0 = time.perf_counter()
             wd = csr_weighted_degree_scores(fwd)
@@ -347,7 +460,7 @@ def run_large_rr_benchmark(
         runs["IMM (C++ CSR, 1T)"] = imm_csr_seeds(rev, k, eps=0.25, seed=42, max_rr=60000, num_threads=1)
         runs[f"IMM (C++ CSR, {threads_multi}T)"] = imm_csr_seeds(rev, k, eps=0.25, seed=42, max_rr=60000, num_threads=threads_multi)
 
-        # Matched 1T and 8T ablations for Structural-RR, TwoHop-300 RR, GLIE-GT-RR (Trained / RandomInit / Swap / Cached)
+        # Matched 1T and 8T 6-arm suite + Cached reuse + Two-Stage Seed-Conditioned
         runs["Structural-RR (1T, NoNeural)"] = glie_gt_rr_select(
             None, fwd_csr=fwd, rev_csr=rev, k=k, deg_k=75, pr_k=75, two_hop_k=150,
             use_neural=False, eps=0.25, max_rr=40000, num_threads=1, seed=42,
@@ -355,6 +468,11 @@ def run_large_rr_benchmark(
         runs[f"Structural-RR ({threads_multi}T, NoNeural)"] = glie_gt_rr_select(
             None, fwd_csr=fwd, rev_csr=rev, k=k, deg_k=75, pr_k=75, two_hop_k=150,
             use_neural=False, eps=0.25, max_rr=40000, num_threads=threads_multi, seed=42,
+        )
+        runs[f"Structural-RR+Swap ({threads_multi}T, NoNeural)"] = glie_gt_rr_select(
+            None, fwd_csr=fwd, rev_csr=rev, k=k, deg_k=75, pr_k=75, two_hop_k=150,
+            use_neural=False, eps=0.25, max_rr=40000, num_threads=threads_multi, seed=42,
+            overlap_swap=True, swap_trials=60, swap_rounds=2,
         )
         runs["TwoHop-300 RR (1T, NoNeural)"] = glie_gt_rr_select(
             None, fwd_csr=fwd, rev_csr=rev, k=k, deg_k=0, pr_k=0, two_hop_k=300,
@@ -370,7 +488,7 @@ def run_large_rr_benchmark(
             pr_k=int(RR_DEFAULT_CONFIG["pr_k"]), two_hop_k=int(RR_DEFAULT_CONFIG["two_hop_k"]),
             use_neural=True, eps=0.25, max_rr=40000, num_threads=1, seed=42,
         )
-        # First uncached 8T run (writes cache) + second warm cached 8T run
+        # Strict uncached vs warm cached runs
         runs[f"GLIE-GT-RR ({threads_multi}T)"] = glie_gt_rr_select(
             lite_rr, fwd_csr=fwd, rev_csr=rev, k=k,
             neural_k=int(RR_DEFAULT_CONFIG["neural_k"]), deg_k=int(RR_DEFAULT_CONFIG["deg_k"]),
@@ -389,12 +507,19 @@ def run_large_rr_benchmark(
             pr_k=int(RR_DEFAULT_CONFIG["pr_k"]), two_hop_k=int(RR_DEFAULT_CONFIG["two_hop_k"]),
             use_neural=True, eps=0.25, max_rr=40000, num_threads=threads_multi, seed=42, use_cache=False,
         )
+        runs[f"GLIE-GT-RR+Swap (RandomInit, {threads_multi}T)"] = glie_gt_rr_select(
+            rand_rr, fwd_csr=fwd, rev_csr=rev, k=k,
+            neural_k=int(RR_DEFAULT_CONFIG["neural_k"]), deg_k=int(RR_DEFAULT_CONFIG["deg_k"]),
+            pr_k=int(RR_DEFAULT_CONFIG["pr_k"]), two_hop_k=int(RR_DEFAULT_CONFIG["two_hop_k"]),
+            use_neural=True, eps=0.25, max_rr=40000, num_threads=threads_multi, seed=42,
+            use_cache=False, overlap_swap=True, swap_trials=60, swap_rounds=2,
+        )
         runs[f"GLIE-GT-RR+Swap ({threads_multi}T)"] = glie_gt_rr_select(
             lite_rr, fwd_csr=fwd, rev_csr=rev, k=k,
             neural_k=int(RR_DEFAULT_CONFIG["neural_k"]), deg_k=int(RR_DEFAULT_CONFIG["deg_k"]),
             pr_k=int(RR_DEFAULT_CONFIG["pr_k"]), two_hop_k=int(RR_DEFAULT_CONFIG["two_hop_k"]),
             use_neural=True, eps=0.25, max_rr=40000, num_threads=threads_multi, seed=42,
-            use_cache=True, overlap_swap=True, swap_trials=60,
+            use_cache=True, overlap_swap=True, swap_trials=60, swap_rounds=2,
         )
 
         mnames = list(runs.keys())
@@ -431,45 +556,52 @@ def run_large_rr_benchmark(
                 "details": runs[m][2],
             }
             print(
-                f"  [{net_name:15s}] {m:34s} | sp={net_res[m]['mean_spread']:9.2f} "
+                f"  [{net_name:15s}] {m:38s} | sp={net_res[m]['mean_spread']:9.2f} "
                 f"(vs CELF:{dc:+7.2f}±{cic:5.2f} | vs IMM8:{di:+7.2f}±{cii:5.2f}) | t={net_res[m]['runtime_sec']:6.3f}s",
                 flush=True,
             )
 
-        # Multi-seed stability across 5 selection seeds (8T matched!)
+        # Multi-seed stability across 10 seeds (5 on YouTube) covering ALL 6 arms + IMM-8T!
+        seeds_use = multi_seeds_youtube if net_name == "YouTube" else multi_seeds_default
         ms_specs = [
             ("IMM-8T", lambda sd: imm_csr_seeds(rev, k, eps=0.25, seed=sd, max_rr=60000, num_threads=threads_multi)),
             ("Structural-RR-8T", lambda sd: glie_gt_rr_select(None, fwd_csr=fwd, rev_csr=rev, k=k, deg_k=75, pr_k=75, two_hop_k=150, use_neural=False, num_threads=threads_multi, seed=sd, use_cache=True)),
-            ("TwoHop-300-8T", lambda sd: glie_gt_rr_select(None, fwd_csr=fwd, rev_csr=rev, k=k, deg_k=0, pr_k=0, two_hop_k=300, use_neural=False, num_threads=threads_multi, seed=sd, use_cache=True)),
+            ("Structural-RR+Swap-8T", lambda sd: glie_gt_rr_select(None, fwd_csr=fwd, rev_csr=rev, k=k, deg_k=75, pr_k=75, two_hop_k=150, use_neural=False, num_threads=threads_multi, seed=sd, use_cache=True, overlap_swap=True, swap_trials=60, swap_rounds=2)),
+            ("RandomInit-RR-8T", lambda sd: glie_gt_rr_select(rand_rr, fwd_csr=fwd, rev_csr=rev, k=k, use_neural=True, num_threads=threads_multi, seed=sd, use_cache=False)),
+            ("RandomInit-RR+Swap-8T", lambda sd: glie_gt_rr_select(rand_rr, fwd_csr=fwd, rev_csr=rev, k=k, use_neural=True, num_threads=threads_multi, seed=sd, use_cache=False, overlap_swap=True, swap_trials=60, swap_rounds=2)),
             ("GLIE-GT-RR-8T", lambda sd: glie_gt_rr_select(lite_rr, fwd_csr=fwd, rev_csr=rev, k=k, use_neural=True, num_threads=threads_multi, seed=sd, use_cache=True)),
-            ("GLIE-GT-RR-RandInit-8T", lambda sd: glie_gt_rr_select(rand_rr, fwd_csr=fwd, rev_csr=rev, k=k, use_neural=True, num_threads=threads_multi, seed=sd, use_cache=False)),
+            ("GLIE-GT-RR+Swap-8T", lambda sd: glie_gt_rr_select(lite_rr, fwd_csr=fwd, rev_csr=rev, k=k, use_neural=True, num_threads=threads_multi, seed=sd, use_cache=True, overlap_swap=True, swap_trials=60, swap_rounds=2)),
         ]
-        ms_out: Dict[str, Dict] = {}
+        ms_out: Dict[str, object] = {"selection_seeds": list(seeds_use)}
         for ms_name, ms_fn in ms_specs:
-            sps, tms, identical_to_str = [], [], 0
-            for sd in multi_seeds:
+            sps, tms = [], []
+            for sd in seeds_use:
                 sc_s, sc_t, _ = ms_fn(sd)
                 tms.append(sc_t)
-                sps.append(sc_s)
-            ev_ms = paired_spread_csr_eval(fwd, sps, trials=min(500, eval_trials), seed=31000, num_threads=threads_multi)
-            per_sd = [round(float(ev_ms[i].mean()), 2) for i in range(len(multi_seeds))]
+                sps.append([int(x) for x in sc_s])
+            ev_ms = paired_spread_csr_eval(fwd, sps, trials=min(1000, eval_trials), seed=31000, num_threads=threads_multi)
+            per_sd = [round(float(ev_ms[i].mean()), 2) for i in range(len(seeds_use))]
             ms_out[ms_name] = {
                 "spreads": per_sd,
                 "spread_mean": round(float(np.mean(per_sd)), 2),
                 "spread_std": round(float(np.std(per_sd)), 2),
                 "times_sec": [round(float(x), 4) for x in tms],
                 "time_median_sec": round(float(np.median(tms)), 4),
+                # Preserve per-run seed IDs for full independent reproducibility
                 "seeds_dense": sps,
+                "seeds_orig": [[int(orig_ids[u]) for u in s] for s in sps],
             }
-        # Exact tie count between GLIE-GT-RR-8T and Structural-RR-8T
-        ms_out["exact_set_ties_with_structural"] = sum(
+        ms_out["ties_trained_vs_structural"] = sum(
             1 for a, b in zip(ms_out["GLIE-GT-RR-8T"]["seeds_dense"], ms_out["Structural-RR-8T"]["seeds_dense"]) if set(a) == set(b)
         )
-        for v in ms_out.values():
-            if isinstance(v, dict):
-                v.pop("seeds_dense", None)
+        ms_out["ties_trainedswap_vs_structswap"] = sum(
+            1 for a, b in zip(ms_out["GLIE-GT-RR+Swap-8T"]["seeds_dense"], ms_out["Structural-RR+Swap-8T"]["seeds_dense"]) if set(a) == set(b)
+        )
+        ms_out["ties_trainedswap_vs_randswap"] = sum(
+            1 for a, b in zip(ms_out["GLIE-GT-RR+Swap-8T"]["seeds_dense"], ms_out["RandomInit-RR+Swap-8T"]["seeds_dense"]) if set(a) == set(b)
+        )
 
-        ablations = run_mathoverflow_ablations(fwd, rev, lite_rr, rand_rr, threads=threads_multi, eval_trials=eval_trials) if net_name == "MathOverflow" else {}
+        ablations = run_mathoverflow_ablations(fwd, rev, lite_rr, rand_rr, lite_seed_models, threads=threads_multi, eval_trials=eval_trials) if net_name == "MathOverflow" else {}
 
         out["networks"][net_name] = {
             **meta,

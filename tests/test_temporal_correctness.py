@@ -363,3 +363,54 @@ class TemporalCorrectnessTests(unittest.TestCase):
         bins = _compute_window_bins(ts_tied, num_snapshots=3, window_mode="equal_events")
         for i in range(len(bins) - 1):
             self.assertLess(int(ts_tied[bins[i][-1]]), int(ts_tied[bins[i + 1][0]]))
+
+    def test_partial_cache_regression_and_seed_conditioned_marginal_rank(self) -> None:
+        """
+        Regression test: partial structural caching (`TwoHop` only) must NOT starve subsequent
+        `Structural-RR` runs (`cached == uncached`), and `glie_gt_fast_marginal_rank` with
+        non-empty `seeds` matches autograd ranking cleanly.
+        """
+        from src.data_loader import assign_weighted_cascade_probs
+        from src.models import (
+            build_glie_gt_lite,
+            clear_rr_score_cache,
+            glie_gt_fast_marginal_rank,
+            glie_gt_rr_select,
+            graph_to_tensor_data,
+        )
+        from src.rr_native import build_fwd_rev_csr
+
+        torch.manual_seed(17)
+        g = nx.barabasi_albert_graph(320, 4, seed=31).to_directed()
+        assign_weighted_cascade_probs(g)
+        fwd, rev = build_fwd_rev_csr(g)
+        lite = build_glie_gt_lite().eval()
+
+        clear_rr_score_cache()
+        s_unc, _, inf_unc = glie_gt_rr_select(
+            None, fwd_csr=fwd, rev_csr=rev, k=12, use_neural=False,
+            two_hop_k=150, deg_k=75, pr_k=75, use_cache=False,
+        )
+        # Populate partial cache (only two_hop computed; deg_k=0, pr_k=0)
+        _s_2h, _, _ = glie_gt_rr_select(
+            None, fwd_csr=fwd, rev_csr=rev, k=12, use_neural=False,
+            two_hop_k=300, deg_k=0, pr_k=0, use_cache=True,
+        )
+        s_cac, _, inf_cac = glie_gt_rr_select(
+            None, fwd_csr=fwd, rev_csr=rev, k=12, use_neural=False,
+            two_hop_k=150, deg_k=75, pr_k=75, use_cache=True,
+        )
+        self.assertEqual(inf_unc["shortlist_size"], inf_cac["shortlist_size"])
+        self.assertEqual(s_unc, s_cac)
+
+        S = [0, 3, 7, 15, 22]
+        fast_m = glie_gt_fast_marginal_rank(lite, fwd, rev, seeds=S)
+        data = graph_to_tensor_data(g)
+        mask = torch.zeros((1, g.number_of_nodes()), dtype=torch.float32)
+        mask[0, S] = 1.0
+        mask.requires_grad_(True)
+        pred = lite(data, mask).sum()
+        auto_m = torch.autograd.grad(pred, mask)[0].detach().numpy()[0]
+        non_s = [i for i in range(g.number_of_nodes()) if i not in S]
+        corr = float(np.corrcoef(fast_m[non_s], auto_m[non_s])[0, 1])
+        self.assertGreater(corr, 0.99)

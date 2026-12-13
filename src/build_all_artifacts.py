@@ -938,49 +938,53 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         lines_lr = [
             r"\begin{table*}[t]",
             r"\centering",
-            r"\caption{Large-Scale Zero-Copy C++ CSR \& Parallel RR Evaluation ($k=20$, $1{,}000$ Shared Worlds, Matched $1$-Thread and $8$-Thread Comparisons Including Random-Init Control).}",
+            r"\caption{Multi-Seed Matched $8$-Thread Evaluation on Five Large Networks ($k=20$, $10$ Selection Seeds on Four Graphs and $5$ on \texttt{YouTube}, $1{,}000$ Shared Worlds): Direct $6$-Arm Comparison Across Structural, Random-Init, Trained \texttt{GLIE-GT-RR}, and Seed-Conditioned Swap Refinement (`Uncached/Cached' denotes first-run vs.\ warm-cache time).}",
             r"\label{tab:large_rr}",
-            r"\setlength{\tabcolsep}{2.6pt}",
+            r"\setlength{\tabcolsep}{3.0pt}",
             r"\footnotesize",
             r"\resizebox{\textwidth}{!}{%",
-            r"\begin{tabular}{llcccccccccc}",
+            r"\begin{tabular}{llccccccc}",
             r"\toprule",
-            r"Network ($|V|, |E|$) & Metric & \texttt{Deg} & \texttt{CELF-300} & \texttt{IMM (1T)} & \texttt{IMM (8T)} & \texttt{Struct (8T)} & \texttt{2Hop (8T)} & \texttt{RandInit (8T)} & \texttt{GT-RR (1T)} & \texttt{GT-RR (8T)} & \texttt{GT+Swap (8T)} \\",
+            r"Network ($|V|, |E|$) & Metric & \texttt{IMM (8T)} & \texttt{Struct-RR} & \texttt{Struct+Swap} & \texttt{RandInit-RR} & \texttt{Rand+Swap} & \texttt{GT-RR} & \texttt{GT+Swap} \\",
             r"\midrule",
         ]
         n_map = [
-            ("MathOverflow", "24.8K, 228K"),
-            ("AskUbuntu", "157K, 545K"),
-            ("WikiTalk-tail1M", "311K, 521K"),
-            ("Email-EuAll", "265K, 419K"),
-            ("YouTube", "1.13M, 5.98M"),
+            ("MathOverflow", "24.8K, 228K, 10s"),
+            ("AskUbuntu", "157K, 545K, 10s"),
+            ("WikiTalk-tail1M", "311K, 521K, 10s"),
+            ("Email-EuAll", "265K, 419K, 10s"),
+            ("YouTube", "1.13M, 5.98M, 5s"),
         ]
         for net_k, sz_s in n_map:
             if net_k not in lrr["networks"]:
                 continue
+            ms = lrr["networks"][net_k]["multi_seed_8t"]
             mm = lrr["networks"][net_k]["methods"]
-            cols_lr = [
-                mm["Degree"],
-                mm["CELF-300 (C++ CSR)"],
-                mm["IMM (C++ CSR, 1T)"],
-                mm.get("IMM (C++ CSR, 8T)", mm["IMM (C++ CSR, 1T)"]),
-                mm.get("Structural-RR (8T, NoNeural)", mm["Structural-RR (1T, NoNeural)"]),
-                mm.get("TwoHop-300 RR (8T, NoNeural)", mm["TwoHop-300 RR (1T, NoNeural)"]),
-                mm.get("GLIE-GT-RR (RandomInit, 8T)", mm.get("GLIE-GT-RR (8T)", mm["GLIE-GT-RR (1T)"])),
-                mm["GLIE-GT-RR (1T)"],
-                mm.get("GLIE-GT-RR (8T)", mm["GLIE-GT-RR (1T)"]),
-                mm.get("GLIE-GT-RR+Swap (8T)", mm.get("GLIE-GT-RR (8T)", mm["GLIE-GT-RR (1T)"])),
+            keys_lr = [
+                "IMM-8T",
+                "Structural-RR-8T",
+                "Structural-RR+Swap-8T",
+                "RandomInit-RR-8T",
+                "RandomInit-RR+Swap-8T",
+                "GLIE-GT-RR-8T",
+                "GLIE-GT-RR+Swap-8T",
             ]
-            best_sp_lr = max(c["mean_spread"] for c in cols_lr)
-            best_t_solver = min(c["runtime_sec"] for c in cols_lr[1:])  # fastest exact/RR solver (excl. Deg heuristic)
+            cols_ms = [ms[k_m] for k_m in keys_lr]
+            best_sp_lr = max(c["spread_mean"] for c in cols_ms)
             sp_cells = [
-                f"\\textbf{{{c['mean_spread']:,.1f}}}" if abs(c["mean_spread"] - best_sp_lr) < 1e-6 else f"{c['mean_spread']:,.1f}"
-                for c in cols_lr
+                f"\\textbf{{{c['spread_mean']:,.1f}}}" if abs(c["spread_mean"] - best_sp_lr) < 1e-6 else f"{c['spread_mean']:,.1f}"
+                for c in cols_ms
             ]
-            t_cells = [
-                (f"\\textbf{{{c['runtime_sec']:.3f}}}" if (idx > 0 and abs(c["runtime_sec"] - best_t_solver) < 1e-6) else f"{c['runtime_sec']:.3f}")
-                for idx, c in enumerate(cols_lr)
-            ]
+            unc_gtrr = mm["GLIE-GT-RR (8T)"]["runtime_sec"]
+            unc_str = mm["Structural-RR (8T, NoNeural)"]["runtime_sec"]
+            t_cells = []
+            for k_m, c in zip(keys_lr, cols_ms):
+                if k_m == "GLIE-GT-RR-8T":
+                    t_cells.append(f"{unc_gtrr:.2f}/{c['time_median_sec']:.2f}")
+                elif k_m == "Structural-RR-8T":
+                    t_cells.append(f"{unc_str:.2f}/{c['time_median_sec']:.2f}")
+                else:
+                    t_cells.append(f"{c['time_median_sec']:.3f}" if c["time_median_sec"] < 1.0 else f"{c['time_median_sec']:.2f}")
             lines_lr.append(f"\\texttt{{{_tex_escape(net_k)}}} & Spread & " + " & ".join(sp_cells) + r" \\")
             lines_lr.append(f"\\quad ({sz_s}) & Time(s) & " + " & ".join(t_cells) + r" \\")
         lines_lr.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
@@ -1405,31 +1409,35 @@ def generate_all_plots(data: Dict[str, Any]) -> None:
         n_keys = [k for k in ("MathOverflow", "AskUbuntu", "WikiTalk-tail1M", "Email-EuAll", "YouTube") if k in lrr["networks"]]
         xlr = np.arange(len(n_keys))
         bar_m = [
-            ("CELF-300 (C++ CSR)", "CELF-300", "#16a34a"),
-            ("IMM (C++ CSR, 8T)", "IMM (8T)", "#d97706"),
-            ("Structural-RR (8T, NoNeural)", "Struct-RR (8T)", "#64748b"),
-            ("TwoHop-300 RR (8T, NoNeural)", "TwoHop-RR (8T)", "#0284c7"),
-            ("GLIE-GT-RR (8T)", "GLIE-GT-RR (8T)", "#7c3aed"),
+            ("Structural-RR-8T", "Struct-RR (8T)", "#64748b"),
+            ("Structural-RR+Swap-8T", "Struct+Swap (8T)", "#0284c7"),
+            ("RandomInit-RR+Swap-8T", "RandInit+Swap (8T)", "#f59e0b"),
+            ("GLIE-GT-RR-8T", "GLIE-GT-RR (8T)", "#dc2626"),
+            ("GLIE-GT-RR+Swap-8T", "GT-RR+Swap (8T)", "#7c3aed"),
         ]
         wb = 0.16
         for idx_m, (mk, lbl, col) in enumerate(bar_m):
-            diffs = [lrr["networks"][nk]["methods"].get(mk, lrr["networks"][nk]["methods"]["CELF-300 (C++ CSR)"])["diff_vs_celf"] for nk in n_keys]
-            rts = [max(lrr["networks"][nk]["methods"].get(mk, lrr["networks"][nk]["methods"]["CELF-300 (C++ CSR)"])["runtime_sec"], 1e-3) for nk in n_keys]
+            diffs = [lrr["networks"][nk]["multi_seed_8t"][mk]["spread_mean"] - lrr["networks"][nk]["multi_seed_8t"]["IMM-8T"]["spread_mean"] for nk in n_keys]
+            rts = [max(lrr["networks"][nk]["multi_seed_8t"][mk]["time_median_sec"], 1e-3) for nk in n_keys]
             ax_ls.bar(xlr + (idx_m - 2.0) * wb, diffs, width=wb, color=col, label=lbl)
             ax_lt.bar(xlr + (idx_m - 2.0) * wb, rts, width=wb, color=col, label=lbl)
-        ax_ls.axhline(0.0, color="#0f172a", linewidth=0.9)
+        # Overlay IMM-8T timing line on right panel for clear baseline reference
+        imm_ts = [max(lrr["networks"][nk]["multi_seed_8t"]["IMM-8T"]["time_median_sec"], 1e-3) for nk in n_keys]
+        ax_lt.plot(xlr, imm_ts, "o--", color="#0f172a", linewidth=1.3, label="IMM (8T) baseline")
+        ax_ls.axhline(0.0, color="#0f172a", linewidth=0.9, label="IMM (8T) parity")
         ax_ls.set_xticks(xlr)
         ax_ls.set_xticklabels([k.replace("-tail1M", "\n(Tail1M)") for k in n_keys], fontsize=7.6)
-        ax_ls.set_ylabel("Spread Delta vs. CELF-300")
-        ax_ls.set_title("5 Massive Graphs: Neural vs. Structural-RR Spread", fontweight="bold")
-        ax_ls.legend(fontsize=7.0, loc="lower left")
+        ax_ls.set_ylabel("Multi-Seed Spread Delta vs. IMM (8T)")
+        ax_ls.set_title("6-Arm Controlled Comparison vs. IMM (8T)", fontweight="bold")
+        ax_ls.legend(fontsize=6.8, loc="lower left")
         ax_ls.grid(axis="y", linestyle=":", alpha=0.4)
 
         ax_lt.set_yscale("log")
         ax_lt.set_xticks(xlr)
         ax_lt.set_xticklabels([k.replace("-tail1M", "\n(Tail1M)") for k in n_keys], fontsize=7.6)
-        ax_lt.set_ylabel("Selection Time (s, log scale)")
-        ax_lt.set_title("Zero-Copy CSR + Parallel RR Latency Scaling", fontweight="bold")
+        ax_lt.set_ylabel("Median Selection Time (s, log scale)")
+        ax_lt.set_title("8-Thread C++ CSR & Swap Latency Scaling", fontweight="bold")
+        ax_lt.legend(fontsize=6.8, loc="upper left")
         ax_lt.grid(axis="y", linestyle=":", alpha=0.4)
         fig_lr.tight_layout()
         _save_fig(fig_lr, "large_network_rr_comparison")

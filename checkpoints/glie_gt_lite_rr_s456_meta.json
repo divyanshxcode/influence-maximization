@@ -1,0 +1,18 @@
+{
+  "model": "glie_gt_lite_rr_s456",
+  "params": 24665,
+  "train_sec": 102.13,
+  "best_val_mae": 3.8694,
+  "val_selection_gain_swap": 1.0108,
+  "val_trap_neural_swap": 162.13,
+  "val_trap_structural_swap": 161.1192,
+  "loss_weights": [
+    0.4,
+    0.4,
+    0.2
+  ],
+  "epochs": 28,
+  "seed": 456,
+  "ckpt": "/Users/kartikey/Documents/coding/btech project/BTP_Phase1_Package/checkpoints/glie_gt_lite_rr_s456.pt",
+  "retrained": true
+}

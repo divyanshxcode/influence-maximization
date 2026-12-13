@@ -1,0 +1,18 @@
+{
+  "model": "glie_gt_lite_rr_s42",
+  "params": 24665,
+  "train_sec": 105.1,
+  "best_val_mae": 4.0679,
+  "val_selection_gain_swap": 0.1208,
+  "val_trap_neural_swap": 166.5875,
+  "val_trap_structural_swap": 166.4667,
+  "loss_weights": [
+    0.4,
+    0.4,
+    0.2
+  ],
+  "epochs": 28,
+  "seed": 42,
+  "ckpt": "/Users/kartikey/Documents/coding/btech project/BTP_Phase1_Package/checkpoints/glie_gt_lite_rr_s42.pt",
+  "retrained": true
+}
