@@ -4,8 +4,8 @@
   "created_utc": "2026-12-13T19:54:12.779883+00:00",
   "timestamp_unix": 1797191652.779895,
   "git": {
-    "commit": "26f760f64c058bec339fe2ee75a2ad9c60767486",
-    "dirty": true
+    "commit": "ed49f729c7e4f676c323058f2aa7b8299795aacb",
+    "dirty": false
   },
   "hardware": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",
