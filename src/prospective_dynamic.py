@@ -331,13 +331,18 @@ def evaluate_prospective_dataset(
     mc_worlds_per_block: int = 200,
     num_blocks: int = 5,
     celf_mc: int = 120,
+    include_ubi: bool = True,
 ) -> Dict:
     """
     Run prospective Regime A (k=15/step) and Regime B (K=15 staged unique seeds)
     on `dataset_name` under `window_mode`, returning paired comparisons + telemetry.
     """
     n_total, decisions = load_prefix_and_future_splits(dataset_name, num_windows=5, window_mode=window_mode)
-    policies = ["Static-Freeze", "Degree", "UBI", "CELF", "IMM (C++)", "GLIE", "GLIE-GT (NoMem)", "GLIE-GT (Mem)"]
+    policies = (
+        ["Static-Freeze", "Degree", "UBI", "CELF", "IMM (C++)", "GLIE", "GLIE-GT (NoMem)", "GLIE-GT (Mem)"]
+        if include_ubi
+        else ["Static-Freeze", "Degree", "CELF", "IMM (C++)", "GLIE", "GLIE-GT (NoMem)", "GLIE-GT (Mem)"]
+    )
 
     # ---------------- Regime A: Per-Window Refresh (k = 15 on W_{<=t} -> W_{t+1}) ----------------
     frozen_seeds_a: Optional[List[int]] = None

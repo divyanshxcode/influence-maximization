@@ -16,9 +16,9 @@ from src.baselines import celf_seeds, degree_seeds, imm_cpp_seeds
 from src.data_loader import load_static_graph
 from src.evaluate import load_trained_models
 from src.ic_simulator import FastICGraph
-from src.models import neural_adaptive_select
+from src.models import build_glie_gt_lite, glie_gt_rr_select, neural_adaptive_select
 from src.prospective_dynamic import evaluate_prospective_dataset, paired_reach_per_world
-from src.run_manifest import collect_checkpoint_inventory, collect_hardware_env, create_run_dir, write_run_manifest
+from src.run_manifest import CKPT_DIR, collect_checkpoint_inventory, collect_hardware_env, create_run_dir, write_run_manifest
 
 
 def main() -> None:
@@ -46,10 +46,15 @@ def main() -> None:
     s_cpp, t_cpp, cpp_info = imm_cpp_seeds(G, 20, eps=0.25, seed=42, max_rr=80000)
     s_gt1, t_gt1, info_gt1 = neural_adaptive_select(glie_gt, G, 20, top_m_verify=8, block_size=1, device="cpu")
     s_gt4, t_gt4, info_gt4 = neural_adaptive_select(glie_gt, G, 20, top_m_verify=8, block_size=4, device="cpu")
+    rr_path = CKPT_DIR / ("glie_gt_lite_rr.pt" if (CKPT_DIR / "glie_gt_lite_rr.pt").exists() else "glie_gt_lite.pt")
+    glie_rr = build_glie_gt_lite()
+    glie_rr.load_state_dict(torch.load(rr_path, map_location="cpu", weights_only=True))
+    glie_rr.eval()
+    s_rr, t_rr, _ = glie_gt_rr_select(glie_rr, G=G, k=20, num_threads=1, seed=42)
 
-    arr = paired_reach_per_world(ic, [s_deg, s_celf, s_cpp, s_gt1, s_gt4], trials=1000, seed=101)
-    names = ["Degree", "CELF (Fixed-World)", "IMM (C++ -O3)", "GLIE-GT (b=1)", "GLIE-GT (b=4)"]
-    times = [t_deg, t_celf, t_cpp, t_gt1, t_gt4]
+    arr = paired_reach_per_world(ic, [s_deg, s_celf, s_cpp, s_gt1, s_gt4, s_rr], trials=1000, seed=101)
+    names = ["Degree", "CELF (Fixed-World)", "IMM (C++ -O3)", "GLIE-GT (b=1)", "GLIE-GT (b=4)", "GLIE-GT-RR (1T)"]
+    times = [t_deg, t_celf, t_cpp, t_gt1, t_gt4, t_rr]
     means = arr.mean(axis=1)
     print(f"\n{'Method':22s} | {'Spread (1K paired)':18s} | {'Δ vs CELF':10s} | {'Select Time(s)':14s}")
     print("-" * 74)
@@ -58,7 +63,7 @@ def main() -> None:
 
     print("\n=== 4. Prospective Dynamic Smoke: CollegeMsg (equal_events, mc=100x3) ===")
     dyn = evaluate_prospective_dataset(
-        "CollegeMsg", glie, glie_gt, window_mode="equal_events", mc_worlds_per_block=100, num_blocks=3, celf_mc=80
+        "CollegeMsg", glie, glie_gt, window_mode="equal_events", mc_worlds_per_block=100, num_blocks=3, celf_mc=80, include_ubi=False
     )
     print(f"\n{'Policy':18s} | {'Future Spread':14s} | {'Mem Diff':9s} | {'Inactive %':10s}")
     for pol, info in dyn["regime_a_per_window_refresh"]["summary"].items():

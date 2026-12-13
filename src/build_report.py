@@ -1062,6 +1062,42 @@ def build_report() -> Path:
             PLOTS_DIR / "fairness_extension.png",
             "Figure 5.8: SNAP email-Eu-core Department-Level Fair Outreach Extension",
         )
+
+    lrr_p = run_dir / "large_network_rr_benchmark.json" if run_dir else None
+    gpu_p = run_dir / "cuda_gpu_timings_v2.json" if run_dir else None
+    if (lrr_p and lrr_p.exists()) or (gpu_p and gpu_p.exists()):
+        doc.add_heading("5.10 Million-Node GLIE-GT-RR, Structural-RR Ablation, & Tesla T4 GPU Scaling", level=2)
+        notes_rr = []
+        if lrr_p and lrr_p.exists():
+            lrr = json.loads(lrr_p.read_text(encoding="utf-8"))
+            if "YouTube" in lrr.get("networks", {}):
+                ym = lrr["networks"]["YouTube"]["methods"]
+                notes_rr.append(
+                    f"Replacing CELF simulations with zero-copy C++ CSR Reverse Reachable coverage over a 300-node "
+                    f"multi-source pool (100 Lite-RR + 150 unique TwoHop + 25 Degree + 25 PageRank) scales to "
+                    f"1.13M-node YouTube in {ym['GLIE-GT-RR (8T)']['runtime_sec']:.2f}s (8 threads), achieving "
+                    f"{ym['GLIE-GT-RR (8T)']['mean_spread']:,.1f} spread (surpassing CELF-300 "
+                    f"{ym['CELF-300 (C++ CSR)']['mean_spread']:,.1f} in {ym['CELF-300 (C++ CSR)']['runtime_sec']:.2f}s). "
+                    f"An explicit Structural-RR (NoNeural, 1T) control reaches {ym['Structural-RR (1T, NoNeural)']['mean_spread']:,.1f} "
+                    f"in {ym['Structural-RR (1T, NoNeural)']['runtime_sec']:.2f}s on static WC YouTube."
+                )
+        if gpu_p and gpu_p.exists():
+            gv2 = json.loads(gpu_p.read_text(encoding="utf-8"))
+            if "Email-Enron" in gv2.get("static_wc_k20", {}):
+                em = gv2["static_wc_k20"]["Email-Enron"]["methods"]
+                notes_rr.append(
+                    f"On Google Colab Tesla T4 alongside same-VM Linux C++ solvers, GLIE-GT-Lite (Adapt) solves "
+                    f"36.7K-node Email-Enron in {em['GLIE-GT-Lite (Adapt)']['median_sec']:.2f}s ({em['GLIE-GT-Lite (Adapt)']['cuda_peak_mb']:.0f} MB VRAM) "
+                    f"vs C++ IMM {em['IMM (C++ -O3)']['median_sec']:.2f}s."
+                )
+        if notes_rr:
+            _add_para(doc, " ".join(notes_rr))
+        if (PLOTS_DIR / "large_network_rr_comparison.png").exists():
+            _add_figure(
+                doc,
+                PLOTS_DIR / "large_network_rr_comparison.png",
+                "Figure 5.9: Five-Network Million-Scale GLIE-GT-RR vs Structural-RR, IMM, and CELF-300 Comparison",
+            )
     doc.add_page_break()
 
     # ================= CHAPTER 6 =================

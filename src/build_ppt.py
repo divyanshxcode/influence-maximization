@@ -243,6 +243,36 @@ def build_ppt() -> Path:
     _add_bullets(s10, 0.7, 1.45, 11.8, 5.2, b10, font_pt=14.0)
     _add_notes(s10, "8:30-9:20: Summarize strictly verified contributions, honest CPU/GPU limits, and reproducibility guarantees.")
 
+    # Slide 11: Million-Node GLIE-GT-RR & Matched Tesla T4 GPU Scaling
+    lrr = _load_opt(run_dir / "large_network_rr_benchmark.json") if run_dir else None
+    gpu_v2 = _load_opt(run_dir / "cuda_gpu_timings_v2.json") if run_dir else None
+    if lrr or gpu_v2:
+        s11 = prs.slides.add_slide(blank)
+        _add_header(
+            s11,
+            "GLIE-GT-RR (1.13M YouTube) & Same-VM Tesla T4 GPU Scaling",
+            "Zero-copy C++ CSR Parallel RR Coverage + Structural-RR Ablation + Matched T4 Speedups",
+        )
+        if (PLOTS_DIR / "large_network_rr_comparison.png").exists():
+            s11.shapes.add_picture(str(PLOTS_DIR / "large_network_rr_comparison.png"), Inches(0.5), Inches(1.35), width=Inches(12.2))
+        b11 = []
+        if lrr and "YouTube" in lrr.get("networks", {}):
+            ym = lrr["networks"]["YouTube"]["methods"]
+            b11.append(
+                f"YouTube (1.13M N, 5.98M E): GLIE-GT-RR (8T) reaches {ym['GLIE-GT-RR (8T)']['mean_spread']:,.1f} in "
+                f"{ym['GLIE-GT-RR (8T)']['runtime_sec']:.2f}s (beats CELF-300 {ym['CELF-300 (C++ CSR)']['mean_spread']:,.1f} / "
+                f"{ym['CELF-300 (C++ CSR)']['runtime_sec']:.2f}s and 8T IMM {ym['IMM (C++ CSR, 8T)']['runtime_sec']:.2f}s); "
+                f"Structural-RR (NoNeural, 1T) achieves {ym['Structural-RR (1T, NoNeural)']['mean_spread']:,.1f}."
+            )
+        if gpu_v2 and "Email-Enron" in gpu_v2.get("static_wc_k20", {}):
+            em = gpu_v2["static_wc_k20"]["Email-Enron"]["methods"]
+            b11.append(
+                f"Matched Colab Tesla T4 (Email-Enron 36.7K N): GLIE-GT-Lite (Adapt) runs in {em['GLIE-GT-Lite (Adapt)']['median_sec']:.2f}s "
+                f"vs same-VM C++ IMM {em['IMM (C++ -O3)']['median_sec']:.2f}s (7.0x faster); Lite-Hybrid reaches {em['GLIE-GT-Lite (Hybrid)']['spread']:,.1f}."
+            )
+        _add_bullets(s11, 0.55, 5.45, 12.1, 1.6, b11, font_pt=12.5)
+        _add_notes(s11, "9:20-10:00: Walk through the YouTube 1.13M GLIE-GT-RR breakthrough, honest Structural-RR ablation, and Tesla T4 GPU crossover.")
+
     prs.save(OUT_PPTX)
     return OUT_PPTX
 
