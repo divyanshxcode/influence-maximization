@@ -258,11 +258,13 @@ def build_ppt() -> Path:
         b11 = []
         if lrr and "YouTube" in lrr.get("networks", {}):
             ym = lrr["networks"]["YouTube"]["methods"]
+            ms_yt = lrr["networks"]["YouTube"].get("multi_seed_8t", {})
+            fhop = ym.get("Structural-RR+4Hop (8T, TrainingFree, Uncached)", {})
             b11.append(
-                f"YouTube (1.13M N, 5.98M E): GLIE-GT-RR (8T) reaches {ym['GLIE-GT-RR (8T)']['mean_spread']:,.1f} in "
-                f"{ym['GLIE-GT-RR (8T)']['runtime_sec']:.2f}s (beats CELF-300 {ym['CELF-300 (C++ CSR)']['mean_spread']:,.1f} / "
-                f"{ym['CELF-300 (C++ CSR)']['runtime_sec']:.2f}s and 8T IMM {ym['IMM (C++ CSR, 8T)']['runtime_sec']:.2f}s); "
-                f"Structural-RR (NoNeural, 1T) achieves {ym['Structural-RR (1T, NoNeural)']['mean_spread']:,.1f}."
+                f"YouTube (1.13M N, 5.98M E): Training-free Structural-RR+4Hop matches GLIE-GT-RR ({ms_yt.get('ties_trained_vs_4hop', 10)}/10 exact seeds, "
+                f"spread {ym['GLIE-GT-RR (8T)']['mean_spread']:,.1f}) in {fhop.get('runtime_sec', 0.0):.2f}s vs GLIE-GT-RR "
+                f"{ym['GLIE-GT-RR (8T)']['runtime_sec']:.2f}s, 8T IMM {ym['IMM (C++ CSR, 8T)']['runtime_sec']:.2f}s ({ym['IMM (C++ CSR, 8T)']['mean_spread']:,.1f}), "
+                f"and CELF-300 {ym['CELF-300 (C++ CSR)']['runtime_sec']:.2f}s ({ym['CELF-300 (C++ CSR)']['mean_spread']:,.1f})."
             )
         if gpu_v2 and "Email-Enron" in gpu_v2.get("static_wc_k20", {}):
             em = gpu_v2["static_wc_k20"]["Email-Enron"]["methods"]

@@ -38,6 +38,7 @@ from src.models import (
     graph_to_tensor_data,
     neural_adaptive_select,
     neural_celf_select,
+    structural_four_hop_rr_select,
 )
 from src.run_manifest import count_model_parameters, resolve_paper_run_dir, sha256_file
 
@@ -363,6 +364,7 @@ def main():
                 "GLIE-GT-Lite Adaptive (24.7K)",
                 "GLIE-GT-Lite Hybrid (Proposed)",
                 "GLIE-GT-RR (Proposed C++ RR)",
+                "Structural-RR + 4-Hop (Training-Free)",
                 "GLIE-GT CELF",
                 "GLIE Adaptive (Base)",
                 "GLIE-Orig (CELF)",
@@ -412,7 +414,24 @@ def main():
                 prep_sec = 0.0
                 sel_sec = 0.0
                 used_ckpt = "Classical / Non-Neural"
-                if method_choice.startswith("GLIE-GT-RR"):
+                if method_choice.startswith("Structural-RR + 4-Hop"):
+                    used_ckpt = "None (Training-Free Analytical 4-Hop + C++ CSR RR)"
+                    seeds, runtime, ninfo = structural_four_hop_rr_select(
+                        G=G,
+                        k=budget_k,
+                        four_hop_k=int(RR_DEFAULT_CONFIG["neural_k"]),
+                        two_hop_k=int(RR_DEFAULT_CONFIG["two_hop_k"]),
+                        deg_k=int(RR_DEFAULT_CONFIG["deg_k"]),
+                        pr_k=int(RR_DEFAULT_CONFIG["pr_k"]),
+                        eps=float(RR_DEFAULT_CONFIG["eps"]),
+                        max_rr=int(RR_DEFAULT_CONFIG["max_rr"]),
+                        num_threads=int(rr_threads),
+                        seed=42,
+                        overlap_swap=True,
+                    )
+                    prep_sec = float(ninfo.get("prep_sec", 0.0)) + float(ninfo.get("struct_sec", 0.0))
+                    sel_sec = float(ninfo.get("rr_sec", runtime)) + float(ninfo.get("swap_sec", 0.0))
+                elif method_choice.startswith("GLIE-GT-RR"):
                     if glie_rr is None:
                         st.error(f"checkpoints/{RR_DEFAULT_CONFIG['checkpoint']} not found — refusing fallback to distilled checkpoint.")
                         return

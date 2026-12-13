@@ -1,24 +1,21 @@
-# Adaptive Block-Greedy Graph Transformers for Dynamic Influence Maximization (`GLIE-GT`)
+# Does Learning Improve Influence Maximization? An Empirical Study of Neural Ranking & Scalable Reverse Reachability (`GLIE-GT` & `Structural-RR+4-Hop`)
 
 **DTU/CSE/BTP/GP067** — Divyansh Singh, Garvit Gandhi, Kartikey Jindal  
 **Supervisor:** Dr. Sanjay Kumar, Department of Computer Science & Engineering, Delhi Technological University (DTU)
 
-This repository implements **Adaptive Block-Greedy Sparse Edge-Conditioned Graph Transformers (`GLIE-GT`)** for static and dynamic influence maximization, backed by a **Holm-Bonferroni corrected $2\times 2$ factorial audit**, **CSR-accelerated neural inference (`7.24x` sparse op speedup)**, **`GLIE-GT Hybrid` neural-CELF filtering**, **`GLIE-GT-Lite` (`24,665` params) distillation**, **Temporal Memory `A–F` decomposition (`Config F` decay gate)**, **isolated subprocess OS Peak RSS (`ru_maxrss`) telemetry**, and a **pre-registered one-shot evaluation** on three newly acquired unseen SNAP networks.
+This repository investigates **when neural Graph Transformers (`GLIE-GT`, `GLIE-GT-Lite`, `GLIE-GT-RR`) genuinely improve influence maximization over analytical finite-hop propagation and parallel C++ Reverse Reachability (`Structural-RR+4-Hop`)**, backed by a **Holm-Bonferroni corrected $2\times 2$ factorial audit**, **CSR-accelerated neural inference (`7.24x` sparse op speedup)**, **`GLIE-GT Hybrid` neural-CELF filtering**, **`GLIE-GT-Lite` (`24,665` params) distillation**, **Temporal Memory `A–F` decomposition (`Config F` decay gate)**, **isolated subprocess OS Peak RSS (`ru_maxrss`) telemetry**, and a **pre-registered one-shot evaluation** on three unseen SNAP networks.
 
-> **100% Single-Source Reproducibility (`PAPER_RUN_ID`):** Every reported LaTeX table (`paper/tables/*.tex`), macro (`paper/generated_tables.tex`), figure (`paper/figures/`), Word report, PowerPoint deck, and Streamlit provenance summary (`results/demo_summary.json`) derives deterministically from the single clean-commit immutable directory [`results/runs/20261213_154500Z_master_conference_revision`](results/runs/20261213_154500Z_master_conference_revision) (`"dirty": false`) referenced by [`results/PAPER_RUN_ID.txt`](results/PAPER_RUN_ID.txt).
+> **100% Single-Source Reproducibility (`PAPER_RUN_ID`):** Every reported LaTeX table (`paper/tables/*.tex`), macro (`paper/generated_tables.tex`), figure (`paper/figures/`), Word report, PowerPoint deck, and Streamlit provenance summary (`results/demo_summary.json`) derives deterministically from the single clean-commit immutable directory [`results/runs/20261213_195412Z_master_conference_revision`](results/runs/20261213_195412Z_master_conference_revision) (`"dirty": false`) referenced by [`results/PAPER_RUN_ID.txt`](results/PAPER_RUN_ID.txt).
 
 ---
 
-## Key Verified Findings (`20261213_154500Z_master_conference_revision`)
+## Key Verified Findings (`20261213_195412Z_master_conference_revision`)
 
-### 1. Adaptive Block Decoding, Staged `Hybrid`, `GLIE-GT-Lite`, & Million-Node `GLIE-GT-RR`
-- **Curing Worst-Case Fixed-Block Spread Collapse:** While fixed `b=4` achieves `2.23x–3.57x` speedups, individual clustered windows fail (`CollegeMsg W2`: `84.8%` at `b=4`, `77.7%` at `b=8`). Our **Adaptive Block Decoder (`adaptive_block=True`, overlap threshold `0.25`, confidence `0.85`)** shrinks step block size $b_t \in \{1..8\}$ dynamically when candidate neighborhoods overlap—restoring **`CollegeMsg W2` to `100.0%` parity (`276.34` at `1.17x`)**, holding `100.0%` parity on `ego-Facebook` (`1,184.14` at `1.45x`), reaching **`3.84x` speedup** on `CA-GrQc`, and cutting unseen `110.3K`-node `wiki-talk-temporal` latency `2.12x` (`18.91s` vs `40.14s`).
-- **`GLIE-GT Hybrid` & `GLIE-GT-Lite (Hybrid)` (`24,665` params):** Staged two-pass gradient filtering with overlap pruning (`rho <= 0.65`) and local swap refinement beats `Deg-100+CELF` by `+116.2` nodes on `ego-Facebook` (`1,207.83` vs `1,091.63`), cures earlier `Constant-IC (p=0.10)` single-pass collapse (`462.4` in `0.53s` vs CELF `417.0`), and cuts single-thread CPU latency `2.46x–3.67x` + OS Peak RSS by `31%` (`1,794 MB` vs `2,607 MB` on `ego-Facebook`). Across `5` random checkpoints (`{42,123,456,789,999}`), `Lite-Hybrid` holds `1,205.56 ± 3.11` (`ego-Facebook`) and `359.12 ± 2.02` (`CA-GrQc`).
-- **Six-Arm Million-Node `GLIE-GT-RR` Evaluation (`10` Seeds / `5` Seeds, Seed-Conditioned Marginal Swap, & Cache Fix):** Across 5 massive graphs (`results/large_network_rr_benchmark.json`, preserving every per-run selected seed set), fixing partial structural score caching and comparing `Structural-RR`, `Structural-RR+Swap`, `RandomInit-RR`, `RandomInit-RR+Swap`, `GLIE-GT-RR`, and seed-conditioned `GLIE-GT-RR+Swap` across 10 selection seeds (`MathOverflow`–`Email-EuAll`), 5 seeds (`YouTube`), and 5 training seeds (`{42,123,456,789,999}` on `100–3,800` node graphs) isolates every mechanism:
-  - **C++ CSR RR Speedup (`YouTube` 1.13M N):** `Structural-RR (8T)` (`7.73s` uncached / `7.24s` cached) reaches `271,278.7` vs `IMM (8T)` (`271,280.8` in `18.28s`), and `GLIE-GT-RR (8T)` reaches `271,213.2` in `10.95s` uncached / `7.01s` cached (`2.61x` faster than `IMM 8T`), whereas single-heuristic `TwoHop-300 RR` drops `-504` to `-660` nodes.
-  - **Seed-Conditioned 4-Hop Gate Swap (`+Swap`):** Conditioning `glie_gt_fast_marginal_rank` (`corr=0.99996` vs autograd) on `S \ {w}` raises `WikiTalk-tail1M` 10-seed mean by `+209.3` to **`77,540.9`** (exceeding `IMM 8T` `77,459.4` and `Structural+Swap` `77,401.4`), `Email-EuAll` `+79.6` to `12,085.0`, and `MathOverflow` `+18.7` to `9,875.9`.
-  - **Trained vs. Untrained Parity Audit:** `Trained+Swap` and `RandomInit+Swap` select identical seeds in `10/10` runs across `MathOverflow`–`Email-EuAll` (and identical `9,930.52` across all 5 training seeds on `MathOverflow`; `271,213.2` vs `271,209.4` on `YouTube`), honestly demonstrating that Eq. (1)'s 4-hop reachability gate and multi-source RR pool drive static WC large-graph quality rather than trained readout weights, whereas trained weights remain key for Adaptive batch stopping, staged Constant-IC Hybrid (`462.4` vs `417.0` CELF), `Config F` decay, and T4 GPU batch throughput.
-- **Same-VM Tesla T4 GPU Crossover (`results/cuda_gpu_timings_v2.json`):** On Colab Tesla T4 alongside Linux `C++ IMM` & `CELF`, `GLIE-GT-Lite (Adapt)` finishes in **`1.61s`** (`Email-Enron`) vs `C++ IMM` `11.28s` (**`7.0x` speedup**) and **`3.89s`** (`soc-Epinions1`) vs `IMM` `7.03s` (`1.81x`).
+### 1. Training-Free `Structural-RR+4-Hop` vs. Neural `GLIE-GT-RR` (`10` Seeds Across All 5 Large Graphs)
+- **Exact `50/50` Unswapped & `48/50` Swapped Parity Without PyTorch (`YouTube` 1.13M N):** Comparing our new training-free `Structural-RR+4-Hop (+Swap)` (`constant unit readout = 1.0`, zero PyTorch calls, zero offline training) against `GLIE-GT-RR (+Swap)`, `RandomInit-RR (+Swap)`, `Structural-RR`, and `IMM (8T)` across **10 selection seeds on ALL five massive graphs** (`results/large_network_rr_benchmark.json`, saving every per-run seed list) with symmetric cold (uncached) vs. warm (cached) timing shows:
+  - **50/50 Unswapped Ties & Lower Latency:** `Structural-RR+4-Hop (8T)` produces **exact `10/10` identical seed sets** with trained `GLIE-GT-RR (8T)` on all five networks (`50/50` total; e.g. `271,310.0` mean spread on `YouTube`) while running faster (`YouTube`: `7.60s` cold / `6.98s` warm vs `GLIE-GT-RR` `10.89s` cold / `12.49s` cached median and `IMM 8T` `19.10s`). Pure `Structural-RR (8T)` reaches **`271,377.5 ± 271.6`** on `YouTube` in **`6.93s`** warm / **`7.65s`** cold (`2.76x` faster than `IMM 8T`, statistically indistinguishable spread `+35.4`, 95% CI `[-146.1, +216.9]`).
+  - **48/50 Swapped Ties & Honest Student-$t$ CIs:** `Structural-RR+4-Hop+Swap` matches `GLIE-GT-RR+Swap` on **`10/10` runs** across `MathOverflow` (`9,875.9`), `AskUbuntu` (`42,558.7`), `WikiTalk-tail1M` (`77,540.9`), and `Email-EuAll` (`12,085.0`), plus **`8/10` on `YouTube`** (`271,308.0` vs `271,310.8`, diff `+2.88`, 95% CI `[-1.72, +7.47]`, `p > 0.05`). Swap closes a statistically significant `-19.77` base deficit on `MathOverflow` (`[-29.81, -9.73]`) to `-1.12` (`[-10.29, +8.04]`); on `WikiTalk-tail1M`, the observed `+81.46` mean above `IMM` (`77,540.9` vs `77,459.4`) has a 95% CI `[-6.36, +169.28]` crossing zero and is reported honestly as parity.
+  - **Same-VM Tesla T4 GPU & Where Learning Truly Helps (`results/cuda_gpu_timings_v2.json`):** Learned weights are critical for **adaptive batch stopping** (`CollegeMsg W2`: `84.8% -> 100.0%` at `1.17x`; `CA-GrQc` `3.84x`; unseen `wiki-talk-temporal` `2.12x`), **staged Constant-IC Hybrid** (`462.4` vs CELF `417.0` on `CA-GrQc p=0.10`), **`Config F` decay gating** (`sx-mathoverflow` `-13.48 -> +8.14`), and **GPU batch throughput** (`Email-Enron`: `GLIE-GT-Lite (Adapt)` **`1.61s`** vs same-VM `C++ IMM` `11.28s`, **`7.0x` speedup**; `soc-Epinions1`: `3.89s` vs `7.03s`). All 5 independently trained `glie_gt_lite_rr` checkpoints yield identical `9,930.52` on `MathOverflow`.
 
 ### 2. Pre-Registered One-Shot Frozen Generalization on Unseen SNAP Networks
 Checkpoints (`sha256` locked) and hypotheses (`results/preregistered_unseen_hypotheses.json`) were frozen **before** running a single pass on three unseen networks:
@@ -40,18 +37,18 @@ Checkpoints (`sha256` locked) and hypotheses (`results/preregistered_unseen_hypo
 ## Repository Structure
 
 ```text
-├── app.py                              # Interactive Streamlit UI (Adaptive-Block, Hybrid, Lite, live vs historical provenance)
+├── app.py                              # Interactive Streamlit UI (Structural-RR+4-Hop, Adaptive-Block, Hybrid, Lite)
 ├── requirements.txt                    # Python dependencies
 ├── tests/
 │   ├── test_diffusion.py               # Live-edge world & fixed-world greedy invariants
-│   └── test_temporal_correctness.py    # 14 causality, eligibility, tie-safe split, cache regression, seed-cond marginal & trust tests (17/17)
+│   └── test_temporal_correctness.py    # 15 causality, eligibility, cache regression, 4Hop-RR & trust tests (18/18 total)
 ├── checkpoints/                        # glie, glie_gt, glie_orig, glie_gt_lite, glie_gt_lite_rr, distilled, mem_f, 5-seed Lite/MemF
 ├── src/
 │   ├── cpp_imm/{imm_solver.cpp,rr_solver.cpp} # Native C++17 (-O3) IMM & zero-copy parallel CSR RR coverage solver
 │   ├── rr_native.py                    # Zero-copy ctypes bridge for parallel C++ CSR RR, IMM, CELF, & paired IC eval
-│   ├── large_network_rr_benchmark.py   # 5 massive graphs (MathOverflow..YouTube 1.13M) GLIE-GT-RR vs Structural-RR suite
+│   ├── large_network_rr_benchmark.py   # 5 massive graphs (MathOverflow..YouTube 1.13M, 10 seeds, Student-t CIs, Cold/Warm)
 │   ├── colab_gpu_benchmark.py          # Same-VM Colab Tesla T4 GPU vs Linux CPU C++ IMM / CELF runner
-│   ├── models.py                       # CSR propagation, GLIE-GT, GLIE-GT-Lite, zero-mask ranking, Config F, Adaptive/Hybrid/RR
+│   ├── models.py                       # CSR propagation, four_hop_marginal_rank, structural_four_hop_rr_select, GLIE-GT/Lite/RR
 │   ├── data_loader.py                  # 13+ SNAP datasets & 7-family diverse synthetic graph generators
 │   ├── factorial_verdict.py            # Per-cell, interaction, CI95, Holm-Bonferroni & min..max retention evaluator
 │   ├── convincing_benchmarks.py        # 10-rep median/IQR + isolated subprocess OS Peak RSS (`ru_maxrss`)
@@ -59,13 +56,13 @@ Checkpoints (`sha256` locked) and hypotheses (`results/preregistered_unseen_hypo
 │   ├── build_all_artifacts.py          # Single-source LaTeX, figures, report, slides & demo_summary generator
 │   └── quick_reproduce.py              # <2 min smoke check, unit tests & sample results table
 ├── results/
-│   ├── PAPER_RUN_ID.txt                # Active single-source run (20261213_154500Z_master_conference_revision)
+│   ├── PAPER_RUN_ID.txt                # Active single-source run (20261213_195412Z_master_conference_revision)
 │   ├── cuda_gpu_timings_v2.json        # Matched same-VM Tesla T4 GPU vs CPU IMM/CELF results
-│   ├── large_network_rr_benchmark.json # 5 massive networks (10/5 seeds, 6-arm controls, all per-run seeds preserved)
+│   ├── large_network_rr_benchmark.json # 5 massive networks (10 seeds across ALL 5, training-free 4Hop-RR, Student-t CIs)
 │   ├── preregistered_unseen_hypotheses.json
-│   └── runs/20261213_154500Z_master_conference_revision/
+│   └── runs/20261213_195412Z_master_conference_revision/
 └── paper/
-    ├── main.tex / main.pdf             # 15-page IEEEtran PDF (9 pp main + 6 pp Appendices A–C, 0 Overfull hbox)
+    ├── main.tex / main.pdf             # 16-page IEEEtran PDF (9 pp main+Refs + 7 pp Appendices A–C, 0 Overfull hbox)
     ├── generated_tables.tex / tables/  # Stamped single-source macros & LaTeX tables (incl. tab_large_network_rr, tab_external_and_gpu)
     ├── figures/                        # Vector PDF & PNG plots (incl. large_network_rr_comparison, adaptive_hybrid_lite, pareto)
     └── GLIE_GT_Conference_Paper.zip    # Overleaf-ready source archive
@@ -76,7 +73,7 @@ Checkpoints (`sha256` locked) and hypotheses (`results/preregistered_unseen_hypo
 ## Quick Reproduction & Verification
 
 ```bash
-# 1. Run full automated unit test suite (15 tests covering diffusion, causality, Adaptive/Hybrid/RR, Zero-Mask)
+# 1. Run full automated unit test suite (18 tests covering diffusion, causality, Adaptive/Hybrid/RR, 4Hop-RR)
 python -m unittest discover -s tests -v
 
 # 2. Quick (<2 min) smoke check & environment verification

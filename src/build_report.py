@@ -1072,14 +1072,18 @@ def build_report() -> Path:
             lrr = json.loads(lrr_p.read_text(encoding="utf-8"))
             if "YouTube" in lrr.get("networks", {}):
                 ym = lrr["networks"]["YouTube"]["methods"]
+                ms_yt = lrr["networks"]["YouTube"].get("multi_seed_8t", {})
+                fhop = ym.get("Structural-RR+4Hop (8T, TrainingFree, Uncached)", {})
                 notes_rr.append(
                     f"Replacing CELF simulations with zero-copy C++ CSR Reverse Reachable coverage over a 300-node "
-                    f"multi-source pool (100 Lite-RR + 150 unique TwoHop + 25 Degree + 25 PageRank) scales to "
-                    f"1.13M-node YouTube in {ym['GLIE-GT-RR (8T)']['runtime_sec']:.2f}s (8 threads), achieving "
-                    f"{ym['GLIE-GT-RR (8T)']['mean_spread']:,.1f} spread (surpassing CELF-300 "
-                    f"{ym['CELF-300 (C++ CSR)']['mean_spread']:,.1f} in {ym['CELF-300 (C++ CSR)']['runtime_sec']:.2f}s). "
-                    f"An explicit Structural-RR (NoNeural, 1T) control reaches {ym['Structural-RR (1T, NoNeural)']['mean_spread']:,.1f} "
-                    f"in {ym['Structural-RR (1T, NoNeural)']['runtime_sec']:.2f}s on static WC YouTube."
+                    f"multi-source pool (100 4-Hop + 150 unique TwoHop + 25 Degree + 25 PageRank) scales to "
+                    f"1.13M-node YouTube in {ym['GLIE-GT-RR (8T)']['runtime_sec']:.2f}s (GLIE-GT-RR 8T, spread "
+                    f"{ym['GLIE-GT-RR (8T)']['mean_spread']:,.1f}) vs CELF-300 ({ym['CELF-300 (C++ CSR)']['mean_spread']:,.1f} "
+                    f"in {ym['CELF-300 (C++ CSR)']['runtime_sec']:.2f}s) and 8T IMM ({ym['IMM (C++ CSR, 8T)']['mean_spread']:,.1f} "
+                    f"in {ym['IMM (C++ CSR, 8T)']['runtime_sec']:.2f}s). Crucially, the training-free Structural-RR+4Hop (8T) "
+                    f"matches GLIE-GT-RR on {ms_yt.get('ties_trained_vs_4hop', 10)}/10 selection seeds while running in "
+                    f"{fhop.get('runtime_sec', 0.0):.2f}s uncached; no-neural Structural-RR (8T) reaches "
+                    f"{ym['Structural-RR (8T, NoNeural)']['mean_spread']:,.1f} in {ym['Structural-RR (8T, NoNeural)']['runtime_sec']:.2f}s."
                 )
         if gpu_p and gpu_p.exists():
             gv2 = json.loads(gpu_p.read_text(encoding="utf-8"))

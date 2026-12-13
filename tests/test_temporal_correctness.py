@@ -414,3 +414,33 @@ class TemporalCorrectnessTests(unittest.TestCase):
         non_s = [i for i in range(g.number_of_nodes()) if i not in S]
         corr = float(np.corrcoef(fast_m[non_s], auto_m[non_s])[0, 1])
         self.assertGreater(corr, 0.99)
+
+    def test_training_free_four_hop_rr_and_cached_equivalence(self) -> None:
+        """Verify training-free Structural-RR+4-Hop (+Swap) contract and cached == uncached parity."""
+        from src.data_loader import assign_weighted_cascade_probs
+        from src.models import clear_rr_score_cache, four_hop_marginal_rank, structural_four_hop_rr_select
+        from src.rr_native import build_fwd_rev_csr
+
+        g = nx.barabasi_albert_graph(120, 4, seed=23).to_directed()
+        assign_weighted_cascade_probs(g)
+        fwd, rev = build_fwd_rev_csr(g)
+
+        s0 = four_hop_marginal_rank(fwd, seeds=None)
+        sS = four_hop_marginal_rank(fwd, seeds=[0, 4])
+        self.assertEqual(s0.shape[0], 120)
+        self.assertEqual(sS.shape[0], 120)
+
+        clear_rr_score_cache()
+        s_unc, _, i_unc = structural_four_hop_rr_select(
+            fwd_csr=fwd, rev_csr=rev, k=10, num_threads=2, seed=42, use_cache=False, overlap_swap=True
+        )
+        s_w1, _, _ = structural_four_hop_rr_select(
+            fwd_csr=fwd, rev_csr=rev, k=10, num_threads=2, seed=42, use_cache=True, overlap_swap=True
+        )
+        s_cac, _, i_cac = structural_four_hop_rr_select(
+            fwd_csr=fwd, rev_csr=rev, k=10, num_threads=2, seed=42, use_cache=True, overlap_swap=True
+        )
+        self.assertEqual(i_unc["swap_mode"], "four_hop")
+        self.assertEqual(s_unc, s_w1)
+        self.assertEqual(s_unc, s_cac)
+        self.assertEqual(i_unc["shortlist_size"], i_cac["shortlist_size"])
