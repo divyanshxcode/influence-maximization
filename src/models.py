@@ -1185,3 +1185,246 @@ def neural_adaptive_select(
     }
     return seeds, elapsed, info
 
+
+@torch.no_grad()
+def glie_gt_fast_empty_mask_rank(
+    model: GLIEGraphTransformer,
+    fwd_csr,
+    rev_csr=None,
+    block_edges: int = 90000,
+) -> np.ndarray:
+    """
+    Priority 4 — Exact Memory-Reduced Zero-Mask Gradient Ranking:
+    At empty seed mask s=0, u^(L)=0 identically, so d(sigma_hat)/d(s_j)|_{s=0} equals
+    1 + ((I + P)^L r)_j where r_v = 1.05 * sigmoid(node_readout([h0_v, h^(L)_v])).
+    Executes chunked @torch.no_grad() forward passes + sparse matvecs in O(|V|+|E|)
+    without allocating any autograd tape, scaling to >1M-node graphs in seconds.
+    """
+    from scipy.sparse import csr_matrix
+
+    model.eval()
+    if rev_csr is None:
+        rev_csr = fwd_csr.T.tocsr().astype(np.float32)
+        rev_csr.sort_indices()
+    n = int(fwd_csr.shape[0])
+    w = np.asarray(fwd_csr.sum(axis=1)).ravel().astype(np.float32)
+    out_d = np.diff(fwd_csr.indptr).astype(np.float32)
+    in_d = np.diff(rev_csr.indptr).astype(np.float32)
+    w2 = (w + fwd_csr @ w).astype(np.float32)
+    feats = np.stack(
+        [
+            np.log1p(w) / 5.0,
+            np.log1p(out_d) / 8.0,
+            np.log1p(in_d) / 8.0,
+            np.log1p(w2) / 6.0,
+            np.zeros_like(w),
+        ],
+        axis=1,
+    ).astype(np.float32)
+    h0 = F.gelu(
+        F.linear(torch.from_numpy(feats), model.input_proj.weight[:, 1:].detach().cpu(), model.input_proj.bias.detach().cpu())
+    )
+    h = h0
+    ptr = rev_csr.indptr
+    rev_idx = rev_csr.indices
+    rev_prob = rev_csr.data
+
+    for layer in model.gt_layers:
+        out = torch.empty_like(h)
+        num_h = layer.num_heads
+        head_d = layer.head_dim
+        start = 0
+        while start < n:
+            stop = int(
+                min(
+                    n,
+                    start + 20000,
+                    max(start + 1, int(np.searchsorted(ptr, ptr[start] + block_edges, side="right")) - 1),
+                )
+            )
+            b = stop - start
+            sl = slice(int(ptr[start]), int(ptr[stop]))
+            s_idx = torch.from_numpy(rev_idx[sl].astype(np.int64))
+            deg_b = np.diff(ptr[start : stop + 1])
+            t_idx = torch.from_numpy(np.repeat(np.arange(b, dtype=np.int64), deg_b))
+            p_vals = torch.from_numpy(rev_prob[sl].astype(np.float32))
+
+            old = h[start:stop]
+            inp = h[s_idx]
+            u_cat = torch.cat((inp, old), dim=0)
+            target = torch.cat((t_idx, torch.arange(b, dtype=torch.long)), dim=0)
+            pp = torch.cat((p_vals, torch.ones(b, dtype=torch.float32)), dim=0)
+            edge_feat = torch.stack((pp, torch.log1p(pp)), dim=1)
+            bias, gates = layer.precompute_edge_terms(edge_feat)
+
+            q = layer.q_proj(old).view(b, num_h, head_d)[target]
+            k_vec = layer.k_proj(u_cat).view(-1, num_h, head_d)
+            v_vec = layer.v_proj(u_cat).view(-1, num_h, head_d)
+            logits = (q * k_vec).sum(dim=-1) / math.sqrt(head_d) + bias
+            att = _edge_softmax(logits.unsqueeze(0), target, b).squeeze(0)
+            msg = v_vec * (att * gates).unsqueeze(-1)
+            agg = torch.zeros_like(old).index_add_(0, target, msg.reshape(-1, num_h * head_d))
+            x = layer.norm1(old + layer.out_proj(agg))
+            y = layer.norm2(x + layer.ffn(x))
+            skip = torch.zeros_like(old).index_add_(0, t_idx, inp * p_vals.unsqueeze(-1))
+            g = torch.sigmoid(model.diff_gate(torch.cat((y, skip), dim=-1)))
+            out[start:stop] = g * y + (1.0 - g) * skip
+            start = stop
+        h = out
+
+    scores = np.empty(n, dtype=np.float64)
+    for j in range(0, n, 20000):
+        sl = slice(j, min(n, j + 20000))
+        scores[sl] = (1.05 * torch.sigmoid(model.node_readout(torch.cat((h0[sl], h[sl]), dim=-1)))).flatten().numpy()
+    for _ in range(model.gate_hops):
+        scores += fwd_csr @ scores
+    return scores + 1.0
+
+
+def glie_gt_rr_select(
+    model: Optional[nn.Module],
+    G: Optional[nx.DiGraph] = None,
+    fwd_csr=None,
+    rev_csr=None,
+    k: int = 20,
+    neural_k: int = 100,
+    deg_k: int = 50,
+    pr_k: int = 50,
+    two_hop_k: int = 100,
+    use_neural: bool = True,
+    use_structural: bool = True,
+    eps: float = 0.25,
+    max_rr: int = 40000,
+    num_threads: int = 1,
+    seed: int = 42,
+    eligible_nodes: Optional[List[int]] = None,
+    cached_neural_scores: Optional[np.ndarray] = None,
+    cached_struct: Optional[Dict[str, np.ndarray]] = None,
+) -> Tuple[List[int], float, Dict[str, object]]:
+    """
+    GLIE-GT-RR: Hybrid Multi-Source Candidate Pool + Parallel C++ CSR RR Coverage.
+    Combines top `neural_k` (GLIE-GT-Lite), `deg_k` (weighted out-degree),
+    `pr_k` (reverse PageRank), and `two_hop_k` (2-hop influence) into a deduplicated
+    <=300 candidate pool and selects k seeds via restricted C++ RR max-coverage.
+    Setting `use_neural=False` yields the exact Structural-RR ablation baseline.
+    """
+    from src.rr_native import (
+        build_fwd_rev_csr,
+        candidate_rr_seeds,
+        csr_reverse_pagerank,
+        csr_two_hop_scores,
+        csr_weighted_degree_scores,
+    )
+
+    t0 = time.perf_counter()
+    if fwd_csr is None or rev_csr is None:
+        if G is None:
+            raise ValueError("Provide either `G` or `(fwd_csr, rev_csr)`.")
+        fwd_csr, rev_csr = build_fwd_rev_csr(G)
+    n = int(fwd_csr.shape[0])
+    prep_sec = time.perf_counter() - t0
+
+    allowed_mask = None
+    if eligible_nodes is not None:
+        allowed_mask = np.zeros(n, dtype=bool)
+        for u in eligible_nodes:
+            if 0 <= int(u) < n:
+                allowed_mask[int(u)] = True
+
+    def _top_idx(arr: np.ndarray, take: int) -> List[int]:
+        if take <= 0:
+            return []
+        vals = arr if allowed_mask is None else np.where(allowed_mask, arr, -np.inf)
+        cnt = min(take, n)
+        top = np.argpartition(-vals, kth=cnt - 1)[:cnt]
+        top = top[np.argsort(-vals[top], kind="stable")]
+        return [int(x) for x in top if allowed_mask is None or allowed_mask[int(x)]]
+
+    neural_sec = 0.0
+    neural_scores = None
+    if use_neural and model is not None and neural_k > 0:
+        tn0 = time.perf_counter()
+        neural_scores = (
+            cached_neural_scores
+            if cached_neural_scores is not None
+            else glie_gt_fast_empty_mask_rank(model, fwd_csr, rev_csr)
+        )
+        neural_sec = time.perf_counter() - tn0
+
+    struct_sec = 0.0
+    w_deg = pr = two_h = None
+    if use_structural:
+        ts0 = time.perf_counter()
+        if cached_struct is not None:
+            w_deg = cached_struct["deg"]
+            pr = cached_struct["pr"]
+            two_h = cached_struct["two_hop"]
+        else:
+            w_deg = csr_weighted_degree_scores(fwd_csr) if deg_k > 0 else None
+            two_h = csr_two_hop_scores(fwd_csr) if two_hop_k > 0 else None
+            pr = csr_reverse_pagerank(rev_csr) if pr_k > 0 else None
+        struct_sec = time.perf_counter() - ts0
+
+    # Unique-quota pool construction: each source contributes up to its quota of DISTINCT nodes
+    # so hubs duplicated across sources never starve deeper 2-hop or cross-community candidates.
+    seen_pool: set[int] = set()
+    shortlist: List[int] = []
+    neural_top: List[int] = []
+    th_top: List[int] = []
+    deg_top: List[int] = []
+    pr_top: List[int] = []
+
+    def _add_unique(arr: Optional[np.ndarray], quota: int) -> List[int]:
+        if arr is None or quota <= 0:
+            return []
+        vals = arr if allowed_mask is None else np.where(allowed_mask, arr, -np.inf)
+        scan = min(n, max(quota * 4, len(seen_pool) + quota + 32))
+        top = np.argpartition(-vals, kth=scan - 1)[:scan]
+        top = top[np.argsort(-vals[top], kind="stable")]
+        added: List[int] = []
+        for idx_u in top:
+            u = int(idx_u)
+            if allowed_mask is not None and not allowed_mask[u]:
+                continue
+            if u not in seen_pool:
+                seen_pool.add(u)
+                shortlist.append(u)
+                added.append(u)
+                if len(added) >= quota:
+                    break
+        return added
+
+    if neural_scores is not None:
+        neural_top = _add_unique(neural_scores, neural_k)
+    if two_h is not None:
+        th_top = _add_unique(two_h, two_hop_k)
+    if w_deg is not None:
+        deg_top = _add_unique(w_deg, deg_k)
+    if pr is not None:
+        pr_top = _add_unique(pr, pr_k)
+
+    if not shortlist:
+        shortlist = list(range(min(k, n)))
+    neural_only_cnt = len(set(neural_top) - set(_top_idx(two_h, two_hop_k) if two_h is not None else []) - set(_top_idx(w_deg, deg_k) if w_deg is not None else []))
+
+    seeds, rr_sec, rr_info = candidate_rr_seeds(
+        rev_csr,
+        shortlist,
+        k=k,
+        eps=eps,
+        seed=seed,
+        max_rr=max_rr,
+        num_threads=num_threads,
+    )
+    total_sec = time.perf_counter() - t0
+    return seeds, total_sec, {
+        "prep_sec": round(prep_sec, 4),
+        "neural_sec": round(neural_sec, 4),
+        "struct_sec": round(struct_sec, 4),
+        "rr_sec": round(rr_sec, 4),
+        "shortlist_size": len(shortlist),
+        "neural_unique": neural_only_cnt,
+        "rr_sets": rr_info["rr_sets"],
+        "num_threads": num_threads,
+    }
+

@@ -919,6 +919,51 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     lines_tg.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table}"])
     (TABLES_DIR / "tab_external_and_gpu.tex").write_text(_stamp(lines_tg), encoding="utf-8")
 
+    # 15. Large-Scale CSR + Parallel RR Coverage Benchmark (including YouTube 1.13M & Structural-RR ablation)
+    lrr = data.get("large_rr")
+    if lrr and "networks" in lrr:
+        lines_lr = [
+            r"\begin{table*}[t]",
+            r"\centering",
+            r"\caption{Large-Scale Zero-Copy C++ CSR \& Parallel RR Evaluation ($k=20$, $1{,}000$ Shared Worlds, Explicit Neural vs.\ Structural-RR Ablation).}",
+            r"\label{tab:large_rr}",
+            r"\setlength{\tabcolsep}{3.0pt}",
+            r"\footnotesize",
+            r"\resizebox{\textwidth}{!}{%",
+            r"\begin{tabular}{llccccccc}",
+            r"\toprule",
+            r"Network ($|V|, |E|$) & Metric & \texttt{Degree} & \texttt{CELF-300 (CSR)} & \texttt{IMM (CSR, 1T)} & \texttt{Struct-RR (1T)} & \texttt{2Hop-RR (1T)} & \texttt{GLIE-GT-RR (1T)} & \texttt{GLIE-GT-RR (8T)} \\",
+            r"\midrule",
+        ]
+        n_map = [
+            ("MathOverflow", "24.8K, 228K"),
+            ("AskUbuntu", "157K, 545K"),
+            ("WikiTalk-tail1M", "311K, 521K"),
+            ("Email-EuAll", "265K, 419K"),
+            ("YouTube", "1.13M, 5.98M"),
+        ]
+        for net_k, sz_s in n_map:
+            if net_k not in lrr["networks"]:
+                continue
+            mm = lrr["networks"][net_k]["methods"]
+            c_deg = mm["Degree"]
+            c_ce = mm["CELF-300 (C++ CSR)"]
+            c_im = mm["IMM (C++ CSR, 1T)"]
+            c_st = mm["Structural-RR (1T, NoNeural)"]
+            c_2h = mm["TwoHop-300 RR (1T, NoNeural)"]
+            c_g1 = mm["GLIE-GT-RR (1T)"]
+            c_g8 = mm.get("GLIE-GT-RR (8T)", c_g1)
+            lines_lr.append(
+                f"\\texttt{{{_tex_escape(net_k)}}} & Spread & {c_deg['mean_spread']:,.1f} & {c_ce['mean_spread']:,.1f} & {c_im['mean_spread']:,.1f} & "
+                f"{c_st['mean_spread']:,.1f} & {c_2h['mean_spread']:,.1f} & {c_g1['mean_spread']:,.1f} & \\textbf{{{c_g8['mean_spread']:,.1f}}} \\\\"
+            )
+            lines_lr.append(
+                f"\\quad ({sz_s}) & Time(s) & {c_deg['runtime_sec']:.3f} & {c_ce['runtime_sec']:.3f} & {c_im['runtime_sec']:.3f} & "
+                f"{c_st['runtime_sec']:.3f} & {c_2h['runtime_sec']:.3f} & {c_g1['runtime_sec']:.3f} & \\textbf{{{c_g8['runtime_sec']:.3f}}} \\\\"
+            )
+        lines_lr.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
+        (TABLES_DIR / "tab_large_network_rr.tex").write_text(_stamp(lines_lr), encoding="utf-8")
+
     tag_hdr = f"% Run-ID: {run_dir.name}"
     for tpath in TABLES_DIR.glob("tab_*.tex"):
         txt = tpath.read_text(encoding="utf-8")
@@ -1332,6 +1377,41 @@ def generate_all_plots(data: Dict[str, Any]) -> None:
     fig_mu.tight_layout()
     _save_fig(fig_mu, "memory_af_and_unseen")
 
+    lrr = data.get("large_rr")
+    if lrr and "networks" in lrr:
+        fig_lr, (ax_ls, ax_lt) = plt.subplots(1, 2, figsize=(11.5, 4.1))
+        n_keys = [k for k in ("MathOverflow", "AskUbuntu", "WikiTalk-tail1M", "Email-EuAll", "YouTube") if k in lrr["networks"]]
+        xlr = np.arange(len(n_keys))
+        bar_m = [
+            ("CELF-300 (C++ CSR)", "CELF-300", "#16a34a"),
+            ("IMM (C++ CSR, 1T)", "IMM (1T)", "#d97706"),
+            ("Structural-RR (1T, NoNeural)", "Struct-RR (NoNN)", "#64748b"),
+            ("GLIE-GT-RR (1T)", "GLIE-GT-RR (1T)", "#dc2626"),
+            ("GLIE-GT-RR (8T)", "GLIE-GT-RR (8T)", "#7c3aed"),
+        ]
+        wb = 0.16
+        for idx_m, (mk, lbl, col) in enumerate(bar_m):
+            diffs = [lrr["networks"][nk]["methods"][mk]["diff_vs_celf"] for nk in n_keys]
+            rts = [max(lrr["networks"][nk]["methods"][mk]["runtime_sec"], 1e-3) for nk in n_keys]
+            ax_ls.bar(xlr + (idx_m - 2.0) * wb, diffs, width=wb, color=col, label=lbl)
+            ax_lt.bar(xlr + (idx_m - 2.0) * wb, rts, width=wb, color=col, label=lbl)
+        ax_ls.axhline(0.0, color="#0f172a", linewidth=0.9)
+        ax_ls.set_xticks(xlr)
+        ax_ls.set_xticklabels([k.replace("-tail1M", "\n(Tail1M)") for k in n_keys], fontsize=7.6)
+        ax_ls.set_ylabel("Spread Delta vs. CELF-300")
+        ax_ls.set_title("5 Massive Graphs: Neural vs. Structural-RR Spread", fontweight="bold")
+        ax_ls.legend(fontsize=7.0, loc="lower left")
+        ax_ls.grid(axis="y", linestyle=":", alpha=0.4)
+
+        ax_lt.set_yscale("log")
+        ax_lt.set_xticks(xlr)
+        ax_lt.set_xticklabels([k.replace("-tail1M", "\n(Tail1M)") for k in n_keys], fontsize=7.6)
+        ax_lt.set_ylabel("Selection Time (s, log scale)")
+        ax_lt.set_title("Zero-Copy CSR + Parallel RR Latency Scaling", fontweight="bold")
+        ax_lt.grid(axis="y", linestyle=":", alpha=0.4)
+        fig_lr.tight_layout()
+        _save_fig(fig_lr, "large_network_rr_comparison")
+
     print(f"[artifacts] Generated all vector PDF/PNG figures into {FIGURES_DIR}", flush=True)
 
 
@@ -1383,6 +1463,7 @@ def main() -> None:
         "touplegdd_pre": _load_json(run_dir / "touplegdd_results.json") if (run_dir / "touplegdd_results.json").exists() else None,
         "touplegdd_ft": _load_json(run_dir / "touplegdd_finetuned_results.json") if (run_dir / "touplegdd_finetuned_results.json").exists() else None,
         "gpu_v2": _load_json(run_dir / "cuda_gpu_timings_v2.json") if (run_dir / "cuda_gpu_timings_v2.json").exists() else (_load_json(RESULTS_DIR / "cuda_gpu_timings_v2.json") if (RESULTS_DIR / "cuda_gpu_timings_v2.json").exists() else None),
+        "large_rr": _load_json(run_dir / "large_network_rr_benchmark.json") if (run_dir / "large_network_rr_benchmark.json").exists() else (_load_json(RESULTS_DIR / "large_network_rr_benchmark.json") if (RESULTS_DIR / "large_network_rr_benchmark.json").exists() else None),
     }
 
     write_generated_tables(run_dir, data)

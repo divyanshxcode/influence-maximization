@@ -377,18 +377,20 @@ def generate_synthetic_training_graphs(
     min_nodes: int = 60,
     max_nodes: int = 200,
     seed: int = 42,
+    extended_families: bool = False,
 ) -> List[nx.DiGraph]:
     """
-    Generate diverse small directed graphs (Barabasi-Albert, Powerlaw Cluster,
-    Directed Scale-Free, and Community-Bridge SBM) for inductive training of
-    GLIE and GLIE-GT.
+    Generate diverse small directed graphs (BA, Powerlaw Cluster, Directed-Hub,
+    Community-Bridge SBM, and when extended_families=True: Sparse/Dense/Bridge-Overlap
+    hub topologies) for inductive training of GLIE, GLIE-GT, and GLIE-GT-RR.
     """
     rng = np.random.default_rng(seed)
     graphs: List[nx.DiGraph] = []
 
+    num_fam = 7 if extended_families else 4
     for i in range(num_graphs):
         n = int(rng.integers(min_nodes, max_nodes + 1))
-        family = i % 4
+        family = i % num_fam
         if family == 0:
             m = int(rng.integers(2, 5))
             undir = nx.barabasi_albert_graph(n, m, seed=int(seed + i))
@@ -400,7 +402,6 @@ def generate_synthetic_training_graphs(
             # Asymmetric directed hubs (mirrors Wiki-Vote / messaging out-hubs)
             G = nx.DiGraph()
             G.add_nodes_from(range(n))
-            # Create a few strong out-hubs + preferential attachment targets
             num_hubs = max(3, n // 15)
             hubs = rng.choice(n, size=num_hubs, replace=False)
             for h in hubs:
@@ -421,13 +422,30 @@ def generate_synthetic_training_graphs(
             assign_weighted_cascade_probs(G)
             graphs.append(G)
             continue
-        else:
+        elif family == 3:
             # Multi-community graph with sparse inter-community bridges
             c_sizes = [n // 3, n // 3, n - 2 * (n // 3)]
             p_in = float(rng.uniform(0.08, 0.16))
             p_out = float(rng.uniform(0.005, 0.02))
             probs = [[p_in if r == c else p_out for c in range(3)] for r in range(3)]
             undir = nx.stochastic_block_model(c_sizes, probs, seed=int(seed + i))
+        elif family == 4:
+            # Sparse random connectivity (mirrors Wiki-Talk / P2P tails)
+            p_sp = float(min(0.12, max(0.025, 3.2 / max(2, n))))
+            undir = nx.erdos_renyi_graph(n, p_sp, seed=int(seed + i))
+        elif family == 5:
+            # Dense community structure (overlapping high-degree stars)
+            c_sizes = [n // 2, n - (n // 2)]
+            probs = [[0.22, 0.02], [0.02, 0.22]]
+            undir = nx.stochastic_block_model(c_sizes, probs, seed=int(seed + i))
+        else:
+            # Hard overlapping-hub + explicit single-bridge cluster graph
+            c_half = n // 2
+            g1 = nx.barabasi_albert_graph(c_half, 3, seed=int(seed + i))
+            g2 = nx.barabasi_albert_graph(n - c_half, 3, seed=int(seed + i + 1000))
+            undir = nx.disjoint_union(g1, g2)
+            undir.add_edge(0, c_half)
+            undir.add_edge(min(1, c_half - 1), min(c_half + 1, n - 1))
 
         G = nx.DiGraph()
         G.add_nodes_from(undir.nodes())

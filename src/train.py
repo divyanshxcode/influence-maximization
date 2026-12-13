@@ -398,15 +398,21 @@ def evaluate_marginal_contrast_accuracy(model: nn.Module, contrast_items: List[T
     }
 
 
-def _composite_influence_loss(preds: torch.Tensor, targets: torch.Tensor, base_loss_fn: nn.Module) -> torch.Tensor:
+def _composite_influence_loss(
+    preds: torch.Tensor,
+    targets: torch.Tensor,
+    base_loss_fn: nn.Module,
+    spread_weight: float = 1.0,
+    rank_weight: float = 0.5,
+) -> torch.Tensor:
     """Combine absolute spread regression loss with within-graph pairwise ranking loss."""
     abs_loss = base_loss_fn(preds, targets)
     if preds.shape[0] < 2:
-        return abs_loss
+        return spread_weight * abs_loss
     pred_diff = preds.unsqueeze(1) - preds.unsqueeze(0)
     tgt_diff = targets.unsqueeze(1) - targets.unsqueeze(0)
     rank_loss = torch.nn.functional.smooth_l1_loss(pred_diff, tgt_diff, beta=1.5)
-    return abs_loss + 0.5 * rank_loss
+    return spread_weight * abs_loss + rank_weight * rank_loss
 
 
 def evaluate_dataset(
@@ -448,6 +454,7 @@ def train_single_model(
     epochs: int = 45,
     lr: float = 2e-3,
     seed: int = 42,
+    loss_weights: Tuple[float, float, float] = (1.0, 0.5, 1.0),
 ) -> Dict[str, List[float]]:
     """Train an influence estimation model and track train/val metrics."""
     torch.manual_seed(seed)
@@ -477,7 +484,9 @@ def train_single_model(
             g_data, masks, targets = train_data[int(idx)]
             optimizer.zero_grad()
             preds = model(g_data, masks)
-            loss = _composite_influence_loss(preds, targets, loss_fn)
+            loss = _composite_influence_loss(
+                preds, targets, loss_fn, spread_weight=loss_weights[0], rank_weight=loss_weights[1]
+            )
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=2.0)
             optimizer.step()
@@ -499,7 +508,9 @@ def train_single_model(
                         g_data_t.prev_node_state = None
                     optimizer.zero_grad()
                     preds = model(g_data_t, masks_t)
-                    loss = _composite_influence_loss(preds, targets_t, loss_fn)
+                    loss = _composite_influence_loss(
+                        preds, targets_t, loss_fn, spread_weight=loss_weights[0], rank_weight=loss_weights[1]
+                    )
                     loss.backward()
                     torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=2.0)
                     optimizer.step()
@@ -516,7 +527,7 @@ def train_single_model(
             for c_idx in c_order:
                 c_item = marginal_contrast_data[int(c_idx)]
                 optimizer.zero_grad()
-                loss = _marginal_contrastive_loss(model, c_item, loss_fn)
+                loss = loss_weights[2] * _marginal_contrastive_loss(model, c_item, loss_fn)
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=2.0)
                 optimizer.step()
@@ -977,6 +988,57 @@ def run_controlled_5seed_objective_study(
         "protocol": "Controlled identical static/temporal/contrast data, epochs=35, AdamW lr=2e-3",
         "seeds": list(seeds),
         "arms": results,
+    }
+
+
+def train_glie_gt_rr_lite(
+    force_retrain: bool = False,
+    epochs: int = 35,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    """
+    Train `glie_gt_lite_rr.pt` (`d=32, 2L, 2H`, 24,665 params) across all 7 extended synthetic
+    topologies (BA, Powerlaw-Cluster, Directed-Hub, SBM, Sparse ER, Dense-Hub, Bridge-Overlap)
+    and temporal churn sequences under weighted objective L = 0.4*L_spread + 0.4*L_ranking + 0.2*L_marginal.
+    """
+    CKPT_DIR.mkdir(parents=True, exist_ok=True)
+    p_rr = CKPT_DIR / "glie_gt_lite_rr.pt"
+    if (not force_retrain) and p_rr.exists():
+        m = build_glie_gt_lite()
+        return {"params": sum(p.numel() for p in m.parameters()), "ckpt": str(p_rr), "retrained": False}
+
+    graphs = generate_synthetic_training_graphs(
+        num_graphs=84, min_nodes=55, max_nodes=240, seed=77, extended_families=True
+    )
+    train_graphs, val_graphs = graphs[:70], graphs[70:]
+    train_data = build_synthetic_dataset(train_graphs, samples_per_graph=16, mc_sims=180, seed=107)
+    val_data = build_synthetic_dataset(val_graphs, samples_per_graph=16, mc_sims=180, seed=207)
+    temp_seqs = generate_synthetic_temporal_sequences(num_sequences=12, num_steps=4, num_nodes=120, seed=307)
+    tom_train = build_prospective_tomorrow_dataset(temp_seqs, samples_per_step=10, mc_sims=160, seed=407)
+    _, distill_marg = build_teacher_distillation_dataset(train_graphs[:36], k_steps=8, cand_top_m=12, mc_sims=150, seed=557)
+    contrast_extra = build_marginal_contrastive_dataset(num_graphs=24, pairs_per_graph=6, mc_sims=160, seed=657)
+
+    torch.manual_seed(seed)
+    model = build_glie_gt_lite()
+    hist = train_single_model(
+        "GLIE-GT-Lite-RR",
+        model,
+        train_data,
+        val_data,
+        temporal_seqs=tom_train,
+        marginal_contrast_data=distill_marg + contrast_extra,
+        epochs=epochs,
+        lr=2e-3,
+        seed=seed,
+        loss_weights=(0.4, 0.4, 0.2),
+    )
+    torch.save(model.state_dict(), p_rr)
+    return {
+        "params": sum(p.numel() for p in model.parameters()),
+        "train_sec": hist["train_time_sec"][0],
+        "best_val_mae": hist["best_val_mae"][0],
+        "ckpt": str(p_rr),
+        "retrained": True,
     }
 
 

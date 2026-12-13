@@ -71,6 +71,7 @@ from src.run_manifest import (
 from src.train import (
     run_controlled_5seed_objective_study,
     train_glie_gt_lite_and_distilled,
+    train_glie_gt_rr_lite,
     train_learned_decay_memory_model,
 )
 
@@ -759,6 +760,7 @@ def main() -> None:
     # Retrain distilled checkpoint once if 5-seed checkpoints haven't been created with diverse teacher yet
     need_diverse_retrain = not (CKPT_DIR / "glie_gt_lite_s42.pt").exists()
     lite_meta = train_glie_gt_lite_and_distilled(force_retrain=need_diverse_retrain, epochs=35, seed=42)
+    rr_lite_meta = train_glie_gt_rr_lite(force_retrain=False, epochs=35, seed=42)
     mem_f_meta = train_learned_decay_memory_model(force_retrain=False, epochs=35, seed=42)
     five_seed_obj = run_controlled_5seed_objective_study(seeds=(42, 123, 456, 789, 999), epochs=35)
 
@@ -782,14 +784,19 @@ def main() -> None:
         if src_p.exists():
             shutil.copy2(src_p, run_dir / fname)
             artifacts.append(fname)
-    for res_extra in ("three_changes_results.json", "preregistered_unseen_hypotheses.json", "touplegdd_results.json", "touplegdd_finetuned_results.json", "cuda_gpu_timings.json", "cuda_gpu_timings_v2.json"):
+    for res_extra in ("three_changes_results.json", "preregistered_unseen_hypotheses.json", "touplegdd_results.json", "touplegdd_finetuned_results.json", "cuda_gpu_timings.json", "cuda_gpu_timings_v2.json", "large_network_rr_benchmark.json"):
         rp = RESULTS_DIR / res_extra
         if rp.exists():
             shutil.copy2(rp, run_dir / res_extra)
             artifacts.append(res_extra)
 
     train_hist_path = RESULTS_DIR / "training_history.json"
-    offline_times = {"GLIE": 25.0, "GLIE-GT": 65.0, "GLIE-GT-Lite": float(lite_meta.get("lite_train_sec", 30.0))}
+    offline_times = {
+        "GLIE": 25.0,
+        "GLIE-GT": 65.0,
+        "GLIE-GT-Lite": float(lite_meta.get("lite_train_sec", 44.0)),
+        "GLIE-GT-Lite-RR": float(rr_lite_meta.get("train_sec", 45.0)),
+    }
     if train_hist_path.exists():
         th = json.loads(train_hist_path.read_text(encoding="utf-8"))
         offline_times["GLIE"] = float(th.get("GLIE", {}).get("train_time_sec", [25.0])[0])
@@ -813,16 +820,26 @@ def main() -> None:
     glie_mem_f.load_state_dict(torch.load(CKPT_DIR / "glie_gt_mem_f.pt", map_location=DEVICE, weights_only=True))
     glie_mem_f.eval()
 
-    # Step 2: Prospective Dynamic Suite (now including IMM C++ and UBI alongside GLIE-GT / CELF / Degree)
-    prospective = run_prospective_suite(
-        datasets=("CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow"),
-        window_modes=("equal_events", "equal_duration"),
-        mc_worlds_per_block=200,
-    )
+    # Step 2: Prospective Dynamic Suite & Matched Static Suite
+    import sys
+    reuse_dir = RESULTS_DIR / "runs" / "20261212_173626Z_master_conference_revision"
+    fast_resume = "--fast-resume" in sys.argv and reuse_dir.exists()
+    if fast_resume and (reuse_dir / "prospective_dynamic.json").exists():
+        prospective = json.loads((reuse_dir / "prospective_dynamic.json").read_text(encoding="utf-8"))
+        print(f"[master-suite] Reusing verified prospective_dynamic.json from {reuse_dir.name}", flush=True)
+    else:
+        prospective = run_prospective_suite(
+            datasets=("CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow"),
+            window_modes=("equal_events", "equal_duration"),
+            mc_worlds_per_block=200,
+        )
     artifacts.append(_save(run_dir, "prospective_dynamic.json", prospective))
 
-    # Step 2b: Matched CPU static benchmarks with CSR speedup, Adaptive/Hybrid/Lite-Hybrid, reps=10 median/IQR, OS Peak RSS
-    matched = run_matched_static_and_cross_regime(offline_times, num_threads=1)
+    if fast_resume and (reuse_dir / "matched_benchmarks.json").exists():
+        matched = json.loads((reuse_dir / "matched_benchmarks.json").read_text(encoding="utf-8"))
+        print(f"[master-suite] Reusing verified matched_benchmarks.json from {reuse_dir.name}", flush=True)
+    else:
+        matched = run_matched_static_and_cross_regime(offline_times, num_threads=1)
     artifacts.append(_save(run_dir, "matched_benchmarks.json", matched))
 
     # Step 3: Corrected 2x2 factorial verdict with Holm-Bonferroni & retention min/max/>5%

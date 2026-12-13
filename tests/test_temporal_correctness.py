@@ -238,3 +238,44 @@ class TemporalCorrectnessTests(unittest.TestCase):
         self.assertEqual(len(s_lh), 6)
         self.assertEqual(len(set(s_lh)), 6)
         self.assertIn("swaps_applied", inf_lh)
+
+    def test_fast_zero_mask_ranking_and_glie_gt_rr_ablation(self) -> None:
+        """Verify chunked no-grad zero-mask ranking matches autograd and GLIE-GT-RR / Structural-RR work."""
+        from src.data_loader import assign_weighted_cascade_probs
+        from src.models import (
+            build_glie_gt_lite,
+            glie_gt_fast_empty_mask_rank,
+            glie_gt_rr_select,
+            graph_to_tensor_data,
+        )
+        from src.rr_native import build_fwd_rev_csr, paired_spread_csr_eval
+
+        torch.manual_seed(11)
+        g = nx.barabasi_albert_graph(180, 4, seed=19).to_directed()
+        assign_weighted_cascade_probs(g)
+        lite = build_glie_gt_lite().eval()
+
+        fwd, rev = build_fwd_rev_csr(g)
+        fast_scores = glie_gt_fast_empty_mask_rank(lite, fwd, rev, block_edges=400)
+
+        data = graph_to_tensor_data(g)
+        mask = torch.zeros((1, g.number_of_nodes()), dtype=torch.float32, requires_grad=True)
+        pred = lite(data, mask).sum()
+        auto_scores = torch.autograd.grad(pred, mask)[0].detach().numpy()[0]
+
+        np.testing.assert_allclose(fast_scores, auto_scores, rtol=5e-4, atol=5e-4)
+
+        elig = list(range(0, 150))
+        s_rr, _, info_rr = glie_gt_rr_select(
+            lite, fwd_csr=fwd, rev_csr=rev, k=10, use_neural=True, eligible_nodes=elig, num_threads=2, max_rr=4000
+        )
+        s_str, _, info_str = glie_gt_rr_select(
+            None, fwd_csr=fwd, rev_csr=rev, k=10, use_neural=False, eligible_nodes=elig, num_threads=2, max_rr=4000
+        )
+        self.assertEqual(len(set(s_rr)), 10)
+        self.assertEqual(len(set(s_str)), 10)
+        self.assertTrue(set(s_rr).issubset(set(elig)))
+        self.assertGreater(info_rr["shortlist_size"], 0)
+        self.assertGreater(info_str["rr_sets"], 0)
+        ev = paired_spread_csr_eval(fwd, [s_rr, s_str], trials=50, seed=42, num_threads=2)
+        self.assertEqual(ev.shape, (2, 50))

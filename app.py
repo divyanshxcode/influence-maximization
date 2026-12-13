@@ -33,6 +33,7 @@ from src.models import (
     build_glie_gt_lite,
     glie_gt_hybrid_select,
     glie_gt_lite_adaptive_hybrid_select,
+    glie_gt_rr_select,
     graph_to_tensor_data,
     neural_adaptive_select,
     neural_celf_select,
@@ -348,6 +349,7 @@ def main():
                 "GLIE-GT Hybrid (Neural+CELF)",
                 "GLIE-GT-Lite Adaptive (24.7K)",
                 "GLIE-GT-Lite Hybrid (Proposed)",
+                "GLIE-GT-RR (Proposed C++ RR)",
                 "GLIE-GT CELF",
                 "GLIE Adaptive (Base)",
                 "GLIE-Orig (CELF)",
@@ -395,7 +397,17 @@ def main():
                 prep_sec = 0.0
                 sel_sec = 0.0
                 used_ckpt = "Classical / Non-Neural"
-                if method_choice.startswith("GLIE-GT-Lite"):
+                if method_choice.startswith("GLIE-GT-RR"):
+                    if glie_lite is None:
+                        st.error("checkpoints/glie_gt_lite.pt not found.")
+                        return
+                    used_ckpt = f"{ckpt_meta['glie_gt_lite']['file']} ({ckpt_meta['glie_gt_lite']['params']:,} params, sha256:{ckpt_meta['glie_gt_lite']['sha256']})"
+                    seeds, runtime, ninfo = glie_gt_rr_select(
+                        glie_lite, G=G, k=budget_k, num_threads=4
+                    )
+                    prep_sec = float(ninfo.get("neural_sec", 0.0)) + float(ninfo.get("struct_sec", 0.0))
+                    sel_sec = float(ninfo.get("rr_sec", runtime))
+                elif method_choice.startswith("GLIE-GT-Lite"):
                     if glie_lite is None:
                         st.error("checkpoints/glie_gt_lite.pt not found.")
                         return
