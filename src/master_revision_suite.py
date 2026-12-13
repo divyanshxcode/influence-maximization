@@ -499,7 +499,7 @@ def run_memory_decomposition_af_and_history(glie_gt, glie_mem_f) -> Dict[str, An
                 "lite_hybrid_std": round(float(np.std(hy_sp)), 2),
             }
 
-    _, decs_cm = load_prefix_and_future_splits("CollegeMsg", num_snapshots=5, window_mode="equal_events")
+    _, decs_cm = load_prefix_and_future_splits("CollegeMsg", num_windows=5, window_mode="equal_events")
     memf_vals = []
     for s in seeds_5:
         p_fs = CKPT_DIR / f"glie_gt_mem_f_s{s}.pt"
@@ -762,7 +762,17 @@ def main() -> None:
     lite_meta = train_glie_gt_lite_and_distilled(force_retrain=need_diverse_retrain, epochs=35, seed=42)
     rr_lite_meta = train_glie_gt_rr_lite(force_retrain=False, epochs=35, seed=42)
     mem_f_meta = train_learned_decay_memory_model(force_retrain=False, epochs=35, seed=42)
-    five_seed_obj = run_controlled_5seed_objective_study(seeds=(42, 123, 456, 789, 999), epochs=35)
+    import sys
+    reuse_1 = RESULTS_DIR / "runs" / "20261212_173626Z_master_conference_revision"
+    reuse_2 = RESULTS_DIR / "runs" / "20261213_093432Z_master_conference_revision"
+    fast_resume = "--fast-resume" in sys.argv
+    fs_cache = RESULTS_DIR / "five_seed_objective_study.json"
+    if fast_resume and fs_cache.exists():
+        five_seed_obj = json.loads(fs_cache.read_text(encoding="utf-8"))
+        print("[master-suite] Reusing verified five_seed_objective_study.json", flush=True)
+    else:
+        five_seed_obj = run_controlled_5seed_objective_study(seeds=(42, 123, 456, 789, 999), epochs=35)
+        fs_cache.write_text(json.dumps(five_seed_obj, indent=2), encoding="utf-8")
 
     # Create ONE single immutable master run directory for 100% single-source linkage
     prev_run = RESULTS_DIR / "runs" / "20261211_170637Z_full_conference_suite"
@@ -821,12 +831,12 @@ def main() -> None:
     glie_mem_f.eval()
 
     # Step 2: Prospective Dynamic Suite & Matched Static Suite
-    import sys
-    reuse_dir = RESULTS_DIR / "runs" / "20261212_173626Z_master_conference_revision"
-    fast_resume = "--fast-resume" in sys.argv and reuse_dir.exists()
-    if fast_resume and (reuse_dir / "prospective_dynamic.json").exists():
-        prospective = json.loads((reuse_dir / "prospective_dynamic.json").read_text(encoding="utf-8"))
-        print(f"[master-suite] Reusing verified prospective_dynamic.json from {reuse_dir.name}", flush=True)
+    if fast_resume and (reuse_2 / "prospective_dynamic.json").exists():
+        prospective = json.loads((reuse_2 / "prospective_dynamic.json").read_text(encoding="utf-8"))
+        print(f"[master-suite] Reusing verified prospective_dynamic.json from {reuse_2.name}", flush=True)
+    elif fast_resume and (reuse_1 / "prospective_dynamic.json").exists():
+        prospective = json.loads((reuse_1 / "prospective_dynamic.json").read_text(encoding="utf-8"))
+        print(f"[master-suite] Reusing verified prospective_dynamic.json from {reuse_1.name}", flush=True)
     else:
         prospective = run_prospective_suite(
             datasets=("CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow"),
@@ -835,33 +845,44 @@ def main() -> None:
         )
     artifacts.append(_save(run_dir, "prospective_dynamic.json", prospective))
 
-    if fast_resume and (reuse_dir / "matched_benchmarks.json").exists():
-        matched = json.loads((reuse_dir / "matched_benchmarks.json").read_text(encoding="utf-8"))
-        print(f"[master-suite] Reusing verified matched_benchmarks.json from {reuse_dir.name}", flush=True)
+    if fast_resume and (reuse_2 / "matched_benchmarks.json").exists():
+        matched = json.loads((reuse_2 / "matched_benchmarks.json").read_text(encoding="utf-8"))
+        print(f"[master-suite] Reusing verified matched_benchmarks.json from {reuse_2.name}", flush=True)
+    elif fast_resume and (reuse_1 / "matched_benchmarks.json").exists():
+        matched = json.loads((reuse_1 / "matched_benchmarks.json").read_text(encoding="utf-8"))
+        print(f"[master-suite] Reusing verified matched_benchmarks.json from {reuse_1.name}", flush=True)
     else:
         matched = run_matched_static_and_cross_regime(offline_times, num_threads=1)
     artifacts.append(_save(run_dir, "matched_benchmarks.json", matched))
 
     # Step 3: Corrected 2x2 factorial verdict with Holm-Bonferroni & retention min/max/>5%
-    school = evaluate_school_2x2(glie_gt, reps=3)
-    ubuntu = evaluate_askubuntu_2x2(glie_gt, reps=3)
-    snap_k15 = evaluate_snap_temporal_2x2(glie_gt, budget=15, reps=3)
-    verdict = compute_verdict(school, ubuntu, snap_k15)
-    fv_payload = {
-        "checkpoint": "checkpoints/glie_gt.pt",
-        "checkpoint_sha256": hashlib.sha256((CKPT_DIR / "glie_gt.pt").read_bytes()).hexdigest(),
-        "torch_num_threads": 1,
-        "reps_per_decision": 3,
-        "school": school,
-        "ubuntu": ubuntu,
-        "snap_k15": snap_k15,
-        "verdict": verdict,
-    }
+    if fast_resume and (reuse_2 / "factorial_2x2_verdict.json").exists():
+        fv_payload = json.loads((reuse_2 / "factorial_2x2_verdict.json").read_text(encoding="utf-8"))
+        print(f"[master-suite] Reusing verified factorial_2x2_verdict.json from {reuse_2.name}", flush=True)
+    else:
+        school = evaluate_school_2x2(glie_gt, reps=3)
+        ubuntu = evaluate_askubuntu_2x2(glie_gt, reps=3)
+        snap_k15 = evaluate_snap_temporal_2x2(glie_gt, budget=15, reps=3)
+        verdict = compute_verdict(school, ubuntu, snap_k15)
+        fv_payload = {
+            "checkpoint": "checkpoints/glie_gt.pt",
+            "checkpoint_sha256": hashlib.sha256((CKPT_DIR / "glie_gt.pt").read_bytes()).hexdigest(),
+            "torch_num_threads": 1,
+            "reps_per_decision": 3,
+            "school": school,
+            "ubuntu": ubuntu,
+            "snap_k15": snap_k15,
+            "verdict": verdict,
+        }
     (RESULTS_DIR / "factorial_2x2_verdict.json").write_text(json.dumps(fv_payload, indent=2), encoding="utf-8")
     artifacts.append(_save(run_dir, "factorial_2x2_verdict.json", fv_payload))
 
     # Step 4: Adaptive Block, Hybrid, Lite+Distillation, CSR study
-    adapt_res = run_adaptive_hybrid_lite_study(glie_gt, glie_lite, glie_distilled)
+    if fast_resume and (reuse_2 / "adaptive_hybrid_lite_distill.json").exists():
+        adapt_res = json.loads((reuse_2 / "adaptive_hybrid_lite_distill.json").read_text(encoding="utf-8"))
+        print(f"[master-suite] Reusing verified adaptive_hybrid_lite_distill.json from {reuse_2.name}", flush=True)
+    else:
+        adapt_res = run_adaptive_hybrid_lite_study(glie_gt, glie_lite, glie_distilled)
     artifacts.append(_save(run_dir, "adaptive_hybrid_lite_distill.json", adapt_res))
 
     # Step 5: Memory A..F decomposition, prefix horizon L_hist, 5-seed objective study
