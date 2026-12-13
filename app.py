@@ -31,6 +31,8 @@ from src.models import (
     GLIEGraphTransformer,
     GLIEOriginalBaseline,
     RR_DEFAULT_CONFIG,
+    adaptive_structural_rr_v1_select,
+    adaptive_structural_rr_v2_select,
     build_glie_gt_lite,
     glie_gt_hybrid_select,
     glie_gt_lite_adaptive_hybrid_select,
@@ -355,27 +357,27 @@ def main():
                 "sx-mathoverflow (Dynamic)",
             ],
         )
-        method_choice = c2.selectbox(
-            "Algorithm",
-            [
-                "GLIE-GT Adaptive-Block (Proposed)",
-                "GLIE-GT Fixed-Block",
-                "GLIE-GT Hybrid (Neural+CELF)",
-                "GLIE-GT-Lite Adaptive (24.7K)",
-                "GLIE-GT-Lite Hybrid (Proposed)",
-                "GLIE-GT-RR (Proposed C++ RR)",
-                "Structural-RR + 4-Hop (Training-Free)",
-                "GLIE-GT CELF",
-                "GLIE Adaptive (Base)",
-                "GLIE-Orig (CELF)",
-                "IMM (C++ -O3)",
-                "IMM (Python)",
-                "CELF (Fixed-World)",
-                "PageRank",
-                "Degree",
-                "Random",
-            ],
-        )
+        method_options = [
+            "Adaptive Structural-RR V1 (Proposed Fast)",
+            "Adaptive Structural-RR V2 (Pool+EarlyStop)",
+            "GLIE-GT Adaptive-Block (Proposed)",
+            "GLIE-GT Fixed-Block",
+            "GLIE-GT Hybrid (Neural+CELF)",
+            "GLIE-GT-Lite Adaptive (24.7K)",
+            "GLIE-GT-Lite Hybrid (Proposed)",
+            "GLIE-GT-RR (Proposed C++ RR)",
+            "Structural-RR + 4-Hop (Training-Free)",
+            "GLIE-GT CELF",
+            "GLIE Adaptive (Base)",
+            "GLIE-Orig (CELF)",
+            "IMM (C++ -O3)",
+            "IMM (Python)",
+            "CELF (Fixed-World)",
+            "PageRank",
+            "Degree",
+            "Random",
+        ]
+        method_choice = c2.selectbox("Algorithm", method_options)
         diff_mode = c3.selectbox(
             "Diffusion Model",
             [
@@ -386,9 +388,14 @@ def main():
         )
         budget_k = c4.slider("Seed Budget (k)", min_value=5, max_value=50, value=20, step=5)
         block_size = c5.selectbox("Fixed Block Size (b)", [1, 2, 4, 8], index=0)
-        tc1, tc2 = st.columns([3, 1])
+        tc1, tc2, tc3 = st.columns([2, 1, 2])
         mc_trials = tc1.slider("Verification Live-Edge Trials", min_value=100, max_value=1000, value=250, step=50)
-        rr_threads = tc2.selectbox("RR Threads (GLIE-GT-RR / IMM)", [8, 1], index=0)
+        rr_threads = tc2.selectbox("RR Threads (RR / IMM)", [8, 1], index=0)
+        compare_choice = tc3.selectbox(
+            "Compare Side-by-Side With (Optional)",
+            ["None"] + [m for m in method_options if m != method_choice],
+            index=0,
+        )
 
         snap_idx = 0
         if "Dynamic" in ds_choice:
@@ -405,92 +412,91 @@ def main():
         G = assign_constant_cascade_probs(base_G.copy(), p=0.10) if diff_mode == "Constant-IC (p=0.10)" else base_G
         sim = FastLTGraph(G) if diff_mode == "Linear Threshold (LT)" else FastICGraph(G)
 
-        if st.button("🚀 Run Influence Maximization", type="primary"):
-            if method_choice.startswith("GLIE") and not ckpts_ok:
-                st.error("Train or restore neural checkpoints to run this method.")
-                return
-            with st.spinner(f"Live computing {method_choice} on {ds_choice} ({diff_mode})..."):
-                edge_attn_map = None
-                prep_sec = 0.0
-                sel_sec = 0.0
-                used_ckpt = "Classical / Non-Neural"
-                if method_choice.startswith("Structural-RR + 4-Hop"):
-                    used_ckpt = "None (Training-Free Analytical 4-Hop + C++ CSR RR)"
-                    seeds, runtime, ninfo = structural_four_hop_rr_select(
-                        G=G,
-                        k=budget_k,
-                        four_hop_k=int(RR_DEFAULT_CONFIG["neural_k"]),
-                        two_hop_k=int(RR_DEFAULT_CONFIG["two_hop_k"]),
-                        deg_k=int(RR_DEFAULT_CONFIG["deg_k"]),
-                        pr_k=int(RR_DEFAULT_CONFIG["pr_k"]),
-                        eps=float(RR_DEFAULT_CONFIG["eps"]),
-                        max_rr=int(RR_DEFAULT_CONFIG["max_rr"]),
-                        num_threads=int(rr_threads),
-                        seed=42,
-                        overlap_swap=True,
+        def _execute_selector(m_name: str, capture_attn: bool = True):
+            edge_attn_map = None
+            prep_sec = 0.0
+            sel_sec = 0.0
+            used_ckpt = "Classical / Non-Neural"
+            extra_notes = ""
+            if m_name.startswith("Adaptive Structural-RR V1"):
+                used_ckpt = "None (Training-Free 150/75/75 + C++ CSR RR + refine.hpp Swap)"
+                seeds, runtime, ninfo = adaptive_structural_rr_v1_select(
+                    G=G, k=budget_k, eps=float(RR_DEFAULT_CONFIG["eps"]),
+                    max_rr=int(RR_DEFAULT_CONFIG["max_rr"]), num_threads=int(rr_threads), seed=42,
+                )
+                prep_sec = float(ninfo.get("prep_sec", 0.0))
+                sel_sec = float(ninfo.get("rr_sec", runtime))
+                extra_notes = f"RR={ninfo.get('rr_sets', 0)}, swaps={ninfo.get('swaps', 0)}"
+            elif m_name.startswith("Adaptive Structural-RR V2"):
+                used_ckpt = "None (Training-Free Adaptive Pool + EarlyStop + 96-Trial Swap Check)"
+                seeds, runtime, ninfo = adaptive_structural_rr_v2_select(
+                    G=G, k=budget_k, num_threads=int(rr_threads), seed=42,
+                )
+                prep_sec = float(ninfo.get("prep_sec", 0.0))
+                sel_sec = float(ninfo.get("rr_sec", runtime)) + float(ninfo.get("verification_sec", 0.0))
+                extra_notes = f"pool={ninfo.get('pool', 0)}, RR={ninfo.get('rr_sets', 0)}, accepted={ninfo.get('accepted', False)}"
+            elif m_name.startswith("Structural-RR + 4-Hop"):
+                used_ckpt = "None (Training-Free Analytical 4-Hop + C++ CSR RR)"
+                seeds, runtime, ninfo = structural_four_hop_rr_select(
+                    G=G, k=budget_k, four_hop_k=int(RR_DEFAULT_CONFIG["neural_k"]),
+                    two_hop_k=int(RR_DEFAULT_CONFIG["two_hop_k"]), deg_k=int(RR_DEFAULT_CONFIG["deg_k"]),
+                    pr_k=int(RR_DEFAULT_CONFIG["pr_k"]), eps=float(RR_DEFAULT_CONFIG["eps"]),
+                    max_rr=int(RR_DEFAULT_CONFIG["max_rr"]), num_threads=int(rr_threads), seed=42, overlap_swap=True,
+                )
+                prep_sec = float(ninfo.get("prep_sec", 0.0)) + float(ninfo.get("struct_sec", 0.0))
+                sel_sec = float(ninfo.get("rr_sec", runtime)) + float(ninfo.get("swap_sec", 0.0))
+            elif m_name.startswith("GLIE-GT-RR"):
+                if glie_rr is None:
+                    raise RuntimeError(f"checkpoints/{RR_DEFAULT_CONFIG['checkpoint']} not found — refusing fallback to distilled checkpoint.")
+                used_ckpt = f"{ckpt_meta['glie_gt_rr']['file']} ({ckpt_meta['glie_gt_rr']['params']:,} params, sha256:{ckpt_meta['glie_gt_rr']['sha256']})"
+                seeds, runtime, ninfo = glie_gt_rr_select(
+                    glie_rr, G=G, k=budget_k, neural_k=int(RR_DEFAULT_CONFIG["neural_k"]),
+                    two_hop_k=int(RR_DEFAULT_CONFIG["two_hop_k"]), deg_k=int(RR_DEFAULT_CONFIG["deg_k"]),
+                    pr_k=int(RR_DEFAULT_CONFIG["pr_k"]), eps=float(RR_DEFAULT_CONFIG["eps"]),
+                    max_rr=int(RR_DEFAULT_CONFIG["max_rr"]), num_threads=int(rr_threads), seed=42,
+                )
+                prep_sec = float(ninfo.get("prep_sec", 0.0)) + float(ninfo.get("neural_sec", 0.0)) + float(ninfo.get("struct_sec", 0.0))
+                sel_sec = float(ninfo.get("rr_sec", runtime))
+            elif m_name.startswith("GLIE-GT-Lite"):
+                if glie_lite is None:
+                    raise RuntimeError("checkpoints/glie_gt_lite.pt not found.")
+                used_ckpt = f"{ckpt_meta['glie_gt_lite']['file']} ({ckpt_meta['glie_gt_lite']['params']:,} params, sha256:{ckpt_meta['glie_gt_lite']['sha256']})"
+                if "Hybrid" in m_name:
+                    seeds, runtime, ninfo = glie_gt_lite_adaptive_hybrid_select(
+                        glie_lite, G, budget_k, filter_k=100, mc_sims=150, device=str(DEVICE), simulator=sim
                     )
-                    prep_sec = float(ninfo.get("prep_sec", 0.0)) + float(ninfo.get("struct_sec", 0.0))
-                    sel_sec = float(ninfo.get("rr_sec", runtime)) + float(ninfo.get("swap_sec", 0.0))
-                elif method_choice.startswith("GLIE-GT-RR"):
-                    if glie_rr is None:
-                        st.error(f"checkpoints/{RR_DEFAULT_CONFIG['checkpoint']} not found — refusing fallback to distilled checkpoint.")
-                        return
-                    used_ckpt = f"{ckpt_meta['glie_gt_rr']['file']} ({ckpt_meta['glie_gt_rr']['params']:,} params, sha256:{ckpt_meta['glie_gt_rr']['sha256']})"
-                    seeds, runtime, ninfo = glie_gt_rr_select(
-                        glie_rr,
-                        G=G,
-                        k=budget_k,
-                        neural_k=int(RR_DEFAULT_CONFIG["neural_k"]),
-                        two_hop_k=int(RR_DEFAULT_CONFIG["two_hop_k"]),
-                        deg_k=int(RR_DEFAULT_CONFIG["deg_k"]),
-                        pr_k=int(RR_DEFAULT_CONFIG["pr_k"]),
-                        eps=float(RR_DEFAULT_CONFIG["eps"]),
-                        max_rr=int(RR_DEFAULT_CONFIG["max_rr"]),
-                        num_threads=int(rr_threads),
-                        seed=42,
+                    prep_sec = float(ninfo.get("neural_filter_sec", 0.0))
+                    sel_sec = float(ninfo.get("celf_verify_sec", runtime))
+                else:
+                    seeds, runtime, ninfo = neural_adaptive_select(
+                        glie_lite, G, budget_k, top_m_verify=4, adaptive_block=True, device=str(DEVICE)
                     )
-                    prep_sec = float(ninfo.get("prep_sec", 0.0)) + float(ninfo.get("neural_sec", 0.0)) + float(ninfo.get("struct_sec", 0.0))
-                    sel_sec = float(ninfo.get("rr_sec", runtime))
-                elif method_choice.startswith("GLIE-GT-Lite"):
-                    if glie_lite is None:
-                        st.error("checkpoints/glie_gt_lite.pt not found.")
-                        return
-                    used_ckpt = f"{ckpt_meta['glie_gt_lite']['file']} ({ckpt_meta['glie_gt_lite']['params']:,} params, sha256:{ckpt_meta['glie_gt_lite']['sha256']})"
-                    if "Hybrid" in method_choice:
-                        seeds, runtime, ninfo = glie_gt_lite_adaptive_hybrid_select(
-                            glie_lite, G, budget_k, filter_k=100, mc_sims=150, device=str(DEVICE), simulator=sim
-                        )
-                        prep_sec = float(ninfo.get("neural_filter_sec", 0.0))
-                        sel_sec = float(ninfo.get("celf_verify_sec", runtime))
-                    else:
-                        seeds, runtime, ninfo = neural_adaptive_select(
-                            glie_lite, G, budget_k, top_m_verify=4, adaptive_block=True, device=str(DEVICE)
-                        )
-                        prep_sec = float(ninfo.get("graph_prep_sec", 0.0))
-                        sel_sec = float(ninfo.get("selection_sec", runtime))
-                elif method_choice.startswith("GLIE-GT"):
-                    used_ckpt = f"{ckpt_meta['glie_gt']['file']} ({ckpt_meta['glie_gt']['params']:,} params, sha256:{ckpt_meta['glie_gt']['sha256']})"
-                    if "Hybrid" in method_choice:
-                        seeds, runtime, ninfo = glie_gt_hybrid_select(
-                            glie_gt, G, budget_k, filter_k=100, mc_sims=150, device=str(DEVICE), simulator=sim
-                        )
-                        prep_sec = float(ninfo.get("neural_filter_sec", 0.0))
-                        sel_sec = float(ninfo.get("celf_verify_sec", runtime))
-                    elif "Adaptive-Block" in method_choice:
-                        seeds, runtime, ninfo = neural_adaptive_select(
-                            glie_gt, G, budget_k, top_m_verify=8, adaptive_block=True, device=str(DEVICE)
-                        )
-                        prep_sec = float(ninfo.get("graph_prep_sec", 0.0))
-                        sel_sec = float(ninfo.get("selection_sec", runtime))
-                    elif "Fixed-Block" in method_choice:
-                        seeds, runtime, ninfo = neural_adaptive_select(
-                            glie_gt, G, budget_k, top_m_verify=8, block_size=int(block_size), device=str(DEVICE)
-                        )
-                        prep_sec = float(ninfo.get("graph_prep_sec", 0.0))
-                        sel_sec = float(ninfo.get("selection_sec", runtime))
-                    else:
-                        seeds, runtime, _ = neural_celf_select(glie_gt, G, budget_k, candidate_limit=200, batch_size=8, device=DEVICE)
-                        sel_sec = runtime
+                    prep_sec = float(ninfo.get("graph_prep_sec", 0.0))
+                    sel_sec = float(ninfo.get("selection_sec", runtime))
+            elif m_name.startswith("GLIE-GT"):
+                used_ckpt = f"{ckpt_meta['glie_gt']['file']} ({ckpt_meta['glie_gt']['params']:,} params, sha256:{ckpt_meta['glie_gt']['sha256']})"
+                if "Hybrid" in m_name:
+                    seeds, runtime, ninfo = glie_gt_hybrid_select(
+                        glie_gt, G, budget_k, filter_k=100, mc_sims=150, device=str(DEVICE), simulator=sim
+                    )
+                    prep_sec = float(ninfo.get("neural_filter_sec", 0.0))
+                    sel_sec = float(ninfo.get("celf_verify_sec", runtime))
+                elif "Adaptive-Block" in m_name:
+                    seeds, runtime, ninfo = neural_adaptive_select(
+                        glie_gt, G, budget_k, top_m_verify=8, adaptive_block=True, device=str(DEVICE)
+                    )
+                    prep_sec = float(ninfo.get("graph_prep_sec", 0.0))
+                    sel_sec = float(ninfo.get("selection_sec", runtime))
+                elif "Fixed-Block" in m_name:
+                    seeds, runtime, ninfo = neural_adaptive_select(
+                        glie_gt, G, budget_k, top_m_verify=8, block_size=int(block_size), device=str(DEVICE)
+                    )
+                    prep_sec = float(ninfo.get("graph_prep_sec", 0.0))
+                    sel_sec = float(ninfo.get("selection_sec", runtime))
+                else:
+                    seeds, runtime, _ = neural_celf_select(glie_gt, G, budget_k, candidate_limit=200, batch_size=8, device=DEVICE)
+                    sel_sec = runtime
+                if capture_attn:
                     g_data = graph_to_tensor_data(G, device=DEVICE)
                     mask = torch.zeros((1, g_data.num_nodes), dtype=torch.float32, device=DEVICE)
                     mask[0, seeds] = 1.0
@@ -499,55 +505,95 @@ def main():
                     attn_np = attn.squeeze(0).detach().cpu().numpy()
                     src_cpu = g_data.src.detach().cpu().numpy()
                     dst_cpu = g_data.dst.detach().cpu().numpy()
-                    edge_attn_map = {
-                        (int(src_cpu[i]), int(dst_cpu[i])): float(attn_np[i])
-                        for i in range(len(attn_np))
-                    }
-                elif method_choice == "GLIE-Orig (CELF)":
-                    if glie_orig is None:
-                        st.error("checkpoints/glie_orig.pt not found.")
-                        return
-                    used_ckpt = f"{ckpt_meta['glie_orig']['file']} ({ckpt_meta['glie_orig']['params']:,} params, sha256:{ckpt_meta['glie_orig']['sha256']})"
-                    seeds, runtime, _ = neural_celf_select(glie_orig, G, budget_k, candidate_limit=200, batch_size=8, device=DEVICE)
-                    sel_sec = runtime
-                elif method_choice.startswith("GLIE"):
-                    used_ckpt = f"{ckpt_meta['glie']['file']} ({ckpt_meta['glie']['params']:,} params, sha256:{ckpt_meta['glie']['sha256']})"
-                    seeds, runtime, ninfo = neural_adaptive_select(glie, G, budget_k, top_m_verify=8, device=str(DEVICE))
-                    prep_sec = float(ninfo.get("graph_prep_sec", 0.0))
-                    sel_sec = float(ninfo.get("selection_sec", runtime))
-                elif method_choice == "IMM (C++ -O3)":
-                    seeds, runtime, _ = imm_cpp_seeds(G, budget_k, eps=0.25, seed=42)
-                    sel_sec = runtime
-                elif method_choice == "IMM (Python)":
-                    seeds, runtime, _ = imm_seeds(G, budget_k, eps=0.25, seed=42)
-                    sel_sec = runtime
-                elif method_choice.startswith("CELF"):
-                    seeds, runtime, _ = celf_seeds(G, budget_k, mc_sims=100, seed=42, candidate_limit=250, simulator=sim)
-                    sel_sec = runtime
-                elif method_choice == "PageRank":
-                    seeds, runtime = pagerank_seeds(G, budget_k)
-                    sel_sec = runtime
-                elif method_choice == "Degree":
-                    seeds, runtime = degree_seeds(G, budget_k)
-                    sel_sec = runtime
-                else:
-                    seeds, runtime = random_seeds(G, budget_k)
-                    sel_sec = runtime
+                    edge_attn_map = {(int(src_cpu[i]), int(dst_cpu[i])): float(attn_np[i]) for i in range(len(attn_np))}
+            elif m_name == "GLIE-Orig (CELF)":
+                if glie_orig is None:
+                    raise RuntimeError("checkpoints/glie_orig.pt not found.")
+                used_ckpt = f"{ckpt_meta['glie_orig']['file']} ({ckpt_meta['glie_orig']['params']:,} params, sha256:{ckpt_meta['glie_orig']['sha256']})"
+                seeds, runtime, _ = neural_celf_select(glie_orig, G, budget_k, candidate_limit=200, batch_size=8, device=DEVICE)
+                sel_sec = runtime
+            elif m_name.startswith("GLIE"):
+                used_ckpt = f"{ckpt_meta['glie']['file']} ({ckpt_meta['glie']['params']:,} params, sha256:{ckpt_meta['glie']['sha256']})"
+                seeds, runtime, ninfo = neural_adaptive_select(glie, G, budget_k, top_m_verify=8, device=str(DEVICE))
+                prep_sec = float(ninfo.get("graph_prep_sec", 0.0))
+                sel_sec = float(ninfo.get("selection_sec", runtime))
+            elif m_name == "IMM (C++ -O3)":
+                seeds, runtime, _ = imm_cpp_seeds(G, budget_k, eps=0.25, seed=42)
+                sel_sec = runtime
+            elif m_name == "IMM (Python)":
+                seeds, runtime, _ = imm_seeds(G, budget_k, eps=0.25, seed=42)
+                sel_sec = runtime
+            elif m_name.startswith("CELF"):
+                seeds, runtime, _ = celf_seeds(G, budget_k, mc_sims=100, seed=42, candidate_limit=250, simulator=sim)
+                sel_sec = runtime
+            elif m_name == "PageRank":
+                seeds, runtime = pagerank_seeds(G, budget_k)
+                sel_sec = runtime
+            elif m_name == "Degree":
+                seeds, runtime = degree_seeds(G, budget_k)
+                sel_sec = runtime
+            else:
+                seeds, runtime = random_seeds(G, budget_k)
+                sel_sec = runtime
+            return seeds, float(runtime), prep_sec, sel_sec, used_ckpt, extra_notes, edge_attn_map
 
+        if st.button("🚀 Run Influence Maximization", type="primary"):
+            if (method_choice.startswith("GLIE") or compare_choice.startswith("GLIE")) and not ckpts_ok:
+                st.error("Train or restore neural checkpoints to run GLIE/GLIE-GT methods.")
+                return
+            with st.spinner(f"Live computing {method_choice} on {ds_choice} ({diff_mode})..."):
+                try:
+                    seeds, runtime, prep_sec, sel_sec, used_ckpt, extra_notes, edge_attn_map = _execute_selector(method_choice, True)
+                except RuntimeError as exc:
+                    st.error(str(exc))
+                    return
                 mean_sp, std_sp = sim.estimate_spread_with_std(seeds, mc_sims=mc_trials, seed=42)
+                cmp_res = None
+                if compare_choice != "None":
+                    try:
+                        c_seeds, c_rt, c_prep, c_sel, c_ckpt, c_notes, _ = _execute_selector(compare_choice, False)
+                        c_sp, c_std = sim.estimate_spread_with_std(c_seeds, mc_sims=mc_trials, seed=42)
+                        cmp_res = (c_seeds, c_rt, c_prep, c_sel, c_ckpt, c_notes, c_sp, c_std)
+                    except RuntimeError as exc:
+                        st.warning(f"Comparison selector failed: {exc}")
                 if isinstance(sim, FastICGraph):
                     _, sample_waves = sim.simulate_once(seeds, np.random.default_rng(7))
                 else:
                     sample_waves = [seeds]
 
             st.success(
-                f"**Provenance: Live Computed** | Checkpoint: `{used_ckpt}` | Diffusion: `{diff_mode}` | Budget: `k={budget_k}` | Block: `b={block_size}`"
+                f"**Provenance: Live Computed** | Primary: `{method_choice}` (`{used_ckpt}`) | Diffusion: `{diff_mode}` | Budget: `k={budget_k}`"
+                + (f" | {extra_notes}" if extra_notes else "")
             )
             m1, m2, m3, m4 = st.columns(4)
             m1.metric("Graph Size", f"{G.number_of_nodes()}N / {G.number_of_edges()}E")
             m2.metric("Expected Spread", f"{mean_sp:.2f} ± {std_sp:.1f}")
             m3.metric("Total Time (Prep+Sel)", f"{runtime:.3f} s ({prep_sec:.2f}+{sel_sec:.2f})")
             m4.metric("Selected Seeds", f"{len(seeds)} nodes")
+
+            if cmp_res is not None:
+                c_seeds, c_rt, c_prep, c_sel, c_ckpt, c_notes, c_sp, c_std = cmp_res
+                overlap_cnt = len(set(seeds) & set(c_seeds))
+                st.markdown("#### Side-by-Side Live Comparison (Shared Evaluation World Seed)")
+                cmp_df = pd.DataFrame([
+                    {
+                        "Method": method_choice,
+                        "Expected Spread": round(mean_sp, 2),
+                        "MC Std": round(std_sp, 2),
+                        "Total Time (s)": round(runtime, 4),
+                        "Seed Overlap vs Primary": f"{len(seeds)}/{len(seeds)}",
+                        "Notes / Checkpoint": extra_notes or used_ckpt,
+                    },
+                    {
+                        "Method": compare_choice,
+                        "Expected Spread": round(c_sp, 2),
+                        "MC Std": round(c_std, 2),
+                        "Total Time (s)": round(c_rt, 4),
+                        "Seed Overlap vs Primary": f"{overlap_cnt}/{len(seeds)}",
+                        "Notes / Checkpoint": c_notes or c_ckpt,
+                    },
+                ])
+                st.dataframe(cmp_df, use_container_width=True, hide_index=True)
 
             st.write("**Top Selected Seed Node IDs:**", seeds)
             fig = render_cascade_subgraph(G, seeds, sample_waves, edge_attn_map=edge_attn_map)

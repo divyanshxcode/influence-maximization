@@ -998,6 +998,97 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         lines_lr.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
         (TABLES_DIR / "tab_large_network_rr.tex").write_text(_stamp(lines_lr), encoding="utf-8")
 
+    # 16. Matched Adaptive Structural-RR V1 & V2 Comparison + Email-EuAll Cap Follow-up
+    av = data.get("adaptive_v1_v2")
+    if av and "networks" in av:
+        lines_av = [
+            r"\begin{table*}[t]",
+            r"\centering",
+            r"\caption{Matched $8$-Thread Benchmark Including \textbf{Adaptive Structural-RR V1} (Instant \texttt{refine.hpp} RR Swap) and \textbf{V2} (Adaptive Pool $\{100,300,600\}$, Early Stopping, $96$-Trial Swap Check) Across $660$ Runs ($20$ Seeds on \texttt{YouTube}, $10$ Elsewhere, Including Score/Candidate Prep; $1{,}000$ Shared Worlds). Bottom: $20$-Seed \texttt{Email-EuAll} RR-Cap Follow-up ($60$ Runs).}",
+            r"\label{tab:adaptive_rr_v1_v2}",
+            r"\setlength{\tabcolsep}{3.0pt}",
+            r"\footnotesize",
+            r"\resizebox{\textwidth}{!}{%",
+            r"\begin{tabular}{llccccccc}",
+            r"\toprule",
+            r"Network ($N_{\mathrm{runs}}$) & Metric & \texttt{IMM} & \texttt{Struct-RR} & \texttt{Struct+Swap} & \texttt{4Hop+Swap} & \texttt{GT+Swap} & \texttt{Adaptive V1} & \texttt{Adaptive V2} \\",
+            r"\midrule",
+        ]
+        m_cols = ["IMM", "Structural", "Structural+Swap", "4Hop+Swap", "GT+Swap", "V1", "V2"]
+        for net_k, lbl_n in [("YouTube", "YouTube (20s)"), ("MathOverflow", "MathOverflow (10s)"), ("AskUbuntu", "AskUbuntu (10s)"), ("WikiTalk-tail1M", "WikiTalk (10s)"), ("Email-EuAll", "Email-EuAll (10s)")]:
+            nd = av["networks"].get(net_k, {})
+            if not nd:
+                continue
+            best_s = max(nd[m]["mean_reach"] for m in m_cols if m in nd)
+            sp_row = [
+                f"\\textbf{{{nd[m]['mean_reach']:,.1f}}}" if abs(nd[m]["mean_reach"] - best_s) < 1e-4 else f"{nd[m]['mean_reach']:,.1f}"
+                for m in m_cols
+            ]
+            best_t = min(nd[m]["median_seconds"] for m in m_cols if m in nd)
+            t_row = [
+                (f"\\textbf{{{nd[m]['median_seconds']:.3f}}}" if abs(nd[m]["median_seconds"] - best_t) < 1e-6 else f"{nd[m]['median_seconds']:.3f}")
+                if nd[m]["median_seconds"] < 1.0 else
+                (f"\\textbf{{{nd[m]['median_seconds']:.2f}}}" if abs(nd[m]["median_seconds"] - best_t) < 1e-6 else f"{nd[m]['median_seconds']:.2f}")
+                for m in m_cols
+            ]
+            lines_av.append(f"\\texttt{{{_tex_escape(lbl_n)}}} & Spread & " + " & ".join(sp_row) + r" \\")
+            lines_av.append(r"\quad (incl.\ prep) & Time(s) & " + " & ".join(t_row) + r" \\")
+        ef = av.get("email_followup", {})
+        fu_note = ""
+        if ef:
+            fu_note = (
+                rf" \texttt{{Email-EuAll}} $20$-seed RR-cap follow-up ($60$ runs): \texttt{{V1}} ($40\text{{K}}$ cap) ${ef['V1']['mean_reach']:,.1f}$ (${ef['V1']['median_seconds']:.3f}$\,s), "
+                rf"\texttt{{V2-22K}} ${ef['V2_22000']['mean_reach']:,.1f}$ (${ef['V2_22000']['median_seconds']:.3f}$\,s), \texttt{{V2-40K}} $\mathbf{{{ef['V2_40000']['mean_reach']:,.1f}}}$ (${ef['V2_40000']['median_seconds']:.3f}$\,s, "
+                rf"$\Delta={ef['diff_40k_minus_22k']['mean']:+.1f}$, $95\%$ CI $[{ef['diff_40k_minus_22k']['ci95_low']:+.1f},{ef['diff_40k_minus_22k']['ci95_high']:+.1f}]$)."
+            )
+        lines_av[2] = lines_av[2].rstrip("}") + fu_note + "}"
+        lines_av.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
+        (TABLES_DIR / "tab_adaptive_rr_v1_v2.tex").write_text(_stamp(lines_av), encoding="utf-8")
+
+    # 17. Unclamped Residual Check & Multi-Graph Cross-Regime Extension
+    rr_chk = data.get("residual_regime")
+    if rr_chk:
+        lines_rc = [
+            r"\begin{table}[t]",
+            r"\centering",
+            r"\caption{(a) Unclamped Residual Logit Scaling ($\exp(\operatorname{clip}(\beta\tilde{z},-2.5,2.5))$, $10$ Seeds) vs.\ \texttt{4Hop-RR}; (b) Cross-Regime \texttt{Constant-IC} ($p=0.10$) and \texttt{LT} Transfer ($k=20$).}",
+            r"\label{tab:residual_regime}",
+            r"\setlength{\tabcolsep}{3.0pt}",
+            r"\scriptsize",
+            r"\resizebox{\linewidth}{!}{%",
+            r"\begin{tabular}{llcccc}",
+            r"\toprule",
+            r"\multicolumn{6}{l}{\textbf{(a) Unclamped Neural Residual ($\beta\in\{1,3\}$) vs.\ Training-Free \texttt{4Hop-RR} \& \texttt{V1}}} \\",
+            r"Network & $\beta$ & \texttt{Unclamped} & \texttt{4Hop-RR} & \texttt{V1} & Ties ($/10$, $\Delta$) \\",
+            r"\midrule",
+        ]
+        for nk, dnet in rr_chk.get("residual_unclamped", {}).items():
+            for bk in ("beta_1.0", "beta_3.0"):
+                b = dnet[bk]
+                lines_rc.append(rf"\texttt{{{_tex_escape(nk)}}} & {bk.split('_')[1]} & {b['unclamped_mean']:,.1f} & {b['four_hop_mean']:,.1f} & \textbf{{{b['v1_mean']:,.1f}}} & {b['ties_vs_4hop']}/10 (${b['diff_vs_4hop']:+.1f}$) \\")
+        lines_rc.extend([
+            r"\midrule",
+            r"\multicolumn{6}{l}{\textbf{(b) Multi-Graph Cross-Regime \texttt{Const-IC ($p=0.10$)} \& \texttt{LT} Transfer ($k=20$)}} \\",
+            r"Network & Regime & \texttt{IMM (8T)} & \texttt{Adaptive V1} & \texttt{Adaptive V2} & \texttt{GT-RR+Swap} \\",
+            r"\midrule",
+        ])
+        for nk, cr in rr_chk.get("cross_regime", {}).items():
+            ci = cr["constant_ic_010"]
+            lt = cr["linear_threshold_transfer"]
+            best_ci = max(ci[m]["spread"] for m in ("IMM-8T", "Adaptive-V1", "Adaptive-V2", "GLIE-GT-RR+Swap"))
+            best_lt = max(lt[m] for m in ("Adaptive-V1", "Adaptive-V2", "GLIE-GT-RR+Swap"))
+            def _fc(m):
+                v = ci[m]["spread"]
+                s = f"{v:,.1f} ({ci[m]['time']:.2f}s)" if m != "GLIE-GT-RR+Swap" else f"{v:,.1f}"
+                return f"\\textbf{{{s}}}" if abs(v - best_ci) < 1e-4 else s
+            def _fl(m):
+                v = lt[m]
+                return f"\\textbf{{{v:,.1f}}}" if abs(v - best_lt) < 1e-4 else f"{v:,.1f}"
+            lines_rc.append(rf"\texttt{{{_tex_escape(nk)}}} & Const-IC & {_fc('IMM-8T')} & {_fc('Adaptive-V1')} & {_fc('Adaptive-V2')} & {_fc('GLIE-GT-RR+Swap')} \\")
+            lines_rc.append(rf"\quad (Transfer) & LT & -- & {_fl('Adaptive-V1')} & {_fl('Adaptive-V2')} & {_fl('GLIE-GT-RR+Swap')} \\")
+        lines_rc.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table}"])
+        (TABLES_DIR / "tab_residual_and_regime.tex").write_text(_stamp(lines_rc), encoding="utf-8")
+
     tag_hdr = f"% Run-ID: {run_dir.name}"
     for tpath in TABLES_DIR.glob("tab_*.tex"):
         txt = tpath.read_text(encoding="utf-8")
@@ -1505,6 +1596,8 @@ def main() -> None:
         "touplegdd_ft": _load_json(run_dir / "touplegdd_finetuned_results.json") if (run_dir / "touplegdd_finetuned_results.json").exists() else None,
         "gpu_v2": _load_json(run_dir / "cuda_gpu_timings_v2.json") if (run_dir / "cuda_gpu_timings_v2.json").exists() else (_load_json(RESULTS_DIR / "cuda_gpu_timings_v2.json") if (RESULTS_DIR / "cuda_gpu_timings_v2.json").exists() else None),
         "large_rr": _load_json(run_dir / "large_network_rr_benchmark.json") if (run_dir / "large_network_rr_benchmark.json").exists() else (_load_json(RESULTS_DIR / "large_network_rr_benchmark.json") if (RESULTS_DIR / "large_network_rr_benchmark.json").exists() else None),
+        "adaptive_v1_v2": _load_json(run_dir / "adaptive_v1_v2_benchmark.json") if (run_dir / "adaptive_v1_v2_benchmark.json").exists() else (_load_json(RESULTS_DIR / "adaptive_v1_v2_benchmark.json") if (RESULTS_DIR / "adaptive_v1_v2_benchmark.json").exists() else None),
+        "residual_regime": _load_json(run_dir / "residual_and_regime_check.json") if (run_dir / "residual_and_regime_check.json").exists() else (_load_json(RESULTS_DIR / "residual_and_regime_check.json") if (RESULTS_DIR / "residual_and_regime_check.json").exists() else None),
     }
 
     write_generated_tables(run_dir, data)

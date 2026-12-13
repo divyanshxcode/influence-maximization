@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <queue>
@@ -383,6 +384,27 @@ static double max_cover_cand_store(
     return R > 0 ? static_cast<double>(total_covered) / static_cast<double>(R) : 0.0;
 }
 
+static int32_t count_cand_store_hits(
+    const CandidateRRStore& bank,
+    const std::vector<int32_t>& pos,
+    const std::vector<int32_t>& selected
+) {
+    std::vector<unsigned char> seen(static_cast<size_t>(bank.R), 0);
+    int32_t count = 0;
+    for (int32_t u : selected) {
+        if (u < 0 || static_cast<size_t>(u) >= pos.size() || pos[u] < 0) continue;
+        for (int32_t id : bank.cand_to_rr[pos[u]]) {
+            if (!seen[id]) {
+                ++count;
+                seen[id] = 1;
+            }
+        }
+    }
+    return count;
+}
+
+#include "refine.hpp"
+
 } // namespace
 
 extern "C" {
@@ -449,7 +471,7 @@ int32_t imm_csr_solve(
     return rr_sets.count();
 }
 
-int32_t candidate_rr_solve(
+int32_t adaptive_rr_solve(
     int32_t n,
     const int64_t* rev_off,
     const int32_t* rev_idx,
@@ -462,7 +484,11 @@ int32_t candidate_rr_solve(
     int32_t max_rr,
     int32_t num_threads,
     int32_t fixed_rr,
-    int32_t* out_seeds
+    int32_t* out_seeds,
+    int32_t rounds,
+    int32_t threshold,
+    int32_t* stats,
+    double* refine_sec
 ) {
     int32_t k_eff = std::min(k, num_cands);
     if (k_eff <= 0 || n <= 0 || num_cands <= 0) return 0;
@@ -475,11 +501,21 @@ int32_t candidate_rr_solve(
 
     CandidateRRStore store(num_cands);
     std::vector<int32_t> tmp_seeds;
-    if (fixed_rr > 0) {
-        append_parallel_cand_rr(n, rev_off, rev_idx, rev_prob, cand_pos.data(), fixed_rr, seed, num_threads, store);
+    auto finish = [&]() {
         max_cover_cand_store(store, cands, k_eff, tmp_seeds);
         for (int32_t i = 0; i < k_eff; ++i) out_seeds[i] = tmp_seeds[i];
+        if (rounds > 0 && stats != nullptr && refine_sec != nullptr) {
+            const auto t_start = std::chrono::steady_clock::now();
+            refine(store, cands, cand_pos, tmp_seeds, rounds, threshold, stats);
+            *refine_sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t_start).count();
+            for (int32_t i = 0; i < k_eff; ++i) out_seeds[k_eff + i] = tmp_seeds[i];
+        }
         return store.R;
+    };
+
+    if (fixed_rr > 0) {
+        append_parallel_cand_rr(n, rev_off, rev_idx, rev_prob, cand_pos.data(), fixed_rr, seed, num_threads, store);
+        return finish();
     }
 
     const double ell = 1.0;
@@ -514,9 +550,81 @@ int32_t candidate_rr_solve(
     if (theta > store.R) {
         append_parallel_cand_rr(n, rev_off, rev_idx, rev_prob, cand_pos.data(), theta - store.R, seed, num_threads, store);
     }
-    max_cover_cand_store(store, cands, k_eff, tmp_seeds);
-    for (int32_t i = 0; i < k_eff; ++i) out_seeds[i] = tmp_seeds[i];
-    return store.R;
+    return finish();
+}
+
+int32_t candidate_rr_solve(
+    int32_t n,
+    const int64_t* rev_off,
+    const int32_t* rev_idx,
+    const float* rev_prob,
+    const int32_t* cands,
+    int32_t num_cands,
+    int32_t k,
+    double eps,
+    uint64_t seed,
+    int32_t max_rr,
+    int32_t num_threads,
+    int32_t fixed_rr,
+    int32_t* out_seeds
+) {
+    return adaptive_rr_solve(
+        n, rev_off, rev_idx, rev_prob, cands, num_cands, k, eps, seed, max_rr,
+        num_threads, fixed_rr, out_seeds, 0, 1, nullptr, nullptr
+    );
+}
+
+int32_t stable_rr_solve(
+    int32_t n,
+    const int64_t* rev_off,
+    const int32_t* rev_idx,
+    const float* rev_prob,
+    const int32_t* pool,
+    int32_t c,
+    int32_t k,
+    uint64_t seed,
+    int32_t threads,
+    int32_t initial,
+    int32_t step,
+    int32_t cap,
+    int32_t* before,
+    int32_t* after,
+    int32_t* stats,
+    int32_t* trace
+) {
+    if (n <= 0 || c < k || k <= 0 || initial < 1 || step < 1 || cap < initial) return -1;
+    std::vector<int32_t> pos(static_cast<size_t>(n), -1);
+    for (int32_t i = 0; i < c; ++i) {
+        if (pool[i] < 0 || pool[i] >= n || pos[pool[i]] != -1) return -2;
+        pos[pool[i]] = i;
+    }
+    CandidateRRStore bank(c);
+    std::vector<int32_t> previous, current;
+    int32_t stable = 0, batches = 0;
+    while (bank.R < cap) {
+        int32_t extra = bank.R == 0 ? initial : std::min(step, cap - bank.R);
+        append_parallel_cand_rr(n, rev_off, rev_idx, rev_prob, pos.data(), extra, seed, threads, bank);
+        max_cover_cand_store(bank, pool, k, current);
+        int32_t covered = count_cand_store_hits(bank, pos, current);
+        int32_t overlap = 0, old = -1;
+        if (!previous.empty()) {
+            old = count_cand_store_hits(bank, pos, previous);
+            for (int32_t u : previous) {
+                overlap += std::find(current.begin(), current.end(), u) != current.end() ? 1 : 0;
+            }
+            bool close = covered > 0 && 100 * overlap >= 65 * k &&
+                         1000LL * std::abs(covered - old) <= 3LL * covered;
+            stable = close ? stable + 1 : 0;
+        }
+        for (int32_t value : {bank.R, covered, old, overlap, stable}) *trace++ = value;
+        ++batches;
+        if (stable >= 2) break;
+        previous = current;
+    }
+    std::copy(current.begin(), current.end(), before);
+    refine(bank, pool, pos, current, 2, 2, stats);
+    std::copy(current.begin(), current.end(), after);
+    return batches;
 }
 
 void paired_spread_csr_eval(

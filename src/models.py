@@ -1301,6 +1301,7 @@ def glie_gt_fast_marginal_rank(
     rev_csr=None,
     seeds: Optional[Sequence[int]] = None,
     block_edges: int = 90000,
+    unclamped_beta: Optional[float] = None,
 ) -> np.ndarray:
     """
     Approximate Seed-Conditioned Marginal Gate Gradient (@torch.no_grad()):
@@ -1390,10 +1391,15 @@ def glie_gt_fast_marginal_rank(
             start = stop
         h = out
 
-    readout_r = np.empty(n, dtype=np.float64)
+    logits = np.empty(n, dtype=np.float64)
     for j in range(0, n, 20000):
         sl = slice(j, min(n, j + 20000))
-        readout_r[sl] = (1.05 * torch.sigmoid(model.node_readout(torch.cat((h0[sl], h[sl]), dim=-1)))).flatten().numpy()
+        logits[sl] = model.node_readout(torch.cat((h0[sl], h[sl]), dim=-1)).flatten().numpy()
+    if unclamped_beta is None:
+        readout_r = 1.05 / (1.0 + np.exp(-np.clip(logits, -40.0, 40.0)))
+    else:
+        centered = logits - float(np.mean(logits))
+        readout_r = np.exp(np.clip(float(unclamped_beta) * centered, -2.5, 2.5))
 
     return _propagate_lhop_gate_marginal(fwd_csr, readout_r, seeds=seeds, hops=model.gate_hops)
 
@@ -1446,6 +1452,21 @@ def clear_rr_score_cache() -> None:
     _RR_SCORE_CACHE.clear()
 
 
+def _resolve_fwd_rev_csr(G: Optional[nx.DiGraph], fwd_csr=None, rev_csr=None):
+    """Return `(fwd_csr, rev_csr)` from prebuilt CSR matrices or a NetworkX DiGraph."""
+    if fwd_csr is not None and rev_csr is not None:
+        return fwd_csr, rev_csr
+    from src.rr_native import build_fwd_rev_csr
+
+    if fwd_csr is not None:
+        rev = fwd_csr.T.tocsr().astype(np.float32)
+        rev.sort_indices()
+        return fwd_csr, rev
+    if G is None:
+        raise ValueError("Provide either `G` or `(fwd_csr, rev_csr)`.")
+    return build_fwd_rev_csr(G)
+
+
 def glie_gt_rr_select(
     model: Optional[nn.Module],
     G: Optional[nx.DiGraph] = None,
@@ -1493,10 +1514,7 @@ def glie_gt_rr_select(
     )
 
     t0 = time.perf_counter()
-    if fwd_csr is None or rev_csr is None:
-        if G is None:
-            raise ValueError("Provide either `G` or `(fwd_csr, rev_csr)`.")
-        fwd_csr, rev_csr = build_fwd_rev_csr(G)
+    fwd_csr, rev_csr = _resolve_fwd_rev_csr(G, fwd_csr=fwd_csr, rev_csr=rev_csr)
     n = int(fwd_csr.shape[0])
     prep_sec = time.perf_counter() - t0
 
@@ -1888,4 +1906,86 @@ def structural_four_hop_rr_select(
         swap_rounds=swap_rounds,
         swap_mode="four_hop",
     )
+
+
+def adaptive_structural_rr_v1_select(
+    G: Optional[nx.DiGraph] = None,
+    fwd_csr=None,
+    rev_csr=None,
+    k: int = 20,
+    eps: float = float(RR_DEFAULT_CONFIG["eps"]),
+    seed: int = 42,
+    max_rr: int = int(RR_DEFAULT_CONFIG["max_rr"]),
+    num_threads: int = 8,
+    fixed_rr: int = 0,
+    eligible_nodes: Optional[List[int]] = None,
+    rounds: int = 2,
+    min_gain: int = 2,
+) -> Tuple[List[int], float, Dict[str, object]]:
+    """
+    Adaptive Structural-RR V1: fixed 150/75/75 structural candidate shortlist + parallel
+    C++ CSR RR coverage + zero-MC in-memory `refine.hpp` swap refinement.
+    """
+    from src.rr_native import adaptive_structural_rr_v1_seeds
+
+    t0 = time.perf_counter()
+    fwd_csr, rev_csr = _resolve_fwd_rev_csr(G, fwd_csr=fwd_csr, rev_csr=rev_csr)
+    if k <= 0 or fwd_csr.shape[0] <= 0:
+        return [], round(time.perf_counter() - t0, 4), {"rr_sets": 0, "swaps": 0, "gain": 0}
+    seeds, sel_sec, info = adaptive_structural_rr_v1_seeds(
+        fwd_csr,
+        rev_csr=rev_csr,
+        k=k,
+        eligible=eligible_nodes,
+        eps=eps,
+        seed=seed,
+        max_rr=max_rr,
+        num_threads=num_threads,
+        fixed_rr=fixed_rr,
+        rounds=rounds,
+        min_gain=min_gain,
+    )
+    info["selection_sec"] = float(sel_sec)
+    info["total_sec"] = round(time.perf_counter() - t0, 4)
+    return seeds, float(sel_sec), info
+
+
+def adaptive_structural_rr_v2_select(
+    G: Optional[nx.DiGraph] = None,
+    fwd_csr=None,
+    rev_csr=None,
+    k: int = 20,
+    seed: int = 42,
+    num_threads: int = 8,
+    eligible_nodes: Optional[List[int]] = None,
+    initial: int = 6000,
+    step: int = 4000,
+    cap: int = 22000,
+    trials: int = 96,
+) -> Tuple[List[int], float, Dict[str, object]]:
+    """
+    Adaptive Structural-RR V2: score-decay adaptive candidate pool {100, 300, 600},
+    batch early stopping up to `cap`, in-store swap proposal, and 96-trial paired normal check.
+    """
+    from src.rr_native import adaptive_structural_rr_v2_seeds
+
+    t0 = time.perf_counter()
+    fwd_csr, rev_csr = _resolve_fwd_rev_csr(G, fwd_csr=fwd_csr, rev_csr=rev_csr)
+    if k <= 0 or fwd_csr.shape[0] <= 0:
+        return [], round(time.perf_counter() - t0, 4), {"pool": 0, "rr_sets": 0, "accepted": False}
+    seeds, sel_sec, info = adaptive_structural_rr_v2_seeds(
+        fwd_csr,
+        rev_csr=rev_csr,
+        k=k,
+        eligible=eligible_nodes,
+        seed=seed,
+        num_threads=num_threads,
+        initial=initial,
+        step=step,
+        cap=cap,
+        trials=trials,
+    )
+    info["selection_sec"] = float(sel_sec)
+    info["total_sec"] = round(time.perf_counter() - t0, 4)
+    return seeds, float(sel_sec), info
 

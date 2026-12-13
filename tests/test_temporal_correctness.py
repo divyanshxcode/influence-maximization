@@ -444,3 +444,34 @@ class TemporalCorrectnessTests(unittest.TestCase):
         self.assertEqual(s_unc, s_w1)
         self.assertEqual(s_unc, s_cac)
         self.assertEqual(i_unc["shortlist_size"], i_cac["shortlist_size"])
+
+    def test_adaptive_structural_rr_v1_and_v2(self):
+        """Verify Adaptive Structural-RR V1 (`refine.hpp`) and V2 (adaptive pool + early-stop + paired check)."""
+        from src.data_loader import assign_weighted_cascade_probs
+        from src.models import adaptive_structural_rr_v1_select, adaptive_structural_rr_v2_select
+        from src.rr_native import build_fwd_rev_csr
+
+        g = nx.barabasi_albert_graph(140, 4, seed=31).to_directed()
+        assign_weighted_cascade_probs(g)
+        fwd, rev = build_fwd_rev_csr(g)
+        elig = list(range(20, 120))
+
+        s1, t1, info1 = adaptive_structural_rr_v1_select(
+            fwd_csr=fwd, rev_csr=rev, k=10, eligible_nodes=elig, num_threads=2, seed=42
+        )
+        self.assertEqual(len(s1), 10)
+        self.assertTrue(all(20 <= u < 120 for u in s1))
+        self.assertGreater(info1["rr_sets"], 0)
+        self.assertGreaterEqual(t1, 0.0)
+
+        s2, t2, info2 = adaptive_structural_rr_v2_select(
+            fwd_csr=fwd, rev_csr=rev, k=10, eligible_nodes=elig, num_threads=2, seed=42,
+            initial=2000, step=1000, cap=6000, trials=48,
+        )
+        self.assertEqual(len(s2), 10)
+        self.assertTrue(all(20 <= u < 120 for u in s2))
+        self.assertIn(info2["pool"], (100, 100, 300, 600))
+        self.assertGreater(info2["rr_sets"], 0)
+        self.assertLessEqual(info2["rr_sets"], 6000)
+        self.assertIsInstance(info2["accepted"], bool)
+        self.assertGreaterEqual(t2, 0.0)

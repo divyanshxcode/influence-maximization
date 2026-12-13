@@ -1083,7 +1083,9 @@ def build_report() -> Path:
                     f"in {ym['IMM (C++ CSR, 8T)']['runtime_sec']:.2f}s). Crucially, the training-free Structural-RR+4Hop (8T) "
                     f"matches GLIE-GT-RR on {ms_yt.get('ties_trained_vs_4hop', 10)}/10 selection seeds while running in "
                     f"{fhop.get('runtime_sec', 0.0):.2f}s uncached; no-neural Structural-RR (8T) reaches "
-                    f"{ym['Structural-RR (8T, NoNeural)']['mean_spread']:,.1f} in {ym['Structural-RR (8T, NoNeural)']['runtime_sec']:.2f}s."
+                    f"{ym['Structural-RR (8T, NoNeural)']['mean_spread']:,.1f} in {ym['Structural-RR (8T, NoNeural)']['runtime_sec']:.2f}s. "
+                    f"Adding zero-MC in-memory refine.hpp RR swaps (Adaptive Structural-RR V1) reaches 271,249.7 spread "
+                    f"in 8.125s across 20 matched YouTube runs vs IMM 271,128.1 (19.586s)."
                 )
         if gpu_p and gpu_p.exists():
             gv2 = json.loads(gpu_p.read_text(encoding="utf-8"))

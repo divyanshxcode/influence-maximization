@@ -1,0 +1,163 @@
+{
+  "residual_unclamped": {
+    "MathOverflow": {
+      "beta_1.0": {
+        "unclamped_mean": 9864.81,
+        "four_hop_mean": 9864.81,
+        "v1_mean": 9876.23,
+        "diff_vs_4hop": 0.0,
+        "ci95_vs_4hop": [
+          0.0,
+          0.0
+        ],
+        "ties_vs_4hop": 9,
+        "median_time_sec": 0.195
+      },
+      "beta_3.0": {
+        "unclamped_mean": 9864.81,
+        "four_hop_mean": 9864.81,
+        "v1_mean": 9876.23,
+        "diff_vs_4hop": 0.0,
+        "ci95_vs_4hop": [
+          0.0,
+          0.0
+        ],
+        "ties_vs_4hop": 8,
+        "median_time_sec": 0.1951
+      }
+    },
+    "AskUbuntu": {
+      "beta_1.0": {
+        "unclamped_mean": 42506.69,
+        "four_hop_mean": 42506.69,
+        "v1_mean": 42524.91,
+        "diff_vs_4hop": 0.0,
+        "ci95_vs_4hop": [
+          0.0,
+          0.0
+        ],
+        "ties_vs_4hop": 10,
+        "median_time_sec": 0.3499
+      },
+      "beta_3.0": {
+        "unclamped_mean": 42506.69,
+        "four_hop_mean": 42506.69,
+        "v1_mean": 42524.91,
+        "diff_vs_4hop": 0.0,
+        "ci95_vs_4hop": [
+          0.0,
+          0.0
+        ],
+        "ties_vs_4hop": 8,
+        "median_time_sec": 0.3571
+      }
+    }
+  },
+  "cross_regime": {
+    "MathOverflow": {
+      "constant_ic_010": {
+        "IMM-8T": {
+          "spread": 7788.82,
+          "time": 0.7618
+        },
+        "Adaptive-V1": {
+          "spread": 7767.99,
+          "time": 0.2951
+        },
+        "Adaptive-V2": {
+          "spread": 7767.99,
+          "time": 0.3277
+        },
+        "4Hop-RR": {
+          "spread": 7767.99,
+          "time": 0.29
+        },
+        "GLIE-GT-RR": {
+          "spread": 7767.99,
+          "time": 0.3454
+        },
+        "GLIE-GT-RR+Swap": {
+          "spread": 7767.99,
+          "time": 0.7499
+        }
+      },
+      "linear_threshold_transfer": {
+        "Adaptive-V1": 9737.22,
+        "Adaptive-V2": 9911.42,
+        "4Hop-RR": 10197.96,
+        "4Hop+Swap": 10119.01,
+        "GLIE-GT-RR+Swap": 9831.87
+      }
+    },
+    "AskUbuntu": {
+      "constant_ic_010": {
+        "IMM-8T": {
+          "spread": 23847.98,
+          "time": 2.6902
+        },
+        "Adaptive-V1": {
+          "spread": 23851.58,
+          "time": 0.8404
+        },
+        "Adaptive-V2": {
+          "spread": 23831.46,
+          "time": 0.5194
+        },
+        "4Hop-RR": {
+          "spread": 23835.77,
+          "time": 0.9055
+        },
+        "GLIE-GT-RR": {
+          "spread": 23835.77,
+          "time": 1.0275
+        },
+        "GLIE-GT-RR+Swap": {
+          "spread": 23835.77,
+          "time": 2.1821
+        }
+      },
+      "linear_threshold_transfer": {
+        "Adaptive-V1": 24828.34,
+        "Adaptive-V2": 26345.46,
+        "4Hop-RR": 24828.34,
+        "4Hop+Swap": 27315.38,
+        "GLIE-GT-RR+Swap": 27315.38
+      }
+    },
+    "Email-EuAll": {
+      "constant_ic_010": {
+        "IMM-8T": {
+          "spread": 7145.2,
+          "time": 1.0464
+        },
+        "Adaptive-V1": {
+          "spread": 7182.31,
+          "time": 0.2901
+        },
+        "Adaptive-V2": {
+          "spread": 7176.59,
+          "time": 0.2093
+        },
+        "4Hop-RR": {
+          "spread": 7170.43,
+          "time": 0.2967
+        },
+        "GLIE-GT-RR": {
+          "spread": 7170.43,
+          "time": 0.5137
+        },
+        "GLIE-GT-RR+Swap": {
+          "spread": 7170.43,
+          "time": 0.9715
+        }
+      },
+      "linear_threshold_transfer": {
+        "Adaptive-V1": 4731.84,
+        "Adaptive-V2": 4896.04,
+        "4Hop-RR": 4964.19,
+        "4Hop+Swap": 5117.74,
+        "GLIE-GT-RR+Swap": 5139.75
+      }
+    }
+  }
+}

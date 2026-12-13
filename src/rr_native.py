@@ -21,6 +21,7 @@ from scipy.sparse import csr_matrix
 
 _CPP_DIR = Path(__file__).resolve().parent / "cpp_imm"
 _CPP_SRC = _CPP_DIR / "rr_solver.cpp"
+_CPP_HDR = _CPP_DIR / "refine.hpp"
 _LIB_PATH = _CPP_DIR / "rr_solver.so"
 _LIB: Optional[ctypes.CDLL] = None
 
@@ -29,7 +30,8 @@ def _ensure_lib() -> ctypes.CDLL:
     global _LIB
     if _LIB is not None:
         return _LIB
-    if (not _LIB_PATH.exists()) or (_CPP_SRC.stat().st_mtime > _LIB_PATH.stat().st_mtime):
+    sources = [_CPP_SRC] + ([_CPP_HDR] if _CPP_HDR.exists() else [])
+    if (not _LIB_PATH.exists()) or any(s.stat().st_mtime > _LIB_PATH.stat().st_mtime for s in sources):
         cmd = ["g++", "-O3", "-std=c++17", "-shared", "-fPIC", "-pthread", str(_CPP_SRC), "-o", str(_LIB_PATH)]
         subprocess.check_call(cmd)
     lib = ctypes.CDLL(str(_LIB_PATH))
@@ -37,6 +39,7 @@ def _ensure_lib() -> ctypes.CDLL:
     i64p = ctypes.POINTER(ctypes.c_int64)
     i32p = ctypes.POINTER(ctypes.c_int32)
     f32p = ctypes.POINTER(ctypes.c_float)
+    f64p = ctypes.POINTER(ctypes.c_double)
 
     lib.imm_csr_solve.argtypes = [
         ctypes.c_int32, i64p, i32p, f32p,
@@ -49,6 +52,18 @@ def _ensure_lib() -> ctypes.CDLL:
         i32p, ctypes.c_int32, ctypes.c_int32, ctypes.c_double, ctypes.c_uint64, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, i32p,
     ]
     lib.candidate_rr_solve.restype = ctypes.c_int32
+
+    lib.adaptive_rr_solve.argtypes = lib.candidate_rr_solve.argtypes + [
+        ctypes.c_int32, ctypes.c_int32, i32p, f64p,
+    ]
+    lib.adaptive_rr_solve.restype = ctypes.c_int32
+
+    lib.stable_rr_solve.argtypes = [
+        ctypes.c_int32, i64p, i32p, f32p,
+        i32p, ctypes.c_int32, ctypes.c_int32, ctypes.c_uint64, ctypes.c_int32,
+        ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, i32p, i32p, i32p, i32p,
+    ]
+    lib.stable_rr_solve.restype = ctypes.c_int32
 
     lib.celf_csr_solve.argtypes = [
         ctypes.c_int32, i64p, i32p, f32p,
@@ -265,3 +280,242 @@ def paired_spread_csr_eval(
         out.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
     )
     return out
+
+
+def structural_shortlist(
+    fwd_csr: csr_matrix,
+    rev_csr: csr_matrix,
+    k: int = 20,
+    eligible: Optional[Sequence[int]] = None,
+    adaptive_pool: bool = False,
+) -> Tuple[List[int], float]:
+    """
+    Build unique structural candidate pool over allowed nodes:
+      - `adaptive_pool=False` (V1): fixed 150 2-hop + 75 deg + 75 rev-PR quotas (300 total).
+      - `adaptive_pool=True` (V2): chooses pool size in {100, 300, 600} from 2-hop tail ratio
+        at rank `max(100, 5*k)` vs rank `k` (<0.25 -> 100, <0.70 -> 300, >=0.70 -> 600),
+        filling 50% 2-hop, 25% deg, and 25% rev-PR.
+    """
+    n = int(fwd_csr.shape[0])
+    if n <= 0 or k <= 0:
+        return [], 0.0
+    allowed = np.ones(n, dtype=bool)
+    if eligible is not None:
+        allowed[:] = False
+        for u in eligible:
+            ui = int(u)
+            if 0 <= ui < n:
+                allowed[ui] = True
+    count = int(allowed.sum())
+    if count == 0:
+        return [], 0.0
+
+    two_hop = csr_two_hop_scores(fwd_csr)
+    ratio = 0.0
+    if adaptive_pool:
+        rank = min(count, max(100, 5 * k))
+        vals_a = two_hop[allowed]
+        kth = min(k, count) - 1
+        rth = rank - 1
+        part = np.partition(-vals_a, [kth, rth]) if kth != rth else np.partition(-vals_a, [kth])
+        peak = float(-part[kth])
+        tail = float(-part[rth])
+        ratio = (tail / peak) if peak > 0.0 else 0.0
+        target = 100 if ratio < 0.25 else (300 if ratio < 0.70 else 600)
+        size = min(count, max(target, k))
+        goals = [
+            (two_hop, size // 2),
+            (csr_weighted_degree_scores(fwd_csr), (size * 3) // 4),
+            (csr_reverse_pagerank(rev_csr), size),
+        ]
+    else:
+        goals = [
+            (two_hop, 150),
+            (csr_weighted_degree_scores(fwd_csr), 225),
+            (csr_reverse_pagerank(rev_csr), 300),
+        ]
+
+    picked: Dict[int, None] = {}
+    for idx_src, (scores, goal) in enumerate(goals):
+        if len(picked) >= count:
+            break
+        target_goal = goal if adaptive_pool else (len(picked) + [150, 75, 75][idx_src])
+        if len(picked) >= target_goal:
+            continue
+        vals = np.where(allowed, scores, -np.inf)
+        scan = min(count, target_goal + 32)
+        top = np.argpartition(-vals, scan - 1)[:scan]
+        for u in top[np.argsort(-vals[top], kind="stable")]:
+            picked[int(u)] = None
+            if len(picked) >= target_goal or len(picked) >= count:
+                break
+    return list(picked), ratio
+
+
+def adaptive_structural_rr_v1_seeds(
+    fwd_csr: csr_matrix,
+    rev_csr: Optional[csr_matrix] = None,
+    k: int = 20,
+    eligible: Optional[Sequence[int]] = None,
+    eps: float = 0.25,
+    seed: int = 42,
+    max_rr: int = 40000,
+    num_threads: int = 8,
+    fixed_rr: int = 0,
+    rounds: int = 2,
+    min_gain: int = 2,
+) -> Tuple[List[int], float, Dict[str, object]]:
+    """
+    Adaptive Structural-RR V1: zero-neural 150/75/75 shortlist + parallel C++ CSR RR sampling
+    with instant in-memory `refine.hpp` 1-for-1 RR-coverage swap refinement (zero extra MC sims).
+    """
+    if k <= 0 or min_gain < 1 or rounds < 0 or num_threads < 1 or fixed_rr < 0:
+        raise ValueError("Invalid budget, min_gain, rounds, threads, or sample count")
+    t0 = time.perf_counter()
+    if rev_csr is None:
+        rev_csr = fwd_csr.T.tocsr().astype(np.float32)
+        rev_csr.sort_indices()
+    t_prep0 = time.perf_counter()
+    pool, _ = structural_shortlist(fwd_csr, rev_csr, k=k, eligible=eligible, adaptive_pool=False)
+    prep_sec = time.perf_counter() - t_prep0
+    cand_arr = np.ascontiguousarray(pool, dtype=np.int32)
+    k_eff = min(k, len(cand_arr))
+    if k_eff <= 0:
+        return [], time.perf_counter() - t0, {"rr_sets": 0, "swaps": 0, "gain": 0, "refine_sec": 0.0, "prep_sec": prep_sec}
+
+    lib = _ensure_lib()
+    indptr, indices, data = _csr_ptrs(rev_csr)
+    out_arr = np.full(2 * k_eff if rounds > 0 else k_eff, -1, dtype=np.int32)
+    stats = np.zeros(3, dtype=np.int32)
+    refine_sec = ctypes.c_double(0.0)
+    t_rr0 = time.perf_counter()
+    rr_used = lib.adaptive_rr_solve(
+        int(rev_csr.shape[0]),
+        indptr.ctypes.data_as(ctypes.POINTER(ctypes.c_int64)),
+        indices.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
+        data.ctypes.data_as(ctypes.POINTER(ctypes.c_float)),
+        cand_arr.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
+        int(len(cand_arr)),
+        int(k_eff),
+        float(eps),
+        int(seed),
+        int(max_rr),
+        int(num_threads),
+        int(fixed_rr),
+        out_arr.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
+        int(rounds),
+        int(min_gain),
+        stats.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
+        ctypes.byref(refine_sec),
+    )
+    rr_sec = time.perf_counter() - t_rr0
+    initial = [int(x) for x in out_arr[:k_eff].tolist() if int(x) >= 0]
+    chosen = [int(x) for x in out_arr[k_eff:].tolist() if int(x) >= 0] if rounds > 0 else initial
+    return chosen, time.perf_counter() - t0, {
+        "rr_sets": int(rr_used),
+        "covered": int(stats[0]),
+        "gain": int(stats[1]),
+        "swaps": int(stats[2]),
+        "refine_sec": float(refine_sec.value),
+        "prep_sec": float(prep_sec),
+        "rr_sec": float(rr_sec),
+        "shortlist_size": int(len(cand_arr)),
+        "initial_seeds": initial,
+    }
+
+
+def adaptive_structural_rr_v2_seeds(
+    fwd_csr: csr_matrix,
+    rev_csr: Optional[csr_matrix] = None,
+    k: int = 20,
+    eligible: Optional[Sequence[int]] = None,
+    seed: int = 42,
+    num_threads: int = 8,
+    initial: int = 6000,
+    step: int = 4000,
+    cap: int = 22000,
+    trials: int = 96,
+) -> Tuple[List[int], float, Dict[str, object]]:
+    """
+    Adaptive Structural-RR V2: adaptive pool size {100, 300, 600}, batch early stopping
+    up to `cap` RR samples, in-store `refine.hpp` swap proposal, and independent 1-sided normal verification.
+    """
+    if not (0 < initial <= cap <= 1000000 and 1 <= step and 1 <= num_threads <= 256 and k >= 0 and trials >= 2):
+        raise ValueError("Invalid Adaptive Structural-RR V2 parameters")
+    t0 = time.perf_counter()
+    if k == 0:
+        return [], 0.0, {"pool": 0, "rr_sets": 0, "accepted": False}
+    if rev_csr is None:
+        rev_csr = fwd_csr.T.tocsr().astype(np.float32)
+        rev_csr.sort_indices()
+    t_prep0 = time.perf_counter()
+    pool, ratio = structural_shortlist(fwd_csr, rev_csr, k=k, eligible=eligible, adaptive_pool=True)
+    prep_sec = time.perf_counter() - t_prep0
+    k_eff = min(k, len(pool))
+    if k_eff == 0:
+        return [], time.perf_counter() - t0, {"pool": 0, "rr_sets": 0, "accepted": False, "prep_sec": prep_sec}
+
+    lib = _ensure_lib()
+    cand_arr = np.ascontiguousarray(pool, dtype=np.int32)
+    before = np.empty(k_eff, dtype=np.int32)
+    after = np.empty(k_eff, dtype=np.int32)
+    stats = np.zeros(3, dtype=np.int32)
+    max_batches = 1 + (cap - initial + step - 1) // step
+    trace = np.empty((max_batches, 5), dtype=np.int32)
+    indptr, indices, data = _csr_ptrs(rev_csr)
+    ip = ctypes.POINTER(ctypes.c_int32)
+
+    t_rr0 = time.perf_counter()
+    batches = lib.stable_rr_solve(
+        int(rev_csr.shape[0]),
+        indptr.ctypes.data_as(ctypes.POINTER(ctypes.c_int64)),
+        indices.ctypes.data_as(ip),
+        data.ctypes.data_as(ctypes.POINTER(ctypes.c_float)),
+        cand_arr.ctypes.data_as(ip),
+        int(len(cand_arr)),
+        int(k_eff),
+        int(seed),
+        int(num_threads),
+        int(initial),
+        int(step),
+        int(cap),
+        before.ctypes.data_as(ip),
+        after.ctypes.data_as(ip),
+        stats.ctypes.data_as(ip),
+        trace.ctypes.data_as(ip),
+    )
+    rr_sec = time.perf_counter() - t_rr0
+    if batches <= 0:
+        raise RuntimeError("stable_rr_solve failed with invalid pool or sampling config")
+
+    trace_list = trace[:batches].tolist()
+    verif_mean = verif_lower = None
+    accepted = False
+    t_ver0 = time.perf_counter()
+    if int(stats[2]) > 0:
+        obs = paired_spread_csr_eval(
+            fwd_csr, [before, after], trials=trials, seed=int(seed) + 9000007, num_threads=num_threads
+        )
+        delta = np.asarray(obs[1] - obs[0], dtype=float)
+        verif_mean = float(delta.mean())
+        verif_lower = float(verif_mean - 1.645 * float(delta.std(ddof=1)) / np.sqrt(len(delta)))
+        accepted = bool(verif_lower > 0.0)
+    verif_sec = time.perf_counter() - t_ver0
+    chosen = (after if accepted else before).tolist()
+    return chosen, time.perf_counter() - t0, {
+        "pool": int(len(cand_arr)),
+        "ratio": float(ratio),
+        "rr_sets": int(trace_list[-1][0]),
+        "stable": bool(trace_list[-1][-1] >= 2),
+        "history": trace_list,
+        "initial_seeds": before.tolist(),
+        "proposal_seeds": after.tolist(),
+        "swaps": int(stats[2]),
+        "gain": int(stats[1]),
+        "verification_mean": verif_mean,
+        "lower": verif_lower,
+        "accepted": accepted,
+        "prep_sec": float(prep_sec),
+        "rr_sec": float(rr_sec),
+        "verification_sec": float(verif_sec),
+    }

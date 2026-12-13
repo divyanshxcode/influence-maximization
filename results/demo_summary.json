@@ -1,8 +1,8 @@
 {
-  "run_id": "20261213_195412Z_master_conference_revision",
+  "run_id": "20261213_205325Z_master_conference_revision",
   "git": {
-    "commit": "ed49f729c7e4f676c323058f2aa7b8299795aacb",
-    "dirty": false
+    "commit": "26c9c2a0a8d5de10c7783c0e922ca4c7217de4f3",
+    "dirty": true
   },
   "hardware": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",

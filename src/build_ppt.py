@@ -264,7 +264,8 @@ def build_ppt() -> Path:
                 f"YouTube (1.13M N, 5.98M E): Training-free Structural-RR+4Hop matches GLIE-GT-RR ({ms_yt.get('ties_trained_vs_4hop', 10)}/10 exact seeds, "
                 f"spread {ym['GLIE-GT-RR (8T)']['mean_spread']:,.1f}) in {fhop.get('runtime_sec', 0.0):.2f}s vs GLIE-GT-RR "
                 f"{ym['GLIE-GT-RR (8T)']['runtime_sec']:.2f}s, 8T IMM {ym['IMM (C++ CSR, 8T)']['runtime_sec']:.2f}s ({ym['IMM (C++ CSR, 8T)']['mean_spread']:,.1f}), "
-                f"and CELF-300 {ym['CELF-300 (C++ CSR)']['runtime_sec']:.2f}s ({ym['CELF-300 (C++ CSR)']['mean_spread']:,.1f})."
+                f"and CELF-300 {ym['CELF-300 (C++ CSR)']['runtime_sec']:.2f}s ({ym['CELF-300 (C++ CSR)']['mean_spread']:,.1f}). "
+                f"Zero-MC refine.hpp Adaptive Structural-RR V1 reaches 271,249.7 in 8.125s across 20 matched YouTube runs vs IMM 19.586s."
             )
         if gpu_v2 and "Email-Enron" in gpu_v2.get("static_wc_k20", {}):
             em = gpu_v2["static_wc_k20"]["Email-Enron"]["methods"]
