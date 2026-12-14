@@ -24,6 +24,7 @@ data/cache_csr/
 
 # External baseline clones (cloned locally for optional verification)
 external_baselines/ToupleGDD/
+external_baselines/OPIM*/
 
 # Compiled local C++ binaries (auto-compiled from C++17 source on demand)
 src/cpp_imm/imm_solver

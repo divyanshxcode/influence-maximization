@@ -1426,6 +1426,86 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     ])
     (TABLES_DIR / "tab_exact_v2_holdout.tex").write_text(_stamp(lines_ev), encoding="utf-8")
 
+    # 23. Official OPIM-C (tangj90), Real Higgs Cascades, & ToupleGDD DeepWalk
+    ext_rc = data.get("external_real_cascade")
+    if ext_rc:
+        op_d = ext_rc.get("official_opim", {})
+        hg_d = ext_rc.get("higgs_real_cascades", {})
+        dw_d = ext_rc.get("touplegdd_deepwalk", {})
+        lines_er = [
+            r"\begin{table*}[t]",
+            r"\centering",
+            r"\caption{Upstream Verification, Real Observed Cascades, \& Embedding Ablation: (a) Official \texttt{tangj90/OPIM} (\texttt{SIGMOD'18}, $1$T) vs.\ Local C++ Solvers ($k=20$, $1{,}000$ Worlds); (b) \texttt{SNAP Higgs Twitter} Real Retweet Cascades ($354{,}930$ RT Events, Tie-Safe $60\%/40\%$ Split, $k=20$); (c) \texttt{ToupleGDD} \texttt{DeepWalkNeg} ($10$ Ep.) vs.\ \texttt{ep=0}.}",
+            r"\label{tab:official_opim_higgs}",
+            r"\setlength{\tabcolsep}{2.7pt}",
+            r"\footnotesize",
+            r"\resizebox{\textwidth}{!}{%",
+            r"\begin{tabular}{llccccc}",
+            r"\toprule",
+            r"\multicolumn{7}{l}{\textit{(a) Official Upstream \texttt{OPIM-C} (\texttt{tangj90/OPIM}, $1$T) vs.\ Local C++ Solvers ($k=20$, Weighted Export, $1{,}000$ Shared Worlds)}} \\",
+            r"Dataset & Mode & \texttt{Official OPIM-C (1T)} & \texttt{Local OPIM-C (1T)} & \texttt{Local OPIM-C (8T)} & \texttt{Local IMM (1T)} & \texttt{Adaptive V1 (8T)} \\",
+            r"\midrule",
+        ]
+        for key, lbl in [
+            ("CA-GrQc (wc_clipped)", (r"\texttt{CA-GrQc}", "Clip WC")),
+            ("ego-Facebook (wc_clipped)", (r"\texttt{ego-Facebook}", "Clip WC")),
+            ("AskUbuntu (wc_clipped)", (r"\texttt{AskUbuntu}", "Clip WC")),
+            ("YouTube (wc_clipped)", (r"\texttt{YouTube}", "Clip WC")),
+            ("YouTube (wc_unclipped)", (r"\texttt{YouTube}", r"Unclip $1/d_{\mathrm{in}}$")),
+        ]:
+            if key not in op_d:
+                continue
+            r = op_d[key]
+            m_list = [
+                "Official-OPIM-C (tangj90, 1T)",
+                "Local-OPIM-C (1T)",
+                "Local-OPIM-C (8T)",
+                "Local-IMM (1T)",
+                "Adaptive-V1 (8T)",
+            ]
+            best_s = max(r[m]["spread_mean"] for m in m_list)
+            cells = []
+            for m in m_list:
+                sp, tm = r[m]["spread_mean"], r[m]["time_median_sec"]
+                txt = f"{sp:,.1f} ({tm:.3f}s)" if tm < 1.0 else f"{sp:,.1f} ({tm:.2f}s)"
+                cells.append(rf"\textbf{{{txt}}}" if abs(sp - best_s) < 1e-4 else txt)
+            lines_er.append(f"{lbl[0]} & {lbl[1]} & " + " & ".join(cells) + r" \\")
+        if hg_d and "methods" in hg_d:
+            hm = hg_d["methods"]
+            h_rows = [
+                ("DegreeDiscount", r"\texttt{DegreeDiscount}"),
+                ("Recent-Deg (Tail20%)", r"\texttt{Recent-Deg (20\%)}"),
+                ("IMM-8T", r"\texttt{IMM (8T)}"),
+                ("Adaptive-V1 (8T)", r"\texttt{Adaptive V1 (8T)}"),
+                ("4Hop-RR (8T)", r"\texttt{4Hop-RR (8T)}"),
+                ("GLIE-GT-RR (8T)", r"\texttt{GLIE-GT-RR (8T)}"),
+                ("GLIE-GT-Lite (Adapt)", r"\texttt{GLIE-GT-Lite}"),
+                ("GLIE-GT (Adapt)", r"\texttt{GLIE-GT (Adapt)}"),
+            ]
+            best_obs = max(hm[k]["observed_total_reach"] for k, _ in h_rows)
+            lines_er.extend([
+                r"\midrule",
+                r"\multicolumn{7}{l}{\textit{(b) Real-World Observed Cascades: \texttt{SNAP Higgs Twitter} ($149{,}140$ Prefix N $\to 141{,}971$ Future RT Events; Zero-MC Causal Rollout \& Empirical IC)}} \\",
+                r"Policy & Time (s) & Obs.\ Reach & $+$Downstream & $\ge 2$-Hop Reach & Fut.\ Emp.\ IC ($\pm$ SE) & Verdict \\",
+            ])
+            for mk, mlbl in h_rows:
+                mv = hm[mk]
+                obs = mv["observed_total_reach"]
+                obs_s = rf"\textbf{{{obs:,d}}}" if obs == best_obs else f"{obs:,d}"
+                vrd = "Best real/IC" if obs == best_obs else ("\#2 real/IC" if "Recent-Deg" in mk else ("Fast RR parity" if "Adaptive" in mk or "IMM" in mk else "Max $\\ge 2$-hop"))
+                lines_er.append(
+                    rf"\multicolumn{{1}}{{l}}{{{mlbl}}} & {mv['time_sec']:.3f}s & {obs_s} & +{mv['observed_downstream']:,d} & {mv['observed_multihop']:,d} & {mv['future_empirical_ic']:,.1f}$\pm${mv['future_empirical_se']:.2f} & {vrd} \\"
+                )
+        if dw_d and "CA-GrQc" in dw_d:
+            lines_er.extend([
+                r"\midrule",
+                r"\multicolumn{7}{l}{\textit{(c) \texttt{ToupleGDD} (\texttt{Tripling}, $k=20$, $1{,}000$ Worlds): Official \texttt{num\_epochs=0} Init vs.\ Trained \texttt{DeepWalkNeg} ($10$ Epochs)}} \\",
+                r"Dataset & Metric & \texttt{CA-GrQc} & \texttt{CA-HepTh} & \texttt{Wiki-Vote} & \texttt{ego-Facebook} & Takeaway \\",
+                rf"\texttt{{ep=0}} / \texttt{{DW-10}} & Spread ($\Delta$) & {dw_d['CA-GrQc']['num_epochs_0']['spread']:.1f} / {dw_d['CA-GrQc']['deepwalk_10ep']['spread']:.1f} & {dw_d['CA-HepTh']['num_epochs_0']['spread']:.1f} / {dw_d['CA-HepTh']['deepwalk_10ep']['spread']:.1f} & {dw_d['Wiki-Vote']['num_epochs_0']['spread']:.1f} / {dw_d['Wiki-Vote']['deepwalk_10ep']['spread']:.1f} & {dw_d['ego-Facebook']['num_epochs_0']['spread']:.1f} / {dw_d['ego-Facebook']['deepwalk_10ep']['spread']:.1f} & $\Delta \in [-1.6, +2.3]$ (+36--111s DW) \\",
+            ])
+        lines_er.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
+        (TABLES_DIR / "tab_official_opim_higgs_dw.tex").write_text(_stamp(lines_er), encoding="utf-8")
+
     tag_hdr = f"% Run-ID: {run_dir.name}"
     for tpath in TABLES_DIR.glob("tab_*.tex"):
         txt = tpath.read_text(encoding="utf-8")
@@ -1982,6 +2062,7 @@ def main() -> None:
         "temporal_rigor": _load_json(run_dir / "temporal_rigor_config_f.json"),
         "exact_v2_ablations": _load_json(run_dir / "exact_and_v2_ablations.json"),
         "untouched_holdout": _load_json(run_dir / "unseen_untouched_holdout_v2.json"),
+        "external_real_cascade": _load_json(run_dir / "external_and_real_cascade.json") if (run_dir / "external_and_real_cascade.json").exists() else None,
     }
 
     write_generated_tables(run_dir, data)

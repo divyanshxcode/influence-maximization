@@ -1,20 +1,19 @@
 % Run-ID: 20261214_150500Z_master_conference_revision
 \begin{table}[t]
 \centering
-\caption{Unified Regime Selection Guide Separating Learned Neural Surrogate Wins from Training-Free C++ RR Scaling.}
+\caption{Unified Empirical Decision Matrix Separating Learned Neural Regime Value from Training-Free C++ Solvers.}
 \label{tab:decision_matrix}
 \setlength{\tabcolsep}{2.2pt}
 \scriptsize
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{lll}
+\begin{tabular}{p{2.3cm}p{2.1cm}p{3.6cm}}
 \toprule
-Regime / Hardware & Best Method & Key Verified Evidence \\
+Regime / Hardware & Best Method & Verified Evidence \\
 \midrule
-Clustered Dynamic Streams & \texttt{Unrest-CELF} / \texttt{GLIE-GT} & \texttt{CollegeMsg} $W_2$: 324.49 vs.\ \texttt{Unrest-CELF} 324.62 ($14/15$ overlap) \\
-Persistent Temporal Streams & \texttt{GLIE-GT (Cfg F)} & \texttt{email-Eu} \textbf{247.52} vs.\ \texttt{Slid-RR} 244.39; \texttt{WikiTalk} 6,420.6 \\
-GPU Batch (Tesla T4) & \texttt{Lite} / \texttt{V2 CPU} & \texttt{Enron} 1.83\,s (6.4$\times$ vs.\ file-\texttt{IMM}, $-4.3\%$); \texttt{V2} 0.79\,s (\texttt{Epinions}) \\
-Clipped Massive CPU ($k\le 20$) & \texttt{Adaptive V1} & \texttt{YouTube} \textbf{271,292.2} (7.49\,s, 2.37$\times$ vs.\ \texttt{IMM}); \texttt{Conf-RR} 2.02\,s \\
-Unclipped / Large-$k$ ($k\ge 100$) & \texttt{IMM} / \texttt{OPIM-C} & Unclipped \texttt{YouTube}: \texttt{IMM} 0.14\,s, \texttt{OPIM-C} 0.04\,s \\
+Clustered Dynamic & \texttt{Unrest-CELF} / \texttt{GLIE-GT} & \texttt{CollegeMsg-W2}: \texttt{C++-CELF} 324.62 (0.10\,s); \texttt{GLIE-GT} 324.49 (0.67\,s, $14/15$ match) \\
+Persistent Temporal & \texttt{GLIE-GT (Cfg F)} & \texttt{email-Eu}: \textbf{247.52} vs.\ \texttt{Slid-RR} 244.39; \texttt{WikiTalk}: 6,420.6 \\
+T4 GPU Batching & \texttt{Lite} / \texttt{V2 CPU} & \texttt{Enron}: 1.83\,s (6.4$\times$ vs.\ file-\texttt{IMM}, $-4.3\%$); \texttt{V2} 0.79\,s (\texttt{Epinions}) \\
+Clipped Massive ($k\le 20$) & \texttt{Adaptive V1} & \texttt{YouTube}: \textbf{271,292.2} (8.52\,s, 2.40$\times$ vs.\ \texttt{IMM}); \texttt{Conf-RR} 2.24\,s \\
+Unclipped / Large-$k$ & \texttt{IMM} / \texttt{OPIM-C} & Unclipped \texttt{YouTube}: \texttt{IMM} 0.17\,s, \texttt{OPIM-C} 0.06\,s ($6.1\times$ faster vs.\ \texttt{V1}) \\
 \bottomrule
-\end{tabular}}
+\end{tabular}
 \end{table}

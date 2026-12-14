@@ -1,7 +1,7 @@
 {
   "protocol": {
     "title": "Genuinely Untouched Holdout Protocol V2 (Frozen Before Downloading Datasets)",
-    "timestamp_utc": "2026-12-14T16:41:00.792467+00:00",
+    "timestamp_utc": "2026-12-14T18:09:09.853434+00:00",
     "frozen_checkpoint_sha256": {
       "glie_gt.pt": "c1b47497836b0a4253b635126516ec21accd649eb0f4cab600d38317bd6b4c37",
       "glie_gt_lite.pt": "cc1d381226c1c41724ecc71c1827236b6546e23381dc4e78af42238c813d36ef"
@@ -25,7 +25,7 @@
       "Degree": {
         "spread": 772.51,
         "se": 4.42,
-        "time_sec": 0.0125
+        "time_sec": 0.012
       },
       "DegreeDiscount": {
         "spread": 772.51,
@@ -35,17 +35,17 @@
       "IMM": {
         "spread": 881.47,
         "se": 5.1,
-        "time_sec": 0.0105
+        "time_sec": 0.0104
       },
       "OPIM-C": {
         "spread": 854.92,
         "se": 4.94,
-        "time_sec": 0.0066
+        "time_sec": 0.009
       },
       "CELF-Unrest": {
         "spread": 901.94,
         "se": 4.87,
-        "time_sec": 0.9555
+        "time_sec": 0.8895
       },
       "Adaptive-V1": {
         "spread": 888.58,
@@ -55,17 +55,17 @@
       "GLIE-GT (Seq)": {
         "spread": 891.59,
         "se": 5.0,
-        "time_sec": 7.9485
+        "time_sec": 7.7504
       },
       "GLIE-GT (Adapt)": {
         "spread": 860.45,
         "se": 4.78,
-        "time_sec": 2.5652
+        "time_sec": 2.4349
       },
       "GLIE-GT Hybrid": {
         "spread": 900.0,
         "se": 4.91,
-        "time_sec": 0.9516
+        "time_sec": 0.8901
       }
     }
   },
@@ -74,25 +74,25 @@
     "methods": {
       "Degree": {
         "spread": 30.63,
-        "time_sec": 0.0045
+        "time_sec": 0.0044
       },
       "IMM": {
         "spread": 28.36,
-        "time_sec": 0.0057
+        "time_sec": 0.0056
       },
       "Adaptive-V1": {
         "spread": 28.36,
-        "time_sec": 0.0072
+        "time_sec": 0.0071
       },
       "GLIE-GT (Adapt)": {
         "spread": 30.25,
-        "time_sec": 1.3758
+        "time_sec": 1.324
       }
     }
   },
   "outcomes": {
     "H_hold_A": true,
-    "H_hold_B": true,
+    "H_hold_B": false,
     "H_hold_C": false
   }
 }
