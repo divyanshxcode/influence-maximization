@@ -1004,7 +1004,7 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         lines_av = [
             r"\begin{table*}[t]",
             r"\centering",
-            r"\caption{Matched $8$-Thread Benchmark Including \textbf{Adaptive Structural-RR V1} (Instant \texttt{refine.hpp} RR Swap) and \textbf{V2} (Adaptive Pool $\{100,300,600\}$, Early Stopping, $96$-Trial Swap Check) Across $660$ Runs ($20$ Seeds on \texttt{YouTube}, $10$ Elsewhere, Including Score/Candidate Prep; $1{,}000$ Shared Worlds). Bottom: $20$-Seed \texttt{Email-EuAll} RR-Cap Follow-up ($60$ Runs).}",
+            r"\caption{Matched $8$-Thread Benchmark Including \textbf{Adaptive Structural-RR V1/V2} Across $660$ Runs ($20$ Seeds on \texttt{YouTube}, $10$ Elsewhere, Incl.\ Prep; $1{,}000$ Shared Worlds).}",
             r"\label{tab:adaptive_rr_v1_v2}",
             r"\setlength{\tabcolsep}{3.0pt}",
             r"\footnotesize",
@@ -1086,8 +1086,50 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
                 return f"\\textbf{{{v:,.1f}}}" if abs(v - best_lt) < 1e-4 else f"{v:,.1f}"
             lines_rc.append(rf"\texttt{{{_tex_escape(nk)}}} & Const-IC & {_fc('IMM-8T')} & {_fc('Adaptive-V1')} & {_fc('Adaptive-V2')} & {_fc('GLIE-GT-RR+Swap')} \\")
             lines_rc.append(rf"\quad (Transfer) & LT & -- & {_fl('Adaptive-V1')} & {_fl('Adaptive-V2')} & {_fl('GLIE-GT-RR+Swap')} \\")
+        recall_d = data.get("askubuntu_recall")
+        if recall_d and "networks" in recall_d:
+            lines_rc.extend([
+                r"\midrule",
+                r"\multicolumn{6}{l}{\textbf{(c) Shortlist Recall vs.\ \texttt{IMM} Stopping Bound ($10$ Seeds, $k=20$)}} \\",
+                r"Network & IMM Recall@300 & \texttt{IMM-8T} & \texttt{V1-300 (40K)} & \texttt{V1-P600 (40K)} & \texttt{V1-P2K (80K)} \\",
+                r"\midrule",
+            ])
+            for nk in ("AskUbuntu", "Email-EuAll"):
+                nd_r = recall_d["networks"].get(nk, {})
+                if not nd_r:
+                    continue
+                rec_val = nd_r["imm_seed_recall_out_of_20"]["300"]
+                mm_r = nd_r["methods"]
+                lines_rc.append(
+                    rf"\texttt{{{_tex_escape(nk)}}} & \textbf{{{rec_val:.0f}/20}} & {mm_r['IMM-8T']['spread_mean']:,.1f} & "
+                    rf"{mm_r['V1-300']['spread_mean']:,.1f} & {mm_r['V1-Pool600']['spread_mean']:,.1f} & \textbf{{{mm_r['V1-Pool2000-80K']['spread_mean']:,.1f}}} \\"
+                )
         lines_rc.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table}"])
         (TABLES_DIR / "tab_residual_and_regime.tex").write_text(_stamp(lines_rc), encoding="utf-8")
+
+    # 18. Practitioner Regime Decision Matrix (Unified Systems + Neural Summary)
+    lines_dm = [
+        r"\begin{table}[t]",
+        r"\centering",
+        r"\caption{Unified Regime Selection Guide Separating Learned Neural Surrogate Wins from Training-Free C++ RR Scaling.}",
+        r"\label{tab:decision_matrix}",
+        r"\setlength{\tabcolsep}{2.2pt}",
+        r"\scriptsize",
+        r"\resizebox{\linewidth}{!}{%",
+        r"\begin{tabular}{lll}",
+        r"\toprule",
+        r"Regime / Hardware & Best Method & Key Verified Evidence \\",
+        r"\midrule",
+        r"Bursty Dynamic Streams & \texttt{GLIE-GT (Adapt)} & \texttt{CollegeMsg} $W_2$ $84.8\%\to\mathbf{100\%}$ \\",
+        r"High-Churn Temporal & \texttt{GLIE-GT (Cfg F)} & \texttt{sx-math} $-13.48\to\mathbf{+8.14}$ \\",
+        r"GPU Batch (Tesla T4) & \texttt{Lite (Adapt)} & \texttt{Enron} $\mathbf{1.61}$\,s ($7.0\times$ vs.\ CPU \texttt{IMM}) \\",
+        r"Massive CPU ($1.13\text{M}$ N) & \texttt{Adaptive V1} & \texttt{YouTube} $\mathbf{271{,}249.7}$ in $\mathbf{8.13}$\,s ($2.41\times$) \\",
+        r"Const-IC Large Graphs & \texttt{Adaptive V1/V2} & Beats \texttt{IMM} ($3.2\times$--$5.0\times$ faster) \\",
+        r"\bottomrule",
+        r"\end{tabular}}",
+        r"\end{table}",
+    ]
+    (TABLES_DIR / "tab_decision_matrix.tex").write_text(_stamp(lines_dm), encoding="utf-8")
 
     tag_hdr = f"% Run-ID: {run_dir.name}"
     for tpath in TABLES_DIR.glob("tab_*.tex"):
@@ -1502,8 +1544,49 @@ def generate_all_plots(data: Dict[str, Any]) -> None:
     fig_mu.tight_layout()
     _save_fig(fig_mu, "memory_af_and_unseen")
 
+    av = data.get("adaptive_v1_v2")
     lrr = data.get("large_rr")
-    if lrr and "networks" in lrr:
+    if av and "networks" in av:
+        fig_lr, (ax_ls, ax_lt) = plt.subplots(1, 2, figsize=(11.8, 4.1))
+        n_keys = [k for k in ("YouTube", "MathOverflow", "AskUbuntu", "WikiTalk-tail1M", "Email-EuAll") if k in av["networks"]]
+        xlr = np.arange(len(n_keys))
+        bar_m = [
+            ("Structural", "Struct-RR", "#64748b"),
+            ("4Hop", "4Hop-RR (Free)", "#10b981"),
+            ("4Hop+Swap", "4Hop+Swap", "#06b6d4"),
+            ("GT", "GLIE-GT-RR", "#dc2626"),
+            ("GT+Swap", "GT-RR+Swap", "#7c3aed"),
+            ("V1", "Adaptive V1 (Free)", "#0f766e"),
+            ("V2", "Adaptive V2 (Free)", "#1d4ed8"),
+        ]
+        wb = 0.115
+        n_bars = len(bar_m)
+        for idx_m, (mk, lbl, col) in enumerate(bar_m):
+            diffs = [av["networks"][nk][mk]["mean_reach"] - av["networks"][nk]["IMM"]["mean_reach"] for nk in n_keys]
+            rts = [max(av["networks"][nk][mk]["median_seconds"], 1e-3) for nk in n_keys]
+            off = (idx_m - (n_bars - 1) / 2.0) * wb
+            ax_ls.bar(xlr + off, diffs, width=wb, color=col, label=lbl)
+            ax_lt.bar(xlr + off, rts, width=wb, color=col, label=lbl)
+        imm_ts = [max(av["networks"][nk]["IMM"]["median_seconds"], 1e-3) for nk in n_keys]
+        ax_lt.plot(xlr, imm_ts, "o--", color="#0f172a", linewidth=1.3, label="IMM (8T) baseline")
+        ax_ls.axhline(0.0, color="#0f172a", linewidth=0.9, label="IMM (8T) parity")
+        ax_ls.set_xticks(xlr)
+        ax_ls.set_xticklabels([("YouTube\n(20 runs)" if k == "YouTube" else k.replace("-tail1M", "\n(Tail1M)")) for k in n_keys], fontsize=7.6)
+        ax_ls.set_ylabel("Matched Spread Delta vs. IMM (8T)")
+        ax_ls.set_title("660-Run Matched Comparison: V1/V2 & 4-Hop vs. Neural & IMM", fontweight="bold")
+        ax_ls.legend(fontsize=6.6, loc="lower left", ncol=2)
+        ax_ls.grid(axis="y", linestyle=":", alpha=0.4)
+
+        ax_lt.set_yscale("log")
+        ax_lt.set_xticks(xlr)
+        ax_lt.set_xticklabels([("YouTube\n(20 runs)" if k == "YouTube" else k.replace("-tail1M", "\n(Tail1M)")) for k in n_keys], fontsize=7.6)
+        ax_lt.set_ylabel("Median Selection Time (s, log scale)")
+        ax_lt.set_title("8-Thread Total Latency (Incl. Candidate Prep)", fontweight="bold")
+        ax_lt.legend(fontsize=6.6, loc="upper right", ncol=2)
+        ax_lt.grid(axis="y", linestyle=":", alpha=0.4)
+        fig_lr.tight_layout()
+        _save_fig(fig_lr, "large_network_rr_comparison")
+    elif lrr and "networks" in lrr:
         fig_lr, (ax_ls, ax_lt) = plt.subplots(1, 2, figsize=(11.5, 4.1))
         n_keys = [k for k in ("MathOverflow", "AskUbuntu", "WikiTalk-tail1M", "Email-EuAll", "YouTube") if k in lrr["networks"]]
         xlr = np.arange(len(n_keys))
@@ -1598,6 +1681,7 @@ def main() -> None:
         "large_rr": _load_json(run_dir / "large_network_rr_benchmark.json") if (run_dir / "large_network_rr_benchmark.json").exists() else (_load_json(RESULTS_DIR / "large_network_rr_benchmark.json") if (RESULTS_DIR / "large_network_rr_benchmark.json").exists() else None),
         "adaptive_v1_v2": _load_json(run_dir / "adaptive_v1_v2_benchmark.json") if (run_dir / "adaptive_v1_v2_benchmark.json").exists() else (_load_json(RESULTS_DIR / "adaptive_v1_v2_benchmark.json") if (RESULTS_DIR / "adaptive_v1_v2_benchmark.json").exists() else None),
         "residual_regime": _load_json(run_dir / "residual_and_regime_check.json") if (run_dir / "residual_and_regime_check.json").exists() else (_load_json(RESULTS_DIR / "residual_and_regime_check.json") if (RESULTS_DIR / "residual_and_regime_check.json").exists() else None),
+        "askubuntu_recall": _load_json(run_dir / "askubuntu_recall_diagnostic.json") if (run_dir / "askubuntu_recall_diagnostic.json").exists() else (_load_json(RESULTS_DIR / "askubuntu_recall_diagnostic.json") if (RESULTS_DIR / "askubuntu_recall_diagnostic.json").exists() else None),
     }
 
     write_generated_tables(run_dir, data)

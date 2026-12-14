@@ -337,6 +337,17 @@ def main():
 
     with tab2:
         st.subheader("Live Seed Selection & Diffusion Simulation")
+        with st.expander("🧭 Practitioner Regime Selection Guide (Unified Recommendation Matrix)", expanded=False):
+            st.dataframe(
+                pd.DataFrame([
+                    {"Network Regime": "Bursty / Clustered Temporal Streams (CollegeMsg W2)", "Recommended Method": "GLIE-GT Adaptive-Block (b_t in 1..8)", "Verified Evidence": "Recovers 84.8% -> 100.0% fixed-block collapse; 3.84x faster on CA-GrQc"},
+                    {"Network Regime": "High-Churn Temporal Streams (sx-mathoverflow)", "Recommended Method": "GLIE-GT (Config F Decay Gate)", "Verified Evidence": "Flips memory effect from -13.48 (Config B) to +8.14 (5-seed stable)"},
+                    {"Network Regime": "GPU Batch Deployment (Email-Enron, soc-Epinions1)", "Recommended Method": "GLIE-GT-Lite Adaptive (24.7K params)", "Verified Evidence": "1.61s on Tesla T4 vs 11.28s same-VM CPU IMM (7.0x speedup)"},
+                    {"Network Regime": "Million-Node CPU Graphs (YouTube 1.13M, MathOverflow)", "Recommended Method": "Adaptive Structural-RR V1 (Zero-MC Swap)", "Verified Evidence": "271,249.7 spread in 8.125s on YouTube (2.41x faster than IMM 19.586s)"},
+                ]),
+                use_container_width=True,
+                hide_index=True,
+            )
         if ckpts_ok:
             st.caption(
                 f"Active Checkpoints — `GLIE-GT`: {ckpt_meta['glie_gt']['params']:,} params "

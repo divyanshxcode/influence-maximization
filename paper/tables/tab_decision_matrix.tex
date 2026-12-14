@@ -1,0 +1,20 @@
+% Run-ID: 20261214_111257Z_master_conference_revision
+\begin{table}[t]
+\centering
+\caption{Unified Regime Selection Guide Separating Learned Neural Surrogate Wins from Training-Free C++ RR Scaling.}
+\label{tab:decision_matrix}
+\setlength{\tabcolsep}{2.2pt}
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+Regime / Hardware & Best Method & Key Verified Evidence \\
+\midrule
+Bursty Dynamic Streams & \texttt{GLIE-GT (Adapt)} & \texttt{CollegeMsg} $W_2$ $84.8\%\to\mathbf{100\%}$ \\
+High-Churn Temporal & \texttt{GLIE-GT (Cfg F)} & \texttt{sx-math} $-13.48\to\mathbf{+8.14}$ \\
+GPU Batch (Tesla T4) & \texttt{Lite (Adapt)} & \texttt{Enron} $\mathbf{1.61}$\,s ($7.0\times$ vs.\ CPU \texttt{IMM}) \\
+Massive CPU ($1.13\text{M}$ N) & \texttt{Adaptive V1} & \texttt{YouTube} $\mathbf{271{,}249.7}$ in $\mathbf{8.13}$\,s ($2.41\times$) \\
+Const-IC Large Graphs & \texttt{Adaptive V1/V2} & Beats \texttt{IMM} ($3.2\times$--$5.0\times$ faster) \\
+\bottomrule
+\end{tabular}}
+\end{table}

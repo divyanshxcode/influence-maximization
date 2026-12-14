@@ -5,16 +5,16 @@
 
 This repository investigates **when neural Graph Transformers (`GLIE-GT`, `GLIE-GT-Lite`, `GLIE-GT-RR`) genuinely improve influence maximization over analytical finite-hop propagation and parallel C++ Reverse Reachability (`Structural-RR+4-Hop`)**, backed by a **Holm-Bonferroni corrected $2\times 2$ factorial audit**, **CSR-accelerated neural inference (`7.24x` sparse op speedup)**, **`GLIE-GT Hybrid` neural-CELF filtering**, **`GLIE-GT-Lite` (`24,665` params) distillation**, **Temporal Memory `A–F` decomposition (`Config F` decay gate)**, **isolated subprocess OS Peak RSS (`ru_maxrss`) telemetry**, and a **pre-registered one-shot evaluation** on three unseen SNAP networks.
 
-> **100% Single-Source Reproducibility (`PAPER_RUN_ID`):** Every reported LaTeX table (`paper/tables/*.tex`), macro (`paper/generated_tables.tex`), figure (`paper/figures/`), Word report, PowerPoint deck, and Streamlit provenance summary (`results/demo_summary.json`) derives deterministically from the single clean-commit immutable directory [`results/runs/20261213_205325Z_master_conference_revision`](results/runs/20261213_205325Z_master_conference_revision) (`"dirty": false`) referenced by [`results/PAPER_RUN_ID.txt`](results/PAPER_RUN_ID.txt).
+> **100% Single-Source Reproducibility (`PAPER_RUN_ID`):** Every reported LaTeX table (`paper/tables/*.tex`), macro (`paper/generated_tables.tex`), figure (`paper/figures/`), Word report, PowerPoint deck, and Streamlit provenance summary (`results/demo_summary.json`) derives deterministically from the single clean-commit immutable directory [`results/runs/20261214_111257Z_master_conference_revision`](results/runs/20261214_111257Z_master_conference_revision) (`"dirty": false`) referenced by [`results/PAPER_RUN_ID.txt`](results/PAPER_RUN_ID.txt).
 
 ---
 
-## Key Verified Findings (`20261213_205325Z_master_conference_revision`)
+## Key Verified Findings (`20261214_111257Z_master_conference_revision`)
 
 ### 1. Training-Free `4Hop-RR`, Zero-MC `Adaptive Structural-RR V1/V2`, & Neural `GLIE-GT-RR`
 - **Adaptive Structural-RR V1 & V2 (`660` Matched Runs + `60` Follow-up Runs, `results/adaptive_v1_v2_benchmark.json`):** Integrating `refine.hpp` instant in-memory RR-store swaps (**`V1`**, zero extra MC sims, `<1 ms` refinement) and score-decay pool sizing `{100,300,600}` + early batch stopping + 96-trial paired normal swap verification (**`V2`**):
   - **YouTube (`1.13M N`, `20` Fresh Matched Rounds, 8T):** **`Adaptive Structural-RR V1`** reaches **`271,249.74` mean spread in `8.125s`** median (incl. prep), outperforming all 10 competitors (`IMM` `271,128.14` in `19.586s` — **`2.41x` faster**; `Structural+Swap` `271,163.51` in `21.426s`; `GLIE-GT-RR+Swap` `271,063.68` in `33.312s`). **`V2`** reaches `271,233.46` in `8.762s` (`2.32x` faster than `IMM` across `20/20` runs, $+105.33$, 95% CI `[-17.94, +228.60]`), leads `MathOverflow` overall (**`9,900.58`**, $+18.41$ vs `IMM` CI `[+8.49, +28.33]`), accepts `24/24` true-positive verified swaps across 60 runs, and recovers $+108.44$ nodes on `Email-EuAll` when raising RR cap from `22K -> 40K` (`11,878.70 -> 11,987.14`, CI `[+53.72, +163.16]`).
-- **Exact `50/50` Unswapped, `48/50` Swapped, & Unclamped Residual Check (`results/residual_and_regime_check.json`):** Across 10 selection seeds on ALL five massive graphs (`results/large_network_rr_benchmark.json`), `Structural-RR+4Hop` produces `50/50` unswapped and `48/50` swapped seed ties with `GLIE-GT-RR` (`YouTube`: `6.98s` warm vs `12.49s`). Removing `[0, 1.05]` sigmoid clamping via `exp(clip(beta * (z - mean(z)), -2.5, 2.5))` at `beta in {1.0, 3.0}` still produces **`0.0` spread diff** vs `4Hop-RR` (`9–10/10` ties on `MathOverflow`/`AskUbuntu`). Under `Constant-IC (p=0.10)`, `Adaptive V1/V2` beat `IMM` on `AskUbuntu` and `Email-EuAll` at **`3.2x–5.0x` speedup**, whereas `4Hop+Swap`/`GLIE-GT-RR+Swap` transfer stronger to `Linear Threshold` (`AskUbuntu` `27,315.4` vs `V1 24,828.3`).
+- **Exact `50/50` Unswapped, `48/50` Swapped, Unclamped Residual Check, & `20/20` IMM Recall Root Cause (`results/residual_and_regime_check.json`, `results/askubuntu_recall_diagnostic.json`):** Across 10 selection seeds on ALL five massive graphs (`results/large_network_rr_benchmark.json`), `Structural-RR+4Hop` produces `50/50` unswapped and `48/50` swapped seed ties with `GLIE-GT-RR` (`YouTube`: `6.98s` warm vs `12.49s`). Removing `[0, 1.05]` sigmoid clamping via `exp(clip(beta * (z - mean(z)), -2.5, 2.5))` at `beta in {1.0, 3.0}` still produces **`0.0` spread diff** vs `4Hop-RR` (`9–10/10` ties on `MathOverflow`/`AskUbuntu`). On `AskUbuntu` & `Email-EuAll` WC, **`20/20` (`100%`)** of `IMM`'s seeds already lie inside `V1`'s 300-node shortlist: `V1-300` lags due to earlier stopping from smaller $\log\binom{300}{20} \ll \log\binom{N}{20}$ at $R\le 40\text{K}$; expanding to `2K/80K` closes `Email-EuAll` (`+15.6` over `IMM`) and halves `AskUbuntu`'s gap (`-125.2 -> -47.5`). Under `Constant-IC (p=0.10)`, `Adaptive V1/V2` beat `IMM` on `AskUbuntu` and `Email-EuAll` at **`3.2x–5.0x` speedup**, whereas `4Hop+Swap`/`GLIE-GT-RR+Swap` transfer stronger to `Linear Threshold` (`AskUbuntu` `27,315.4` vs `V1 24,828.3`).
   - **Same-VM Tesla T4 GPU & Where Learning Truly Helps (`results/cuda_gpu_timings_v2.json`):** Learned weights are critical for **adaptive batch stopping** (`CollegeMsg W2`: `84.8% -> 100.0%` at `1.17x`; `CA-GrQc` `3.84x`; unseen `wiki-talk-temporal` `2.12x`), **staged Constant-IC Hybrid** (`462.4` vs CELF `417.0` on `CA-GrQc p=0.10`), **`Config F` decay gating** (`sx-mathoverflow` `-13.48 -> +8.14`), and **GPU batch throughput** (`Email-Enron`: `GLIE-GT-Lite (Adapt)` **`1.61s`** vs same-VM `C++ IMM` `11.28s`, **`7.0x` speedup**; `soc-Epinions1`: `3.89s` vs `7.03s`). All 5 independently trained `glie_gt_lite_rr` checkpoints yield identical `9,930.52` on `MathOverflow`.
 
 ### 2. Pre-Registered One-Shot Frozen Generalization on Unseen SNAP Networks
@@ -48,6 +48,7 @@ Checkpoints (`sha256` locked) and hypotheses (`results/preregistered_unseen_hypo
 │   ├── rr_native.py                    # Zero-copy ctypes bridge for IMM, CELF, V1/V2 Adaptive RR & paired IC eval
 │   ├── large_network_rr_benchmark.py   # 5 massive graphs (MathOverflow..YouTube 1.13M, 10 seeds, Student-t CIs, Cold/Warm)
 │   ├── residual_and_regime_check.py    # Unclamped residual neural check & 3-graph Constant-IC / LT cross-regime audit
+│   ├── askubuntu_recall_diagnostic.py  # 10-seed AskUbuntu/Email-EuAll IMM shortlist recall & stopping-bound diagnostic
 │   ├── colab_gpu_benchmark.py          # Same-VM Colab Tesla T4 GPU vs Linux CPU C++ IMM / CELF runner
 │   ├── models.py                       # CSR propagation, four_hop_marginal_rank, Adaptive V1/V2, GLIE-GT/Lite/RR
 │   ├── data_loader.py                  # 13+ SNAP datasets & 7-family diverse synthetic graph generators
@@ -55,20 +56,22 @@ Checkpoints (`sha256` locked) and hypotheses (`results/preregistered_unseen_hypo
 │   ├── convincing_benchmarks.py        # 10-rep median/IQR + isolated subprocess OS Peak RSS (`ru_maxrss`)
 │   ├── master_revision_suite.py        # Clean-commit (`"dirty": false`) master benchmark suite runner
 │   ├── build_all_artifacts.py          # Single-source LaTeX, figures, report, slides & demo_summary generator
-│   └── quick_reproduce.py              # <2 min smoke check, unit tests & sample results table
+│   └── quick_reproduce.py              # <1 min smoke check (V1/V2, 4Hop-RR, GLIE-GT, Decision Matrix)
 ├── results/
-│   ├── PAPER_RUN_ID.txt                # Active single-source run (20261213_205325Z_master_conference_revision)
+│   ├── PAPER_RUN_ID.txt                # Active single-source run (20261214_111257Z_master_conference_revision)
 │   ├── cuda_gpu_timings_v2.json        # Matched same-VM Tesla T4 GPU vs CPU IMM/CELF results
 │   ├── large_network_rr_benchmark.json # 5 massive networks (10 seeds across ALL 5, training-free 4Hop-RR, Student-t CIs)
 │   ├── adaptive_v1_v2_benchmark.json   # 660 matched runs (Adaptive Structural-RR V1/V2 vs 9 baselines) + 60 follow-up runs
 │   ├── residual_and_regime_check.json  # Unclamped residual + Constant-IC / LT transfer verification
+│   ├── askubuntu_recall_diagnostic.json# 20/20 (100%) IMM seed recall@300 & combinatorial stopping audit
 │   ├── preregistered_unseen_hypotheses.json
-│   └── runs/20261213_205325Z_master_conference_revision/
+│   └── runs/20261214_111257Z_master_conference_revision/
 └── paper/
-    ├── main.tex / main.pdf             # 15-page IEEEtran PDF (8 pp Main+Refs conference limit + 7 pp Appendices A–C)
-    ├── generated_tables.tex / tables/  # Stamped single-source macros & LaTeX tables (incl. tab_adaptive_rr_v1_v2, tab_residual_and_regime)
-    ├── figures/                        # Vector PDF & PNG plots (incl. large_network_rr_comparison, adaptive_hybrid_lite, pareto)
-    └── GLIE_GT_Conference_Paper.zip    # Overleaf-ready source archive
+    ├── main.tex / main.pdf             # 15-page IEEEtran PDF (`\withappendixtrue`: 8 pp Main+Refs + 7 pp Appendices)
+    ├── main_8page_submission.pdf       # Exact 8-page standalone conference submission PDF (`\withappendixfalse`)
+    ├── generated_tables.tex / tables/  # Stamped single-source macros & LaTeX tables (incl. tab_adaptive_rr_v1_v2, tab_decision_matrix)
+    ├── figures/                        # Vector PDF & PNG plots (incl. unified 660-run large_network_rr_comparison, pareto)
+    └── GLIE_GT_Conference_Paper.zip    # Overleaf-ready source archive (incl. both 15-page & 8-page PDFs)
 ```
 
 ---

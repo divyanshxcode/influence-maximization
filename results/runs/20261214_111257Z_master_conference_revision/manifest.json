@@ -1,0 +1,412 @@
+{
+  "run_id": "20261214_111257Z_master_conference_revision",
+  "tag": "master_conference_revision",
+  "created_utc": "2026-12-14T11:12:57.036058+00:00",
+  "timestamp_unix": 1797246777.036064,
+  "git": {
+    "commit": "55031ce8df63630e0f1f3857dfcf9b130171b169",
+    "dirty": true
+  },
+  "hardware": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "python": "3.9.6",
+    "cpu_count": 10,
+    "torch_version": "2.8.0",
+    "torch_num_threads": 4,
+    "cuda_available": false,
+    "gpu_name": null
+  },
+  "checkpoints": {
+    "glie.pt": {
+      "path": "checkpoints/glie.pt",
+      "bytes": 138185,
+      "sha256": "e91ba1991ef7bb0cde0f17db9250eab9f6f236ef98da89fa661c9d03e4eb0903",
+      "params": 33537
+    },
+    "glie_gt.pt": {
+      "path": "checkpoints/glie_gt.pt",
+      "bytes": 543051,
+      "sha256": "c1b47497836b0a4253b635126516ec21accd649eb0f4cab600d38317bd6b4c37",
+      "params": 129929
+    },
+    "glie_gt_h2.pt": {
+      "path": "checkpoints/glie_gt_h2.pt",
+      "bytes": 543861,
+      "sha256": "a0f4488f23fe63a9026d4b1b26ab602e7f25754b6bee729397eaedb2264ce401",
+      "params": 129929
+    },
+    "glie_gt_h4.pt": {
+      "path": "checkpoints/glie_gt_h4.pt",
+      "bytes": 543861,
+      "sha256": "9a44eadb0873be498b1f62b74881d7d9800c71cdc8d29d3837281ca818523e53",
+      "params": 129929
+    },
+    "glie_gt_h6.pt": {
+      "path": "checkpoints/glie_gt_h6.pt",
+      "bytes": 543861,
+      "sha256": "e7fd17130fac5ef92f1b8612ede180b7d556b63c1ea8330776288c547ffb5bdb",
+      "params": 129929
+    },
+    "glie_gt_k50.pt": {
+      "path": "checkpoints/glie_gt_k50.pt",
+      "bytes": 544899,
+      "sha256": "63037f26aff70a542bbbbaf91b663d333c8fd15f3bf360e247e8048e603e1edb",
+      "params": 129929
+    },
+    "glie_gt_lite.pt": {
+      "path": "checkpoints/glie_gt_lite.pt",
+      "bytes": 116457,
+      "sha256": "cc1d381226c1c41724ecc71c1827236b6546e23381dc4e78af42238c813d36ef",
+      "params": 24665
+    },
+    "glie_gt_lite_distilled.pt": {
+      "path": "checkpoints/glie_gt_lite_distilled.pt",
+      "bytes": 117101,
+      "sha256": "a42e0d698aefe389b72c800579df1a6f008e4571bacfef71bd6fb2ee1c14b062",
+      "params": 24665
+    },
+    "glie_gt_lite_rr.pt": {
+      "path": "checkpoints/glie_gt_lite_rr.pt",
+      "bytes": 116863,
+      "sha256": "6871e99ed0579f68e43a68bc476c39d049312a2627182a1cedd94e910b633480",
+      "params": 24665
+    },
+    "glie_gt_lite_rr_s123.pt": {
+      "path": "checkpoints/glie_gt_lite_rr_s123.pt",
+      "bytes": 116921,
+      "sha256": "7965874757bb88dce6ee08ce94fdfe12eac05f019d28feedb2fb875e884b0d93",
+      "params": 24665
+    },
+    "glie_gt_lite_rr_s42.pt": {
+      "path": "checkpoints/glie_gt_lite_rr_s42.pt",
+      "bytes": 116863,
+      "sha256": "6871e99ed0579f68e43a68bc476c39d049312a2627182a1cedd94e910b633480",
+      "params": 24665
+    },
+    "glie_gt_lite_rr_s456.pt": {
+      "path": "checkpoints/glie_gt_lite_rr_s456.pt",
+      "bytes": 116921,
+      "sha256": "717785ab7903e0b2cf51a2aa7d3015fbc24568f452b14a8cec5466183c68f157",
+      "params": 24665
+    },
+    "glie_gt_lite_rr_s789.pt": {
+      "path": "checkpoints/glie_gt_lite_rr_s789.pt",
+      "bytes": 116921,
+      "sha256": "2fe6dd1bb678bb117b8195d36828190cfcc7522b67d56688d72f3afda0eb346c",
+      "params": 24665
+    },
+    "glie_gt_lite_rr_s999.pt": {
+      "path": "checkpoints/glie_gt_lite_rr_s999.pt",
+      "bytes": 116921,
+      "sha256": "461e4d22a0974bbcdcdeea85106ae27ab3ced0e98f6107a3bfb7e3a61f223b8c",
+      "params": 24665
+    },
+    "glie_gt_lite_s123.pt": {
+      "path": "checkpoints/glie_gt_lite_s123.pt",
+      "bytes": 116747,
+      "sha256": "8d4d62262ec83b8979bbabcce2bcb842013efd68dfd2e8c7bf99ce798954793f",
+      "params": 24665
+    },
+    "glie_gt_lite_s42.pt": {
+      "path": "checkpoints/glie_gt_lite_s42.pt",
+      "bytes": 116689,
+      "sha256": "fd6bc289231fe6e6738c1da469b61d511ec2d25e0945b033cdfd892dedb11a98",
+      "params": 24665
+    },
+    "glie_gt_lite_s456.pt": {
+      "path": "checkpoints/glie_gt_lite_s456.pt",
+      "bytes": 116747,
+      "sha256": "4ad5e322b2db78a53bcef9f9fd44728bf1a10fb08f1e13ca277ba260cebc576b",
+      "params": 24665
+    },
+    "glie_gt_lite_s789.pt": {
+      "path": "checkpoints/glie_gt_lite_s789.pt",
+      "bytes": 116747,
+      "sha256": "2db1047fc06e6ab1026061d2247546b0d67b066a678b6eb808fdcfc369ed4f85",
+      "params": 24665
+    },
+    "glie_gt_lite_s999.pt": {
+      "path": "checkpoints/glie_gt_lite_s999.pt",
+      "bytes": 116747,
+      "sha256": "3eeba8bbea1457f74df4fe35661b89fc2b26f59976475aa6d81f3523dfd3f840",
+      "params": 24665
+    },
+    "glie_gt_mem_f.pt": {
+      "path": "checkpoints/glie_gt_mem_f.pt",
+      "bytes": 544933,
+      "sha256": "f8085668243cdbf220343d11f254fb1cbcc610abcdba54a14a0d27fe41f420b3",
+      "params": 129996
+    },
+    "glie_gt_mem_f_s123.pt": {
+      "path": "checkpoints/glie_gt_mem_f_s123.pt",
+      "bytes": 545333,
+      "sha256": "f8656ae074924a2def470d5cb91d17768c95d683283ab8a6c4b7c3f9a3be8c5f",
+      "params": 129996
+    },
+    "glie_gt_mem_f_s42.pt": {
+      "path": "checkpoints/glie_gt_mem_f_s42.pt",
+      "bytes": 545253,
+      "sha256": "d3e16fa6c0f840bc0effa63d5e377ac27be2b20db59594c4cbc149154eceba1f",
+      "params": 129996
+    },
+    "glie_gt_mem_f_s456.pt": {
+      "path": "checkpoints/glie_gt_mem_f_s456.pt",
+      "bytes": 545333,
+      "sha256": "fab0e062f6e5ab200e63c3c40eb9a8a5375eb1623d65a7877e66e5484dd2513a",
+      "params": 129996
+    },
+    "glie_gt_mem_f_s789.pt": {
+      "path": "checkpoints/glie_gt_mem_f_s789.pt",
+      "bytes": 545333,
+      "sha256": "d8242c3ec14a347ce5426b7af9e3c88ccbe5dd8704384869e581ae3cdf52a41c",
+      "params": 129996
+    },
+    "glie_gt_mem_f_s999.pt": {
+      "path": "checkpoints/glie_gt_mem_f_s999.pt",
+      "bytes": 545333,
+      "sha256": "3bb369aa60e9db2f80573105aadfe4e02a41f06d2d961d9315f404de7bbf7c10",
+      "params": 129996
+    },
+    "glie_gt_s123.pt": {
+      "path": "checkpoints/glie_gt_s123.pt",
+      "bytes": 544017,
+      "sha256": "d490272f88293d7d666c01d9430a1fe41d8000a3f1e31347467e3a9fffb995d0",
+      "params": 129929
+    },
+    "glie_gt_s42.pt": {
+      "path": "checkpoints/glie_gt_s42.pt",
+      "bytes": 543939,
+      "sha256": "535656fb727fbec2bd4564bd24dcd9e85b37e11aa1e9a326956d06ee2cac8fcd",
+      "params": 129929
+    },
+    "glie_gt_s999.pt": {
+      "path": "checkpoints/glie_gt_s999.pt",
+      "bytes": 544017,
+      "sha256": "6485955cbbfe3c3bd869c4ba3740253352e21f58dfcd401b4b872afc14c7ce39",
+      "params": 129929
+    },
+    "glie_gt_tomorrow.pt": {
+      "path": "checkpoints/glie_gt_tomorrow.pt",
+      "bytes": 544329,
+      "sha256": "d3b2e6e900d69e1f6499bbe618d4c00095a93836f8c742577088ad5a4e4c9745",
+      "params": 129929
+    },
+    "glie_gt_tomorrow_marginal.pt": {
+      "path": "checkpoints/glie_gt_tomorrow_marginal.pt",
+      "bytes": 545095,
+      "sha256": "80e6fbe666cb4a51cc57ea2c13b1e68e9cee3a094da623a442b51acb0b7fc2cc",
+      "params": 129929
+    },
+    "glie_orig.pt": {
+      "path": "checkpoints/glie_orig.pt",
+      "bytes": 113059,
+      "sha256": "c171e90cb14a59e2ac0ae4294fe536a97029c113e5d070f26788f71dc09ea19c",
+      "params": 27073
+    },
+    "gnn_rank.pt": {
+      "path": "checkpoints/gnn_rank.pt",
+      "bytes": 138641,
+      "sha256": "3870c875ff945e928d52990323043df9769fa1de4c90f57e8f1b92678477add4",
+      "params": 33473
+    }
+  },
+  "datasets": {
+    "CA-GrQc": {
+      "path": "data/CA-GrQc.txt",
+      "bytes": 351704,
+      "sha256": "f8ce6e931e068b878044b783da99ef603f566c87bcbce7991cd53720879f1660"
+    },
+    "CA-HepTh": {
+      "path": "data/CA-HepTh.txt",
+      "bytes": 658826,
+      "sha256": "8ce8a9aa75f0617d574a8109a6f8b189a9e38d214a6698ceaf25b2eecc873e90"
+    },
+    "CollegeMsg": {
+      "path": "data/CollegeMsg.txt",
+      "bytes": 1150439,
+      "sha256": "e00ba2415373dee52c00616065bcceaa4750e78de60d1855c76470600f10740f"
+    },
+    "Wiki-Vote": {
+      "path": "data/Wiki-Vote.txt",
+      "bytes": 1095061,
+      "sha256": "d2afbedf262126f820c6b3dd9f39a6d68e6f5ea839c0508297032ca77578b28a"
+    },
+    "ego-Facebook": {
+      "path": "data/ego-Facebook.txt",
+      "bytes": 854362,
+      "sha256": "f41c026ed8af3cc3359f1ca5573d0605fb09ae0eefa34544b820fd8c6e2ef296"
+    },
+    "email-Eu-core-department-labels": {
+      "path": "data/email-Eu-core-department-labels.txt",
+      "bytes": 6537,
+      "sha256": "91a089f21ee35eb224066456fa5322c8ad57c0f07b2da7a58a3220c72b5d54b5"
+    },
+    "email-Eu-core-temporal": {
+      "path": "data/email-Eu-core-temporal.txt",
+      "bytes": 5517753,
+      "sha256": "1835c94dc6685dcf2a614a1b6a0275b323dd4002f7aa111fbe9f76db8864391f"
+    },
+    "p2p-Gnutella08": {
+      "path": "data/p2p-Gnutella08.txt",
+      "bytes": 215359,
+      "sha256": "fecc14ef3c36ac13210bf9618cec773d7354ec9b033fe716a3af3fb815049499"
+    },
+    "soc-sign-bitcoinotc": {
+      "path": "data/soc-sign-bitcoinotc.txt",
+      "bytes": 1011180,
+      "sha256": "76bd9d8f1d3ff9a1813d9fc8e6902a0ee4d0a2f8c1003842dbc9ec79149ab60c"
+    },
+    "sx-mathoverflow": {
+      "path": "data/sx-mathoverflow.txt",
+      "bytes": 10924386,
+      "sha256": "2bf52f784cdba69730f912633aa1414b381059406ded2c38bc37658ead5b0773"
+    },
+    "wiki-talk-temporal": {
+      "path": "data/wiki-talk-temporal.txt",
+      "bytes": 173541969,
+      "sha256": "d45012e758e26bc28f6b610f1146aee0e87728a79e69cc6d696dd180f19dff66"
+    }
+  },
+  "config": {
+    "torch_num_threads": 1,
+    "static_mc_worlds": 10000,
+    "preregistered_unseen_frozen": true,
+    "total_suite_sec": 2021.42
+  },
+  "artifacts": [
+    "adaptive_hybrid_lite_distill.json",
+    "adaptive_v1_v2_benchmark.json",
+    "block_overlap_rescoring.json",
+    "budget_by_block.json",
+    "causal_bridge_validation.json",
+    "cuda_gpu_timings.json",
+    "cuda_gpu_timings_v2.json",
+    "factorial_2x2_verdict.json",
+    "fairness_extension.json",
+    "hop_analysis.json",
+    "large_network_rr_benchmark.json",
+    "matched_benchmarks.json",
+    "memory_af_and_5seed.json",
+    "multi_checkpoint_variance.json",
+    "preregistered_unseen_hypotheses.json",
+    "prospective_dynamic.json",
+    "residual_and_regime_check.json",
+    "sweeps_and_rss.json",
+    "three_changes_results.json",
+    "touplegdd_finetuned_results.json",
+    "touplegdd_results.json",
+    "training_meta.json",
+    "unseen_frozen_eval.json",
+    "win_loss_dissection.json",
+    "askubuntu_recall_diagnostic.json"
+  ],
+  "artifact_provenance": {
+    "adaptive_hybrid_lite_distill.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "adaptive_v1_v2_benchmark.json": {
+      "status": "fresh",
+      "source": "results/adaptive_v1_v2_benchmark.json",
+      "note": "660 matched 8T runs across 11 methods (Adaptive Structural-RR V1 & V2) + 60 Email-EuAll cap follow-up runs"
+    },
+    "block_overlap_rescoring.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "budget_by_block.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "causal_bridge_validation.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "cuda_gpu_timings.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "cuda_gpu_timings_v2.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "factorial_2x2_verdict.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "fairness_extension.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "hop_analysis.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "large_network_rr_benchmark.json": {
+      "status": "fresh",
+      "source": "results/large_network_rr_benchmark.json",
+      "note": "10 selection seeds across all 5 networks including YouTube; training-free Structural-RR+4Hop(+Swap); symmetric cold/cached timings; Student-t 95% CIs"
+    },
+    "matched_benchmarks.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "memory_af_and_5seed.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "multi_checkpoint_variance.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "preregistered_unseen_hypotheses.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "prospective_dynamic.json": {
+      "status": "fresh",
+      "source_run": "20261213_114608Z_master_conference_revision",
+      "note": "Updated large-network 1T/8T+swap+multi-seed, tie-safe email-Eu-core equal_events, measured train meta"
+    },
+    "residual_and_regime_check.json": {
+      "status": "fresh",
+      "source": "results/residual_and_regime_check.json",
+      "note": "Unclamped residual neural scaling (beta=1,3) on MathOverflow/AskUbuntu + Constant-IC/LT cross-regime checks across 3 graphs"
+    },
+    "sweeps_and_rss.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "three_changes_results.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "touplegdd_finetuned_results.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "touplegdd_results.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "training_meta.json": {
+      "status": "fresh",
+      "source_run": "20261213_154500Z_master_conference_revision",
+      "note": "5-seed multi-scale (100-3800N) Lite-RR measured training metadata"
+    },
+    "unseen_frozen_eval.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "win_loss_dissection.json": {
+      "status": "reused",
+      "source_run": "20261213_102555Z_master_conference_revision"
+    },
+    "askubuntu_recall_diagnostic.json": {
+      "status": "fresh",
+      "source": "results/askubuntu_recall_diagnostic.json",
+      "note": "10-seed AskUbuntu & Email-EuAll IMM shortlist recall@300/600/1000/2000 & combinatorial stopping diagnostic"
+    }
+  }
+}

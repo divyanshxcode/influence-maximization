@@ -16,6 +16,9 @@
 % Set \anonymoustrue for double-blind venues (e.g., ASONAM, CIKM, ICONIP, CODS-COMAD)
 \newif\ifanonymous
 \anonymousfalse
+% Set \withappendixfalse for a standalone 8-page conference submission PDF
+\newif\ifwithappendix
+\withappendixtrue
 
 \begin{document}
 
@@ -190,20 +193,21 @@ Locked post-freeze (Table~\ref{tab:unseen_frozen}, Fig.~\ref{fig:mem_unseen}), p
 \subsection{Matched Static, Cross-Regime, Million-Node RR, \& \texttt{Adaptive V1/V2}}
 \input{tables/tab_matched_static.tex}
 \input{tables/tab_cross_regime_paired.tex}
-\input{tables/tab_large_network_rr.tex}
+\input{tables/tab_adaptive_rr_v1_v2.tex}
+\input{tables/tab_decision_matrix.tex}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.76\textwidth]{figures/large_network_rr_comparison.pdf}
-\caption{Multi-seed $8$-thread evaluation across five large graphs ($10$ selection seeds on \emph{all} five networks, including $1.13$M-node \texttt{YouTube}): spread delta vs.\ \texttt{IMM (8T)} (left) and cached median latency scaling (right) comparing \texttt{Structural-RR}, training-free \texttt{4Hop-RR (+Swap)}, \texttt{RandomInit+Swap}, \texttt{GLIE-GT-RR}, and \texttt{GT-RR+Swap} against \texttt{C++ IMM (8T)}.}
+\includegraphics[width=0.71\textwidth]{figures/large_network_rr_comparison.pdf}
+\caption{Matched $660$-run $8$-thread benchmark across five large graphs ($20$ runs on \texttt{YouTube}; $10$ elsewhere): spread delta vs.\ \texttt{IMM (8T)} (left) and total selection time incl.\ prep (right) contrasting training-free \textbf{\texttt{Adaptive V1/V2}} and \texttt{4Hop-RR} against \texttt{GLIE-GT-RR} and \texttt{IMM}.}
 \label{fig:large_rr}
 \end{figure*}
 
-Tables~\ref{tab:matched_static}--\ref{tab:large_rr} and Fig.~\ref{fig:large_rr} (full $11$-method V1/V2, Pareto Fig.~\ref{fig:pareto}, GPU/DRL, and cross-regime Tables~\ref{tab:adaptive_rr_v1_v2}--\ref{tab:external_gpu} in Appendix~\ref{app:sweeps}) establish:
+Tables~\ref{tab:matched_static}--\ref{tab:decision_matrix} and Fig.~\ref{fig:large_rr} (Appendix~\ref{app:sweeps} adds Pareto Fig.~\ref{fig:pareto}, cold/warm Table~\ref{tab:large_rr}, residual/recall/regime Table~\ref{tab:residual_regime}, and GPU Table~\ref{tab:external_gpu}) show:
 \begin{itemize}
-    \item \textbf{True OS Peak RSS, Static Const-IC, \& T4 GPU Crossover:} PyTorch attention uses $1.81$--$2.61$\,GB on \texttt{Wiki-Vote}/\texttt{ego-Facebook}, whereas \texttt{GLIE-GT-Lite} drops RSS to $1.28$--$1.79$\,GB and \texttt{Lite-Hybrid} to $468$--$639$\,MB. \texttt{GLIE-GT (b=1)} beats \texttt{CELF} by $+42.30$ on \texttt{CA-GrQc} Const-IC ($\CaConstGtSpread$ vs.\ $\CaConstCelfSpread$) and $2$-stage \texttt{Lite-Hybrid} hits $\mathbf{462.4}$ ($0.53$\,s). On Tesla T4 (Table~\ref{tab:external_gpu}), \texttt{Lite (Adapt)} solves \texttt{Email-Enron} in $\mathbf{1.61}$\,s ($7.0\times$ faster than CPU \texttt{IMM} $11.28$\,s) and \texttt{soc-Epinions1} in $\mathbf{3.89}$\,s ($1.81\times$), while \texttt{Lite-Hybrid} tops \texttt{S2V-DQN} and \texttt{ToupleGDD-FT}.
-    \item \textbf{Training-Free \texttt{4Hop-RR} Parity \& Unclamped Residual Check:} Across $10$ seeds on all five massive networks (Table~\ref{tab:large_rr}, Fig.~\ref{fig:large_rr}), \texttt{4Hop-RR} ties \texttt{GLIE-GT-RR} on $\mathbf{50/50}$ unswapped and $\mathbf{48/50}$ swapped runs ($40/40$ on four graphs; $8/10$ on \texttt{YouTube}, CI $[-1.72,+7.47]$), running in $6.98$\,s warm / $7.60$\,s cold on \texttt{YouTube} vs.\ \texttt{IMM} $19.10$\,s. Removing $[0,1.05]$ clamping via $\exp(\operatorname{clip}(\beta\tilde{z},-2.5,2.5))$ at $\beta\in\{1,3\}$ still gives exact $\Delta=0.0$ vs.\ \texttt{4Hop-RR} ($8$--$10/10$ ties on \texttt{MathOverflow}/\texttt{AskUbuntu}, Table~\ref{tab:residual_regime}(a)); all $5$ trained checkpoints also collapse identically ($9{,}930.52$). Note \texttt{WikiTalk} $+81.46$ vs.\ \texttt{IMM} (CI $[-6.36,+169.28]$ crossing zero) is parity; swap closes \texttt{MathOverflow}'s $-19.77$ deficit to $-1.12$.
-    \item \textbf{Zero-MC \texttt{Adaptive Structural-RR V1/V2} ($660$ Runs) \& Cross-Regime:} Across $20$ matched \texttt{YouTube} runs and $10$ elsewhere (Table~\ref{tab:adaptive_rr_v1_v2}), in-store \texttt{refine.hpp} \texttt{V1} achieves top \texttt{YouTube} spread ($\mathbf{271{,}249.7}$ in $8.13$\,s vs.\ \texttt{IMM} $271{,}128.1$ in $19.59$\,s, $+121.6$, $2.41\times$ faster) with $<1$\,ms swap overhead. \texttt{V2} tops \texttt{MathOverflow} ($\mathbf{9{,}900.6}$, $+18.4$ vs.\ \texttt{IMM} CI $[+8.5,+28.3]$), speeds \texttt{YouTube} $2.32\times$ across $20/20$ runs ($\Delta=+105.3$, CI $[-17.9,+228.6]$), and achieves $24/24$ positive held-out swaps, while raising \texttt{Email-EuAll} RR cap $22\text{K}\to 40\text{K}$ recovers $+108.4$ nodes ($11{,}878.7\to 11{,}987.1$). Under Const-IC ($p=0.10$, Table~\ref{tab:residual_regime}(b)), \texttt{V1}/\texttt{V2} beat \texttt{IMM} on \texttt{AskUbuntu} and \texttt{Email-EuAll} ($3.2\times$--$5.0\times$ faster), whereas \texttt{4Hop+Swap} / \texttt{GT+Swap} transfer stronger to \texttt{LT} on \texttt{AskUbuntu}/\texttt{Email-EuAll} ($27{,}315.4$ vs.\ \texttt{V1} $24{,}828.3$).
+    \item \textbf{Peak RSS, Const-IC, \& T4 GPU Crossover:} PyTorch uses $1.81$--$2.61$\,GB on \texttt{Wiki-Vote}/\texttt{ego-Facebook}, vs.\ \texttt{GLIE-GT-Lite} ($1.28$--$1.79$\,GB) and \texttt{Lite-Hybrid} ($468$--$639$\,MB). \texttt{GLIE-GT (b=1)} beats \texttt{CELF} by $+42.30$ on \texttt{CA-GrQc} Const-IC ($\CaConstGtSpread$ vs.\ $\CaConstCelfSpread$) and $2$-stage \texttt{Lite-Hybrid} reaches $\mathbf{462.4}$ ($0.53$\,s). On Tesla T4 (Table~\ref{tab:external_gpu}), \texttt{Lite (Adapt)} solves \texttt{Email-Enron} in $\mathbf{1.61}$\,s ($7.0\times$ vs.\ CPU \texttt{IMM} $11.28$\,s) and \texttt{soc-Epinions1} in $\mathbf{3.89}$\,s ($1.81\times$), while \texttt{Lite-Hybrid} tops \texttt{S2V-DQN}/\texttt{ToupleGDD-FT}.
+    \item \textbf{\texttt{4Hop-RR} Parity \& Unclamped Residual:} In symmetric $10$-seed cold/warm runs (Table~\ref{tab:large_rr}), \texttt{4Hop-RR} ties \texttt{GLIE-GT-RR} on $\mathbf{50/50}$ unswapped and $\mathbf{48/50}$ swapped runs ($40/40$ on four graphs; $8/10$ on \texttt{YouTube}, CI $[-1.72,+7.47]$; $6.98$\,s vs.\ $12.49$\,s). Unclamping readout via $\exp(\operatorname{clip}(\beta\tilde{z},-2.5,2.5))$ ($\beta\in\{1,3\}$) still gives exact $\Delta=0.0$ ($8$--$10/10$ ties on \texttt{MathOverflow}/\texttt{AskUbuntu}, Table~\ref{tab:residual_regime}(a)), and $5$ trained seeds collapse identically ($9{,}930.52$). \texttt{WikiTalk} $+81.46$ vs.\ \texttt{IMM} (CI $[-6.36,+169.28]$) is parity.
+    \item \textbf{Zero-MC \texttt{Adaptive V1/V2} ($660$ Runs) \& \texttt{AskUbuntu} Recall:} Across $20$ \texttt{YouTube} and $10$ four-graph matched runs (Table~\ref{tab:adaptive_rr_v1_v2}, Fig.~\ref{fig:large_rr}), \texttt{refine.hpp} \texttt{V1} tops \texttt{YouTube} ($\mathbf{271{,}249.7}$ in $8.13$\,s vs.\ \texttt{IMM} $271{,}128.1$ in $19.59$\,s, $2.41\times$ faster); \texttt{V2} tops \texttt{MathOverflow} ($\mathbf{9{,}900.6}$, $+18.4$ CI $[+8.5,+28.3]$), speeds \texttt{YouTube} $2.32\times$ ($20/20$ runs), accepts $24/24$ positive swaps, and recovers $+108.4$ on \texttt{Email-EuAll} at $40\text{K}$ cap. On Const-IC ($p=0.10$, Table~\ref{tab:residual_regime}(b)), \texttt{V1}/\texttt{V2} beat \texttt{IMM} on \texttt{AskUbuntu}/\texttt{Email-EuAll} ($3.2\times$--$5.0\times$ faster), whereas \texttt{4Hop+Swap}/\texttt{GT+Swap} transfer stronger to \texttt{LT} ($27{,}315.4$ vs.\ $24{,}828.3$). On \texttt{AskUbuntu}/\texttt{Email-EuAll} WC (Table~\ref{tab:residual_regime}(c)), \textbf{$20/20$ ($100\%$)} of \texttt{IMM}'s seeds are already inside \texttt{V1}'s $300$-node shortlist: \texttt{V1-300} lags due to earlier stopping from $\log\binom{300}{20}\ll\log\binom{N}{20}$ at $R\le 40\text{K}$; $2\text{K}/80\text{K}$ closes \texttt{Email-EuAll} ($+15.6$ over \texttt{IMM}) and halves \texttt{AskUbuntu}'s gap ($-125.2\to -47.5$). Table~\ref{tab:decision_matrix} gives our unified regime selector.
 \end{itemize}
 
 \section{Explicit Limitations}\label{sec:limitations}
@@ -224,6 +228,7 @@ Separating systems engineering, analytical finite-hop priors, and weight learnin
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
+\ifwithappendix
 \clearpage
 \appendices
 \section{Group-Fair Organizational Outreach Extension}\label{app:fairness}
@@ -255,8 +260,8 @@ Using ground-truth SNAP department attributes on \texttt{email-Eu-core} ($18$ de
 \end{figure}
 Tables~\ref{tab:prospective_main}--\ref{tab:three_changes} and Figs.~\ref{fig:prosp}--\ref{fig:dyn_inact} detail causal Regimes A and B across equal-event and equal-duration splits alongside historical next-period and cross-community marginal-gain training runs prior to the controlled 5-seed protocol in Table~\ref{tab:memory_af_5seed}.
 
-\section{Parameter Sweeps, \texttt{Adaptive V1/V2}, Residual Check, External DRL, \& Tesla T4 GPU Scaling}\label{app:sweeps}
-\input{tables/tab_adaptive_rr_v1_v2.tex}
+\section{Parameter Sweeps, Cold/Warm Parity, Residual Check, External DRL, \& Tesla T4 GPU Scaling}\label{app:sweeps}
+\input{tables/tab_large_network_rr.tex}
 \input{tables/tab_residual_and_regime.tex}
 \input{tables/tab_matched_static_full.tex}
 \input{tables/tab_external_and_gpu.tex}
@@ -277,6 +282,7 @@ Tables~\ref{tab:prospective_main}--\ref{tab:three_changes} and Figs.~\ref{fig:pr
 \caption{Left: Real IC activations occurring strictly past hop $4$. Right: GLIE-GT block latency vs.\ retention.}
 \label{fig:hop_block}
 \end{figure}
-Tables~\ref{tab:adaptive_rr_v1_v2}--\ref{tab:external_gpu} and Figs.~\ref{fig:pareto}--\ref{fig:hop_block} complete our \texttt{Adaptive V1/V2}, unclamped residual, cross-regime, GPU/DRL, and bridge-attention diagnostic suite: on \texttt{CA-GrQc}, \texttt{GLIE-GT Hybrid} reaches $1{,}005.2$ at $k=100$ ($1.36$\,s), $L=4$ optimizes reach ($348.92$) over $L\in\{2,6,8\}$, $3$-seed training variance ($0.42$--$1.42$ std) stays below MC sampling noise, and true \texttt{nx.bridges} cut-edges receive higher Transformer attention ($2.820$ vs.\ $1.464$ on \texttt{CA-GrQc}).
+Tables~\ref{tab:large_rr}--\ref{tab:external_gpu} and Figs.~\ref{fig:pareto}--\ref{fig:hop_block} complete our cold/warm Random-Init parity audit, unclamped residual, $20/20$ \texttt{IMM} seed recall, cross-regime, GPU/DRL, and bridge-attention diagnostic suite: on \texttt{CA-GrQc}, \texttt{GLIE-GT Hybrid} reaches $1{,}005.2$ at $k=100$ ($1.36$\,s), $L=4$ optimizes reach ($348.92$) over $L\in\{2,6,8\}$, $3$-seed training variance ($0.42$--$1.42$ std) stays below MC sampling noise, and true \texttt{nx.bridges} cut-edges receive higher Transformer attention ($2.820$ vs.\ $1.464$ on \texttt{CA-GrQc}).
+\fi
 
 \end{document}

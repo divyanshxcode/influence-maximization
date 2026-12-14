@@ -1,4 +1,4 @@
-% Run-ID: 20261213_205325Z_master_conference_revision
+% Run-ID: 20261214_111257Z_master_conference_revision
 \begin{table}[t]
 \centering
 \caption{(a) Unclamped Residual Logit Scaling ($\exp(\operatorname{clip}(\beta\tilde{z},-2.5,2.5))$, $10$ Seeds) vs.\ \texttt{4Hop-RR}; (b) Cross-Regime \texttt{Constant-IC} ($p=0.10$) and \texttt{LT} Transfer ($k=20$).}
@@ -25,6 +25,12 @@ Network & Regime & \texttt{IMM (8T)} & \texttt{Adaptive V1} & \texttt{Adaptive V
 \quad (Transfer) & LT & -- & 24,828.3 & 26,345.5 & \textbf{27,315.4} \\
 \texttt{Email-EuAll} & Const-IC & 7,145.2 (1.05s) & \textbf{7,182.3 (0.29s)} & 7,176.6 (0.21s) & 7,170.4 \\
 \quad (Transfer) & LT & -- & 4,731.8 & 4,896.0 & \textbf{5,139.8} \\
+\midrule
+\multicolumn{6}{l}{\textbf{(c) Shortlist Recall vs.\ \texttt{IMM} Stopping Bound ($10$ Seeds, $k=20$)}} \\
+Network & IMM Recall@300 & \texttt{IMM-8T} & \texttt{V1-300 (40K)} & \texttt{V1-P600 (40K)} & \texttt{V1-P2K (80K)} \\
+\midrule
+\texttt{AskUbuntu} & \textbf{20/20} & 42,577.1 & 42,451.9 & 42,508.9 & \textbf{42,529.6} \\
+\texttt{Email-EuAll} & \textbf{20/20} & 12,134.0 & 12,081.9 & 12,081.9 & \textbf{12,149.5} \\
 \bottomrule
 \end{tabular}}
 \end{table}
