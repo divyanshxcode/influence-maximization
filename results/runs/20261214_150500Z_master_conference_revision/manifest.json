@@ -4,7 +4,7 @@
   "created_utc": "2026-12-14T15:01:25.375490+00:00",
   "timestamp_unix": 1797246777.036064,
   "git": {
-    "commit": "e442a466765fd189871e10ca3f010e04a1e7208c",
+    "commit": "d210816499e6c5d20675550b04e910d4d177baeb",
     "dirty": false
   },
   "hardware": {
@@ -277,6 +277,11 @@
       "bytes": 173541969,
       "sha256": "d45012e758e26bc28f6b610f1146aee0e87728a79e69cc6d696dd180f19dff66"
     },
+    "higgs-activity_time": {
+      "path": "data/higgs-activity_time.txt.gz",
+      "bytes": 4169461,
+      "sha256": "901b199716a23b0fc0371705e3ae9941b5c9493277aec65456abc4988674ad79"
+    },
     "sx-askubuntu": {
       "path": "data/sx-askubuntu.txt.gz",
       "bytes": 7385842,
@@ -400,7 +405,8 @@
     "unclipped_and_multibudget_rr.json",
     "unseen_frozen_eval.json",
     "unseen_untouched_holdout_v2.json",
-    "win_loss_dissection.json"
+    "win_loss_dissection.json",
+    "external_and_real_cascade.json"
   ],
   "artifact_provenance": {
     "adaptive_hybrid_lite_distill.json": {
@@ -520,12 +526,22 @@
     "unclipped_and_multibudget_rr.json": {
       "status": "fresh",
       "source": "results/unclipped_and_multibudget_rr.json",
-      "note": "OPIM-C, Degree Discount, CELF++, Confidence-RR, standard unclipped WC (1/d_in), multi-seed Const-IC, multi-budget k=5..200, and chronological WikiTalk-tail1M (Review 5.1, 5.4, 5.5, 5.6)"
+      "note": "Refreshed against committed Eq. (6) OPIM-C rr_solver.cpp across clipped WC, unclipped WC, Const-0.10, and multi-budget k=5..200"
     },
     "temporal_rigor_config_f.json": {
       "status": "fresh",
       "source": "results/temporal_rigor_config_f.json",
       "note": "Non-neural recency baselines vs Config F, dormancy correlation, predetermined rolling calendar intervals (30d/90d/365d), and 3-seed Config F isolation (Review 6.A-6.D)"
+    },
+    "external_and_real_cascade.json": {
+      "status": "fresh",
+      "source": "results/external_and_real_cascade.json",
+      "note": "Official tangj90/OPIM (SIGMOD18), SNAP Higgs Twitter real RT cascades, ToupleGDD DeepWalk-10ep, and CA-GrQc Const-0.10 diagnostic"
+    },
+    "unseen_untouched_holdout_v2.json": {
+      "status": "fresh",
+      "source": "results/unseen_untouched_holdout_v2.json",
+      "note": "Refreshed against committed Eq. (6) OPIM-C rr_solver.cpp on p2p-Gnutella09 and soc-sign-bitcoinalpha (H_hold_A=True, H_hold_B=False, H_hold_C=False)"
     }
   },
   "artifact_hashes": {
@@ -556,9 +572,10 @@
     "touplegdd_finetuned_results.json": "0c429661e4b95c78ff7160e643807839d0de3412076f42ce7e325cec3ff72d20",
     "touplegdd_results.json": "331f4f247d5536cddfa0d214f2ab643904cb26f32adf016099dd5b1c878b004c",
     "training_meta.json": "79bac9a2cc13bb14d2e95339b9432dd72a2918a3fd1900700077d52cc5a877bc",
-    "unclipped_and_multibudget_rr.json": "2a21e0ffec39d27f344f974828d2b2827a3f37d552c8a8ae9867c9e5a47fdadf",
+    "unclipped_and_multibudget_rr.json": "b13e4315cb9f027d8bc6cc50ba19b8c56e4038da4d7a78748d4e1fba40f990cf",
     "unseen_frozen_eval.json": "43fa59d5423030e80848d7b3537692d83173cde802ba9f5284d2ed47a6c8886e",
-    "unseen_untouched_holdout_v2.json": "e46fb2d28970af368057de5218e54c93e0c24780f3f00f14a38ed05bd0c39a46",
-    "win_loss_dissection.json": "bf4b62d8fc3d63b89a3ea6c2df3f2b94cae10514bf2fef2eb79e9d4ecfc828b1"
+    "unseen_untouched_holdout_v2.json": "b7f59dcb6e27b973cefd4f7c3398ad3ff7d03f2c2f5d023c580210d31557bfb8",
+    "win_loss_dissection.json": "bf4b62d8fc3d63b89a3ea6c2df3f2b94cae10514bf2fef2eb79e9d4ecfc828b1",
+    "external_and_real_cascade.json": "a092fe90e2d58d2b17604f5620b1e2b145041ea67d5bb8bff11b111a24bf34de"
   }
 }
