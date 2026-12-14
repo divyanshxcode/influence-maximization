@@ -1,0 +1,7 @@
+glie_gt_lite_distilled.pt 364c66bff9024ebaf17c0ec0cb8b7eb9cbe266545d629988ec7a00223e427566
+glie_gt.pt c1b47497836b0a4253b635126516ec21accd649eb0f4cab600d38317bd6b4c37
+WikiTalk-tail1M 310628 520766
+start Hybrid50
+WikiTalk-tail1M Hybrid50 11.431 peak process MB 3102
+start Hybrid100
+WikiTalk-tail1M Hybrid100 19.225 peak process MB 3102

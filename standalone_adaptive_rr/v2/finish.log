@@ -1,0 +1,10 @@
+Evaluating YouTube 121 unique seed sets
+YouTube ['YouTube', 'V2', 20, np.float64(271233.4648), np.float64(8.762401), np.float64(8.183231), np.float64(11.759064), 0.0, 0.0, 0.0]
+Evaluating MathOverflow 59 unique seed sets
+MathOverflow ['MathOverflow', 'V2', 10, np.float64(9900.5762), np.float64(0.249639), np.float64(0.210798), np.float64(0.279772), 0.0, 0.0, 0.0]
+Evaluating AskUbuntu 51 unique seed sets
+AskUbuntu ['AskUbuntu', 'V2', 10, np.float64(42642.7917), np.float64(0.30553), np.float64(0.287472), np.float64(0.329517), 0.0, 0.0, 0.0]
+Evaluating WikiTalk-tail1M 26 unique seed sets
+WikiTalk-tail1M ['WikiTalk-tail1M', 'V2', 10, np.float64(77350.155), np.float64(0.08197), np.float64(0.081833), np.float64(0.08247), 0.0, 0.0, 0.0]
+Evaluating Email-EuAll 65 unique seed sets
+Email-EuAll ['Email-EuAll', 'V2', 10, np.float64(11840.7197), np.float64(0.09956), np.float64(0.092074), np.float64(0.103839), 0.0, 0.0, 0.0]

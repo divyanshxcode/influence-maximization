@@ -1,0 +1,22 @@
+Email-EuAll 265214 418956
+glie_gt_lite_distilled.pt 364c66bff9024ebaf17c0ec0cb8b7eb9cbe266545d629988ec7a00223e427566
+glie_gt.pt c1b47497836b0a4253b635126516ec21accd649eb0f4cab600d38317bd6b4c37
+Email-EuAll 265214 418956
+start Degree
+Email-EuAll Degree 0.346 peak process MB 687
+start Random
+Email-EuAll Random 0.008 peak process MB 687
+start PageRank
+Email-EuAll PageRank 1.143 peak process MB 704
+start IMMcpp
+Email-EuAll IMMcpp 1.537 peak process MB 704
+start IMM
+Email-EuAll IMM 7.893 peak process MB 704
+start Hybrid50
+Email-EuAll Hybrid50 8.033 peak process MB 2939
+start Hybrid100
+Email-EuAll Hybrid100 11.395 peak process MB 2974
+start CELF
+Email-EuAll CELF 19.224 peak process MB 2974
+start Lite4
+Email-EuAll Lite4 35.202 peak process MB 5258

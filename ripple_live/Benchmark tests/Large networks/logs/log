@@ -1,0 +1,57 @@
+glie_gt_lite_distilled.pt 364c66bff9024ebaf17c0ec0cb8b7eb9cbe266545d629988ec7a00223e427566
+glie_gt.pt c1b47497836b0a4253b635126516ec21accd649eb0f4cab600d38317bd6b4c37
+MathOverflow 24759 227991
+start Degree
+MathOverflow Degree 0.076 peak process MB 353
+start Random
+MathOverflow Random 0.001 peak process MB 353
+start PageRank
+MathOverflow PageRank 0.2 peak process MB 384
+start IMM
+MathOverflow IMM 41.053 peak process MB 393
+start Hybrid50
+MathOverflow Hybrid50 4.571 peak process MB 832
+start Hybrid100
+MathOverflow Hybrid100 7.307 peak process MB 842
+start CELF
+MathOverflow CELF 14.407 peak process MB 842
+start Lite4
+MathOverflow Lite4 4.046 peak process MB 1333
+glie_gt_lite_distilled.pt 364c66bff9024ebaf17c0ec0cb8b7eb9cbe266545d629988ec7a00223e427566
+glie_gt.pt c1b47497836b0a4253b635126516ec21accd649eb0f4cab600d38317bd6b4c37
+AskUbuntu 157222 544621
+start Degree
+AskUbuntu Degree 0.28 peak process MB 637
+start Random
+AskUbuntu Random 0.005 peak process MB 637
+start PageRank
+AskUbuntu PageRank 1.282 peak process MB 700
+start IMM
+AskUbuntu IMM 54.024 peak process MB 700
+start Hybrid50
+AskUbuntu Hybrid50 19.095 peak process MB 2282
+start Hybrid100
+AskUbuntu Hybrid100 33.362 peak process MB 2282
+start CELF
+AskUbuntu CELF 66.048 peak process MB 2282
+start Lite4
+AskUbuntu Lite4 19.705 peak process MB 4126
+glie_gt_lite_distilled.pt 364c66bff9024ebaf17c0ec0cb8b7eb9cbe266545d629988ec7a00223e427566
+glie_gt.pt c1b47497836b0a4253b635126516ec21accd649eb0f4cab600d38317bd6b4c37
+WikiTalk-tail1M 310628 520766
+start Degree
+WikiTalk-tail1M Degree 0.331 peak process MB 771
+start Random
+WikiTalk-tail1M Random 0.009 peak process MB 771
+start PageRank
+WikiTalk-tail1M PageRank 0.943 peak process MB 834
+start IMM
+WikiTalk-tail1M IMM 2.055 peak process MB 866
+start Hybrid50
+WikiTalk-tail1M Hybrid50 11.116 peak process MB 3361
+start Hybrid100
+WikiTalk-tail1M Hybrid100 11.582 peak process MB 3765
+start CELF
+WikiTalk-tail1M CELF 8.843 peak process MB 3765
+start Lite4
+WikiTalk-tail1M Lite4 33.545 peak process MB 6866

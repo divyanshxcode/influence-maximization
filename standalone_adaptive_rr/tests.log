@@ -1,0 +1,10 @@
+test_disconnected (test_adaptive.AdaptiveTests) ... ok
+test_eligibility (test_adaptive.AdaptiveTests) ... ok
+test_improvement (test_adaptive.AdaptiveTests) ... ok
+test_threshold_and_threads (test_adaptive.AdaptiveTests) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 7.106s
+
+OK
+500 exhaustive checks passed, 240 swaps accepted

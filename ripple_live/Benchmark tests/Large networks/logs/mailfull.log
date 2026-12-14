@@ -1,0 +1,15 @@
+glie_gt_lite_distilled.pt a42e0d698aefe389b72c800579df1a6f008e4571bacfef71bd6fb2ee1c14b062
+glie_gt.pt c1b47497836b0a4253b635126516ec21accd649eb0f4cab600d38317bd6b4c37
+Email-EuAll 265214 418956
+start GLIE-GT
+Email-EuAll GLIE-GT 276.471 peak process MB 7437
+Email-EuAll IMMcpp 11684.882
+Email-EuAll Degree 11982.51
+Email-EuAll Random 203.51
+Email-EuAll PageRank 12018.655
+Email-EuAll IMM 11865.866
+Email-EuAll Hybrid50 12071.342
+Email-EuAll Hybrid100 12192.819
+Email-EuAll CELF 12192.819
+Email-EuAll Lite4 11970.556
+Email-EuAll GLIE-GT 11600.403

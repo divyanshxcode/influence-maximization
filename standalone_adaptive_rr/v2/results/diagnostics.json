@@ -1,0 +1,87 @@
+{
+ "YouTube": {
+  "pool_counts": {
+   "300": 20
+  },
+  "stable": 20,
+  "median_rr": 18000.0,
+  "proposed": 17,
+  "accepted": 17,
+  "initial": 271165.7228,
+  "unverified": 271233.46485,
+  "verified": 271233.46485,
+  "verified_minus_v1": [
+   -16.2793,
+   -67.1043,
+   34.5457
+  ]
+ },
+ "MathOverflow": {
+  "pool_counts": {
+   "300": 10
+  },
+  "stable": 10,
+  "median_rr": 16000.0,
+  "proposed": 6,
+  "accepted": 5,
+  "initial": 9888.367300000002,
+  "unverified": 9900.1247,
+  "verified": 9900.5762,
+  "verified_minus_v1": [
+   23.2417,
+   3.7244,
+   42.759
+  ]
+ },
+ "AskUbuntu": {
+  "pool_counts": {
+   "300": 10
+  },
+  "stable": 10,
+  "median_rr": 18000.0,
+  "proposed": 4,
+  "accepted": 1,
+  "initial": 42642.3121,
+  "unverified": 42643.9679,
+  "verified": 42642.79170000001,
+  "verified_minus_v1": [
+   46.7293,
+   -16.8033,
+   110.2619
+  ]
+ },
+ "WikiTalk-tail1M": {
+  "pool_counts": {
+   "300": 10
+  },
+  "stable": 10,
+  "median_rr": 14000.0,
+  "proposed": 0,
+  "accepted": 0,
+  "initial": 77350.155,
+  "unverified": 77350.155,
+  "verified": 77350.155,
+  "verified_minus_v1": [
+   -7.6667,
+   -74.3398,
+   59.0064
+  ]
+ },
+ "Email-EuAll": {
+  "pool_counts": {
+   "300": 10
+  },
+  "stable": 1,
+  "median_rr": 22000.0,
+  "proposed": 5,
+  "accepted": 1,
+  "initial": 11836.1871,
+  "unverified": 11833.372099999999,
+  "verified": 11840.719699999998,
+  "verified_minus_v1": [
+   -144.4322,
+   -222.1184,
+   -66.746
+  ]
+ }
+}

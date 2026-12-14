@@ -1,0 +1,10 @@
+test_early_stop (test_policy.Tests) ... ok
+test_eligible (test_policy.Tests) ... ok
+test_pools (test_policy.Tests) ... ok
+test_prefix (test_policy.Tests) ... ok
+test_verification (test_policy.Tests) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.016s
+
+OK

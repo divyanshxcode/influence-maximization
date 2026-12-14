@@ -17,18 +17,22 @@ Thumbs.db
 data/*.txt
 data/*.txt.gz
 data/*.gz
+data/*.csv.gz
 data/cache_csr/
 *.zip
+!paper/GLIE_GT_Conference_Paper.zip
 
 # External baseline clones (cloned locally for optional verification)
 external_baselines/ToupleGDD/
 
-# Compiled local C++ IMM binary (auto-compiled from src/cpp_imm/imm_solver.cpp on demand)
+# Compiled local C++ binaries (auto-compiled from C++17 source on demand)
 src/cpp_imm/imm_solver
-src/cpp_imm/*.so
-src/cpp_imm/*.dylib
+standalone_adaptive_rr/check_refine
+ripple_live/**/mega
+*.so
+*.dylib
 
-# LaTeX build artifacts
+# LaTeX intermediate build artifacts (keep compiled PDFs tracked for GitHub viewing)
 paper/*.aux
 paper/*.bbl
 paper/*.blg
@@ -38,4 +42,3 @@ paper/*.toc
 paper/*.fls
 paper/*.fdb_latexmk
 paper/*.synctex.gz
-paper/main.pdf
