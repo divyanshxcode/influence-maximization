@@ -1,0 +1,34 @@
+% Run-ID: 20261214_150500Z_master_conference_revision
+\begin{table*}[t]
+\centering
+\caption{Controlled $5\times 3$ Learning-vs-Structure Attribution Crossing Five Rankers Against Sequential, Adaptive-Block, and Candidate-RR Decoders ($2{,}000$ Shared Worlds; $1$-Thread Ranker Time).}
+\label{tab:learning_structure_5x3}
+\setlength{\tabcolsep}{2.6pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+Benchmark & Decoder & \texttt{Degree} & \texttt{2-Hop} & \texttt{4-Hop (Free)} & \texttt{RandInit-GT} & \texttt{Trained-GLIE-GT} \\
+\midrule
+\multicolumn{7}{l}{\textbf{\texttt{CollegeMsg-W2} ($k=15$)} \quad [\texttt{CELF}: $324.02$ ($0.39$\,s); \texttt{DegreeDiscount}: $321.91$ ($0.005$\,s)]} \\
+\quad & Sequential ($b=1$) & 321.91 (0.02s) & 324.29 (0.02s) & 323.18 (0.04s) & 323.18 (0.80s) & \textbf{324.49 (0.79s)} \\
+\quad & Adaptive Block ($b_t$) & 321.91 (0.01s) & 324.29 (0.02s) & 323.18 (0.04s) & 323.18 (0.70s) & \textbf{324.49 (0.68s)} \\
+\quad & Candidate-RR (+Swap) & 323.52 (0.01s) & 323.52 (0.01s) & \textbf{324.45 (0.01s)} & 323.52 (0.02s) & 323.52 (0.02s) \\
+\midrule
+\multicolumn{7}{l}{\textbf{\texttt{CA-GrQc WC} ($k=20$)} \quad [\texttt{CELF}: $359.21$ ($0.41$\,s); \texttt{DegreeDiscount}: $349.39$ ($0.015$\,s)]} \\
+\quad & Sequential ($b=1$) & 349.39 (0.13s) & 355.64 (0.10s) & \textbf{357.21 (0.20s)} & \textbf{357.21 (6.69s)} & 355.38 (6.66s) \\
+\quad & Adaptive Block ($b_t$) & 349.39 (0.06s) & \textbf{354.37 (0.06s)} & 347.86 (0.08s) & 347.86 (1.72s) & 352.65 (2.40s) \\
+\quad & Candidate-RR (+Swap) & \textbf{358.39 (0.01s)} & 354.83 (0.01s) & 355.66 (0.03s) & 355.66 (0.09s) & 355.66 (0.09s) \\
+\midrule
+\multicolumn{7}{l}{\textbf{\texttt{CA-GrQc Const} ($p=0.10$)} \quad [\texttt{CELF}: $452.83$ ($0.68$\,s); \texttt{DegreeDiscount}: $382.03$ ($0.023$\,s)]} \\
+\quad & Sequential ($b=1$) & 395.59 (0.07s) & 429.96 (0.10s) & 458.41 (0.18s) & 458.41 (6.73s) & \textbf{459.67 (6.63s)} \\
+\quad & Adaptive Block ($b_t$) & 395.59 (0.10s) & 429.01 (0.07s) & 458.41 (0.14s) & 458.41 (5.12s) & \textbf{459.67 (4.71s)} \\
+\quad & Candidate-RR (+Swap) & 460.12 (0.03s) & \textbf{461.43 (0.03s)} & 461.00 (0.06s) & 429.49 (0.11s) & 424.86 (0.11s) \\
+\midrule
+\multicolumn{7}{l}{\textbf{\texttt{ego-Facebook WC} ($k=20$)} \quad [\texttt{CELF}: $1201.32$ ($1.09$\,s); \texttt{DegreeDiscount}: $1195.69$ ($0.177$\,s)]} \\
+\quad & Sequential ($b=1$) & 1195.69 (0.34s) & \textbf{1196.50 (0.50s)} & 1190.00 (0.84s) & 1190.00 (23.15s) & 1182.50 (23.03s) \\
+\quad & Adaptive Block ($b_t$) & 1195.69 (0.32s) & \textbf{1196.50 (0.49s)} & 1190.00 (0.79s) & 1190.00 (19.64s) & 1182.50 (18.55s) \\
+\quad & Candidate-RR (+Swap) & 1194.86 (0.17s) & 1193.41 (0.17s) & \textbf{1197.18 (0.23s)} & 1195.74 (0.52s) & 1196.85 (0.52s) \\
+\bottomrule
+\end{tabular}}
+\end{table*}

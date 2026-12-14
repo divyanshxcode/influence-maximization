@@ -1,7 +1,7 @@
-% Run-ID: 20261214_131800Z_master_conference_revision
+% Run-ID: 20261214_150500Z_master_conference_revision
 \begin{table*}[t]
 \centering
-\caption{Pre-Registered One-Shot Frozen Generalization on Newly Acquired Unseen SNAP Networks (Locked SHA-256 Checkpoints Before Execution; Zero Post-Hoc Tuning).}
+\caption{Pre-Registered One-Shot Frozen Generalization on Newly Acquired Unseen SNAP Networks (Locked SHA-256 Checkpoints Before Execution; Zero Post-Hoc Tuning; Chronologically Sorted \texttt{wiki-talk-temporal} Tail).}
 \label{tab:unseen_frozen}
 \setlength{\tabcolsep}{2.8pt}
 \footnotesize
@@ -10,14 +10,16 @@
 \toprule
 Unseen Dataset & Metric & \texttt{Degree} & \texttt{CELF (FW)} & \texttt{IMM (C++)} & \texttt{GLIE-GT (b=1)} & \texttt{Adapt} & \texttt{Lite} & \texttt{Hybrid} & \texttt{Lite-Hyb} & \texttt{Mem-F} \\
 \midrule
-\texttt{p2p-Gnutella08} ($k=20$) & Spread & 591.00 & 735.54 & 734.71 & 728.97 & 727.19 & 714.20 & \textbf{735.54} & 736.38 & -- \\
-\quad ($6.3$K N, $20.8$K E, P2P) & Time(s) & 0.009 & 0.777 & 0.035 & 6.055 & 1.292 & 0.491 & 0.644 & 1.036 & -- \\
+\texttt{p2p-Gnutella08} ($k=20$) & Spread & 591.00 & 735.54 & 734.71 & 728.97 & 732.24 & 729.38 & 735.54 & \textbf{736.38} & -- \\
+\quad ($6.3$K N, $20.8$K E, P2P) & Time(s) & 0.010 & 0.766 & 0.035 & 6.171 & 1.587 & 0.571 & 0.656 & 1.003 & -- \\
 \midrule
-\texttt{soc-sign-bitcoinotc} ($k=15$) & Spread & 38.07 & 37.27 & \textbf{38.16} & 37.88 & 37.88 & 36.80 & 37.63 & 38.25 & 37.76 \\
-\quad ($5.6$K N, $32.0$K pos-edges) & Time(s) & 0.008 & 0.208 & 0.024 & 2.695 & 1.820 & 0.577 & 0.222 & 0.292 & 2.034 \\
+\texttt{soc-sign-bitcoinotc} ($k=15$) & Spread & \textbf{37.75} & 36.62 & 37.66 & 37.58 & 37.58 & 36.73 & 37.30 & 37.31 & 37.43 \\
+\quad ($5.6$K N, $32.0$K pos-edges) & Time(s) & 0.008 & 0.206 & 0.023 & 2.775 & 1.924 & 0.656 & 0.219 & 0.313 & 2.089 \\
 \midrule
-\texttt{wiki-talk-temporal} ($k=15$) & Spread & 3382.41 & 4064.85 & \textbf{4126.69} & 3970.99 & 3970.99 & 3832.59 & 4094.72 & 4084.81 & 3934.71 \\
-\quad ($110.3$K N, $250$K tail) & Time(s) & 0.065 & 1.077 & 0.047 & 40.14 & 18.91 & 3.96 & 2.02 & 2.34 & 18.96 \\
+\texttt{wiki-talk-temporal} ($k=15$) & Spread & 6287.89 & \textbf{6439.35} & 6417.02 & 6401.06 & 6404.35 & 6434.66 & 6429.09 & 6410.68 & 6420.63 \\
+\quad ($250$K chron-latest tail) & Time(s) & 0.067 & 1.416 & 0.051 & 34.34 & 21.94 & 5.67 & 2.06 & 2.70 & 21.38 \\
+\midrule
+\multicolumn{11}{l}{\textit{Pre-Registered Outcomes:} \textbf{H1}: FAIL (Bitcoin OTC 1.45x < 2x) | \textbf{H2}: PASS (Adapt 732.24 vs b=8 704.93) | \textbf{H3}: PASS | \textbf{H4}: PASS} \\
 \bottomrule
 \end{tabular}}
 \end{table*}

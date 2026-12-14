@@ -66,9 +66,9 @@ def run_ablation_suite(eval_mc: int = 400) -> Dict[str, dict]:
     gt_no_gate = GLIEGraphTransformer(6, 64, 3, 4, 0.1, use_gate=False, use_edge_feats=True).to(DEVICE)
     gt_no_edge = GLIEGraphTransformer(6, 64, 3, 4, 0.1, use_gate=True, use_edge_feats=False).to(DEVICE)
 
-    print("[ablation] Training GLIE-GT (No Diffusion Gate)...")
+    print("[ablation] Training GLIE-GT (No Diffusion Gate; keeping 4-hop readout surrogate)...")
     hist_no_gate = train_single_model(
-        "No-Gate", gt_no_gate, train_data, val_data, temporal_seqs=temp_train_data, epochs=35, lr=2e-3, seed=42
+        "No-DiffGate", gt_no_gate, train_data, val_data, temporal_seqs=temp_train_data, epochs=35, lr=2e-3, seed=42
     )
     print("[ablation] Training GLIE-GT (No Edge Features)...")
     hist_no_edge = train_single_model(
@@ -91,7 +91,7 @@ def run_ablation_suite(eval_mc: int = 400) -> Dict[str, dict]:
         for label, seeds, rt in [
             ("GLIE (Base)", s_g, t_g),
             ("GLIE-GT (CELF Select)", s_celf, t_celf),
-            ("GLIE-GT (No Gate)", s_ng, t_ng),
+            ("GLIE-GT (No DiffGate)", s_ng, t_ng),
             ("GLIE-GT (No Edge Feat)", s_ne, t_ne),
             ("GLIE-GT (Full Adaptive)", s_full, t_full),
         ]:
@@ -242,7 +242,7 @@ def run_ablation_suite(eval_mc: int = 400) -> Dict[str, dict]:
 
     out = {
         "val_mae": {
-            "No-Gate": hist_no_gate["best_val_mae"][0],
+            "No-DiffGate": hist_no_gate["best_val_mae"][0],
             "No-EdgeFeat": hist_no_edge["best_val_mae"][0],
         },
         "static_ablation": static_ablation,

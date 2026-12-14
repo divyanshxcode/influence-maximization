@@ -1,0 +1,628 @@
+{
+  "CollegeMsg-W2": {
+    "CELF (FW)": {
+      "mean": 324.02,
+      "se": 0.69,
+      "time_sec": 0.3889
+    },
+    "DegreeDiscount": {
+      "mean": 321.91,
+      "se": 0.69,
+      "time_sec": 0.0052
+    },
+    "Degree::Sequential": {
+      "mean": 321.91,
+      "se": 0.69,
+      "time_sec": 0.0153
+    },
+    "Degree::AdaptiveBlock": {
+      "mean": 321.91,
+      "se": 0.69,
+      "time_sec": 0.0129,
+      "blocks": [
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "Degree::CandidateRR+Swap": {
+      "mean": 323.52,
+      "se": 0.69,
+      "time_sec": 0.0089
+    },
+    "TwoHop::Sequential": {
+      "mean": 324.29,
+      "se": 0.68,
+      "time_sec": 0.0213
+    },
+    "TwoHop::AdaptiveBlock": {
+      "mean": 324.29,
+      "se": 0.68,
+      "time_sec": 0.0197,
+      "blocks": [
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "TwoHop::CandidateRR+Swap": {
+      "mean": 323.52,
+      "se": 0.69,
+      "time_sec": 0.0057
+    },
+    "FourHop::Sequential": {
+      "mean": 323.18,
+      "se": 0.68,
+      "time_sec": 0.0431
+    },
+    "FourHop::AdaptiveBlock": {
+      "mean": 323.18,
+      "se": 0.68,
+      "time_sec": 0.0386,
+      "blocks": [
+        1,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "FourHop::CandidateRR+Swap": {
+      "mean": 324.45,
+      "se": 0.69,
+      "time_sec": 0.0109
+    },
+    "RandomInit-GT::Sequential": {
+      "mean": 323.18,
+      "se": 0.68,
+      "time_sec": 0.8001
+    },
+    "RandomInit-GT::AdaptiveBlock": {
+      "mean": 323.18,
+      "se": 0.68,
+      "time_sec": 0.7032,
+      "blocks": [
+        1,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "RandomInit-GT::CandidateRR+Swap": {
+      "mean": 323.52,
+      "se": 0.69,
+      "time_sec": 0.0215
+    },
+    "Trained-GLIE-GT::Sequential": {
+      "mean": 324.49,
+      "se": 0.69,
+      "time_sec": 0.7892
+    },
+    "Trained-GLIE-GT::AdaptiveBlock": {
+      "mean": 324.49,
+      "se": 0.69,
+      "time_sec": 0.6808,
+      "blocks": [
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "Trained-GLIE-GT::CandidateRR+Swap": {
+      "mean": 323.52,
+      "se": 0.69,
+      "time_sec": 0.0201
+    }
+  },
+  "CA-GrQc-WC": {
+    "CELF (FW)": {
+      "mean": 359.21,
+      "se": 1.2,
+      "time_sec": 0.4063
+    },
+    "DegreeDiscount": {
+      "mean": 349.39,
+      "se": 1.14,
+      "time_sec": 0.0149
+    },
+    "Degree::Sequential": {
+      "mean": 349.39,
+      "se": 1.14,
+      "time_sec": 0.1309
+    },
+    "Degree::AdaptiveBlock": {
+      "mean": 349.39,
+      "se": 1.14,
+      "time_sec": 0.0568,
+      "blocks": [
+        1,
+        6,
+        8,
+        5
+      ]
+    },
+    "Degree::CandidateRR+Swap": {
+      "mean": 358.39,
+      "se": 1.16,
+      "time_sec": 0.0122
+    },
+    "TwoHop::Sequential": {
+      "mean": 355.64,
+      "se": 1.16,
+      "time_sec": 0.0975
+    },
+    "TwoHop::AdaptiveBlock": {
+      "mean": 354.37,
+      "se": 1.15,
+      "time_sec": 0.0617,
+      "blocks": [
+        3,
+        5,
+        8,
+        4
+      ]
+    },
+    "TwoHop::CandidateRR+Swap": {
+      "mean": 354.83,
+      "se": 1.19,
+      "time_sec": 0.012
+    },
+    "FourHop::Sequential": {
+      "mean": 357.21,
+      "se": 1.16,
+      "time_sec": 0.1964
+    },
+    "FourHop::AdaptiveBlock": {
+      "mean": 347.86,
+      "se": 1.15,
+      "time_sec": 0.0834,
+      "blocks": [
+        3,
+        4,
+        4,
+        3,
+        6
+      ]
+    },
+    "FourHop::CandidateRR+Swap": {
+      "mean": 355.66,
+      "se": 1.19,
+      "time_sec": 0.0261
+    },
+    "RandomInit-GT::Sequential": {
+      "mean": 357.21,
+      "se": 1.16,
+      "time_sec": 6.6933
+    },
+    "RandomInit-GT::AdaptiveBlock": {
+      "mean": 347.86,
+      "se": 1.15,
+      "time_sec": 1.7154,
+      "blocks": [
+        3,
+        4,
+        4,
+        3,
+        6
+      ]
+    },
+    "RandomInit-GT::CandidateRR+Swap": {
+      "mean": 355.66,
+      "se": 1.19,
+      "time_sec": 0.0913
+    },
+    "Trained-GLIE-GT::Sequential": {
+      "mean": 355.38,
+      "se": 1.2,
+      "time_sec": 6.656
+    },
+    "Trained-GLIE-GT::AdaptiveBlock": {
+      "mean": 352.65,
+      "se": 1.18,
+      "time_sec": 2.3968,
+      "blocks": [
+        4,
+        2,
+        2,
+        6,
+        2,
+        3,
+        1
+      ]
+    },
+    "Trained-GLIE-GT::CandidateRR+Swap": {
+      "mean": 355.66,
+      "se": 1.19,
+      "time_sec": 0.0914
+    }
+  },
+  "CA-GrQc-Const010": {
+    "CELF (FW)": {
+      "mean": 452.83,
+      "se": 0.84,
+      "time_sec": 0.679
+    },
+    "DegreeDiscount": {
+      "mean": 382.03,
+      "se": 0.86,
+      "time_sec": 0.0227
+    },
+    "Degree::Sequential": {
+      "mean": 395.59,
+      "se": 0.85,
+      "time_sec": 0.0731
+    },
+    "Degree::AdaptiveBlock": {
+      "mean": 395.59,
+      "se": 0.85,
+      "time_sec": 0.1011,
+      "blocks": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        2,
+        6,
+        1,
+        1
+      ]
+    },
+    "Degree::CandidateRR+Swap": {
+      "mean": 460.12,
+      "se": 0.93,
+      "time_sec": 0.0327
+    },
+    "TwoHop::Sequential": {
+      "mean": 429.96,
+      "se": 0.83,
+      "time_sec": 0.0977
+    },
+    "TwoHop::AdaptiveBlock": {
+      "mean": 429.01,
+      "se": 0.84,
+      "time_sec": 0.0738,
+      "blocks": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        5,
+        1,
+        2,
+        6,
+        1
+      ]
+    },
+    "TwoHop::CandidateRR+Swap": {
+      "mean": 461.43,
+      "se": 0.9,
+      "time_sec": 0.0329
+    },
+    "FourHop::Sequential": {
+      "mean": 458.41,
+      "se": 0.87,
+      "time_sec": 0.1846
+    },
+    "FourHop::AdaptiveBlock": {
+      "mean": 458.41,
+      "se": 0.87,
+      "time_sec": 0.144,
+      "blocks": [
+        1,
+        1,
+        1,
+        2,
+        1,
+        3,
+        2,
+        1,
+        1,
+        2,
+        1,
+        1,
+        2,
+        1
+      ]
+    },
+    "FourHop::CandidateRR+Swap": {
+      "mean": 461.0,
+      "se": 0.9,
+      "time_sec": 0.0608
+    },
+    "RandomInit-GT::Sequential": {
+      "mean": 458.41,
+      "se": 0.87,
+      "time_sec": 6.7339
+    },
+    "RandomInit-GT::AdaptiveBlock": {
+      "mean": 458.41,
+      "se": 0.87,
+      "time_sec": 5.1211,
+      "blocks": [
+        1,
+        1,
+        1,
+        2,
+        1,
+        2,
+        1,
+        2,
+        1,
+        1,
+        2,
+        1,
+        1,
+        2,
+        1
+      ]
+    },
+    "RandomInit-GT::CandidateRR+Swap": {
+      "mean": 429.49,
+      "se": 0.89,
+      "time_sec": 0.1116
+    },
+    "Trained-GLIE-GT::Sequential": {
+      "mean": 459.67,
+      "se": 0.88,
+      "time_sec": 6.6285
+    },
+    "Trained-GLIE-GT::AdaptiveBlock": {
+      "mean": 459.67,
+      "se": 0.88,
+      "time_sec": 4.7105,
+      "blocks": [
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        2,
+        1,
+        2,
+        1,
+        1,
+        1,
+        3,
+        2
+      ]
+    },
+    "Trained-GLIE-GT::CandidateRR+Swap": {
+      "mean": 424.86,
+      "se": 0.89,
+      "time_sec": 0.1112
+    }
+  },
+  "ego-Facebook-WC": {
+    "CELF (FW)": {
+      "mean": 1201.32,
+      "se": 3.25,
+      "time_sec": 1.0865
+    },
+    "DegreeDiscount": {
+      "mean": 1195.69,
+      "se": 3.31,
+      "time_sec": 0.1775
+    },
+    "Degree::Sequential": {
+      "mean": 1195.69,
+      "se": 3.31,
+      "time_sec": 0.3412
+    },
+    "Degree::AdaptiveBlock": {
+      "mean": 1195.69,
+      "se": 3.31,
+      "time_sec": 0.3167,
+      "blocks": [
+        4,
+        1,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "Degree::CandidateRR+Swap": {
+      "mean": 1194.86,
+      "se": 3.2,
+      "time_sec": 0.1664
+    },
+    "TwoHop::Sequential": {
+      "mean": 1196.5,
+      "se": 2.94,
+      "time_sec": 0.5017
+    },
+    "TwoHop::AdaptiveBlock": {
+      "mean": 1196.5,
+      "se": 2.94,
+      "time_sec": 0.4902,
+      "blocks": [
+        3,
+        1,
+        1,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "TwoHop::CandidateRR+Swap": {
+      "mean": 1193.41,
+      "se": 3.19,
+      "time_sec": 0.1661
+    },
+    "FourHop::Sequential": {
+      "mean": 1190.0,
+      "se": 2.91,
+      "time_sec": 0.8391
+    },
+    "FourHop::AdaptiveBlock": {
+      "mean": 1190.0,
+      "se": 2.91,
+      "time_sec": 0.7882,
+      "blocks": [
+        1,
+        2,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "FourHop::CandidateRR+Swap": {
+      "mean": 1197.18,
+      "se": 3.19,
+      "time_sec": 0.2267
+    },
+    "RandomInit-GT::Sequential": {
+      "mean": 1190.0,
+      "se": 2.91,
+      "time_sec": 23.1459
+    },
+    "RandomInit-GT::AdaptiveBlock": {
+      "mean": 1190.0,
+      "se": 2.91,
+      "time_sec": 19.6354,
+      "blocks": [
+        1,
+        2,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "RandomInit-GT::CandidateRR+Swap": {
+      "mean": 1195.74,
+      "se": 3.2,
+      "time_sec": 0.5194
+    },
+    "Trained-GLIE-GT::Sequential": {
+      "mean": 1182.5,
+      "se": 2.9,
+      "time_sec": 23.0308
+    },
+    "Trained-GLIE-GT::AdaptiveBlock": {
+      "mean": 1182.5,
+      "se": 2.9,
+      "time_sec": 18.5518,
+      "blocks": [
+        1,
+        3,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "Trained-GLIE-GT::CandidateRR+Swap": {
+      "mean": 1196.85,
+      "se": 3.04,
+      "time_sec": 0.5203
+    }
+  }
+}

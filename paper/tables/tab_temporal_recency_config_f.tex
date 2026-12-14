@@ -1,0 +1,28 @@
+% Run-ID: 20261214_150500Z_master_conference_revision
+\begin{table*}[t]
+\centering
+\caption{Temporal IM Rigor: (a) Non-Neural Recency Baselines vs.\ Learned \texttt{Config F} \& Dormancy Correlation $\rho(c_{\mathrm{temp}}, \lambda_v)$; (b) Predetermined Online Rolling Calendar Windows ($30$d / $90$d / $365$d); (c) Controlled $3$-Seed \texttt{Config F} Isolation ($\{42,123,999\}$).}
+\label{tab:temporal_rigor}
+\setlength{\tabcolsep}{2.8pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+\multicolumn{10}{l}{\textit{(a) Training-Free Recency Baselines vs.\ Learned \texttt{Config F} ($k=15$, $400$ Shared Worlds)}} \\
+Dataset & \texttt{Rec-Deg} & \texttt{Slid-PR} & \texttt{Exp-Deg} & \texttt{Exp-IMM} & \texttt{Slid-IMM} & \texttt{Slid-RR} & \texttt{Freq-RR} & \texttt{Config F} & $\rho(c_{\mathrm{temp}},\lambda)$ \\
+\midrule
+\texttt{CollegeMsg} & \textbf{237.2} & 229.7 & 229.7 & 233.9 & 235.9 & 237.0 & 219.2 & 230.1 & $+0.271$ \\
+\texttt{email-Eu-core} & 242.8 & 242.5 & 240.0 & 224.0 & 242.3 & 244.4 & 208.7 & \textbf{247.5} & $+0.374$ \\
+\texttt{sx-mathoverflow} & \textbf{1,920.3} & 1,908.7 & 1,900.4 & 1,741.9 & 1,915.7 & 1,888.2 & 1,596.5 & 1,862.7 & $+0.240$ \\
+\midrule
+\multicolumn{10}{l}{\textit{(b) Predetermined Calendar-Interval Rolling Evaluation (Oblivious to Total Horizon Length)}} \\
+Dataset (Interval) & Steps & \multicolumn{2}{c}{\texttt{Degree}} & \multicolumn{2}{c}{\texttt{IMM}} & \multicolumn{2}{c}{\texttt{GLIE-GT (Adapt)}} & \multicolumn{2}{c}{\texttt{Adaptive V1}} \\
+\midrule
+\texttt{CollegeMsg} (30d) & 4 & \multicolumn{2}{c}{148.04} & \multicolumn{2}{c}{146.11} & \multicolumn{2}{c}{\textbf{148.68}} & \multicolumn{2}{c}{146.93} \\
+\texttt{email-Eu-core} (90d) & 4 & \multicolumn{2}{c}{246.41} & \multicolumn{2}{c}{245.08} & \multicolumn{2}{c}{\textbf{248.74}} & \multicolumn{2}{c}{246.39} \\
+\texttt{sx-mathoverflow} (365d) & 4 & \multicolumn{2}{c}{\textbf{1,862.80}} & \multicolumn{2}{c}{1,755.34} & \multicolumn{2}{c}{1,829.97} & \multicolumn{2}{c}{1,701.66} \\
+\midrule
+\multicolumn{10}{l}{\textit{(c) Identical-Schedule $3$-Seed Isolation (\texttt{CollegeMsg}):} \texttt{FixedDecay=1.0}: 232.91$\pm$1.14 | \texttt{HandExpDecay}: 232.91$\pm$1.14 | \texttt{LearnedConfigF}: 233.63$\pm$1.24} \\
+\bottomrule
+\end{tabular}}
+\end{table*}

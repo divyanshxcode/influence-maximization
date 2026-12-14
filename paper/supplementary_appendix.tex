@@ -51,10 +51,11 @@ Supplementary Material (\PaperRunId)}
 Using ground-truth SNAP department attributes on \texttt{email-Eu-core} ($18$ departments $\ge 20$ users, $k=20$, Table~\ref{tab:fairness_ext} and Fig.~\ref{fig:fair}), unconstrained \texttt{GLIE-GT} reaches highest aggregate activations ($349.88$) with widest disparity ($0.0639$, least-served department $0.3207$). Greedily maximizing minimum group fraction (\texttt{Fair-Maximin}~\cite{saxena2026fair}) lifts least-served outreach to $0.3297$ and halves disparity ($0.0349$) at a cost of $14.82$ aggregate activations ($335.06$).
 
 \FloatBarrier
-\section{Causal Prospective Regimes \& Historical Objective Ablation}\label{app:prospective}
+\section{Causal Prospective Regimes, Recency Baselines, \& \texttt{Config F} Isolation}\label{app:prospective}
 \input{tables/tab_prospective_a.tex}
 \input{tables/tab_prospective_b_telemetry.tex}
 \input{tables/tab_three_changes.tex}
+\input{tables/tab_temporal_recency_config_f.tex}
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.96\linewidth]{figures/prospective_dynamic_comparison.pdf}
@@ -69,7 +70,10 @@ Using ground-truth SNAP department attributes on \texttt{email-Eu-core} ($18$ de
 \end{figure}
 Tables~\ref{tab:prospective_main}--\ref{tab:three_changes} and Figs.~\ref{fig:prosp}--\ref{fig:dyn_inact} detail causal Regimes A and B across equal-event and equal-duration splits alongside historical next-period and cross-community marginal-gain training runs prior to the controlled 5-seed protocol (\texttt{Config F}).
 
-\section{Parameter Sweeps, Cold/Warm Parity, Residual Check, External DRL, \& Tesla T4 GPU Scaling}\label{app:sweeps}
+\section{Parameter Sweeps, $5\times 3$ Attribution, \texttt{OPIM-C}/Unclipped, Multi-Budget, \& T4 GPU}\label{app:sweeps}
+\input{tables/tab_learning_vs_structure_5x3.tex}
+\input{tables/tab_opim_unclipped_wc.tex}
+\input{tables/tab_multi_budget_rigor.tex}
 \input{tables/tab_large_network_rr.tex}
 \input{tables/tab_residual_and_regime.tex}
 \input{tables/tab_matched_static_full.tex}

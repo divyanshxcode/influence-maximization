@@ -1,0 +1,89 @@
+{
+  "recency_baselines": {
+    "CollegeMsg": {
+      "means": {
+        "Recent-Deg (LastWin)": 237.25,
+        "Sliding-PR (LastWin)": 229.68,
+        "ExpDecay-Deg": 229.65,
+        "ExpDecay-IMM": 233.91,
+        "Sliding-IMM (L=1)": 235.89,
+        "Sliding-StructRR (L=1)": 236.97,
+        "FreqWeighted-RR": 219.18,
+        "GLIE-GT (Config F)": 230.14
+      },
+      "lambda_ctemp_corr": 0.2709
+    },
+    "email-Eu-core-temporal": {
+      "means": {
+        "Recent-Deg (LastWin)": 242.81,
+        "Sliding-PR (LastWin)": 242.47,
+        "ExpDecay-Deg": 239.96,
+        "ExpDecay-IMM": 223.96,
+        "Sliding-IMM (L=1)": 242.33,
+        "Sliding-StructRR (L=1)": 244.39,
+        "FreqWeighted-RR": 208.65,
+        "GLIE-GT (Config F)": 247.52
+      },
+      "lambda_ctemp_corr": 0.3742
+    },
+    "sx-mathoverflow": {
+      "means": {
+        "Recent-Deg (LastWin)": 1920.27,
+        "Sliding-PR (LastWin)": 1908.65,
+        "ExpDecay-Deg": 1900.42,
+        "ExpDecay-IMM": 1741.93,
+        "Sliding-IMM (L=1)": 1915.7,
+        "Sliding-StructRR (L=1)": 1888.22,
+        "FreqWeighted-RR": 1596.46,
+        "GLIE-GT (Config F)": 1862.68
+      },
+      "lambda_ctemp_corr": 0.2397
+    }
+  },
+  "rolling_calendar": {
+    "CollegeMsg": {
+      "calendar_days": 30,
+      "steps_evaluated": 4,
+      "means": {
+        "Degree": 148.04,
+        "IMM": 146.11,
+        "GLIE-GT (Adapt)": 148.68,
+        "Adaptive-V1": 146.93
+      }
+    },
+    "email-Eu-core-temporal": {
+      "calendar_days": 90,
+      "steps_evaluated": 4,
+      "means": {
+        "Degree": 246.41,
+        "IMM": 245.08,
+        "GLIE-GT (Adapt)": 248.74,
+        "Adaptive-V1": 246.39
+      }
+    },
+    "sx-mathoverflow": {
+      "calendar_days": 365,
+      "steps_evaluated": 4,
+      "means": {
+        "Degree": 1862.8,
+        "IMM": 1755.34,
+        "GLIE-GT (Adapt)": 1829.97,
+        "Adaptive-V1": 1701.66
+      }
+    }
+  },
+  "config_f_3seed_isolation": {
+    "FixedDecay1.0": {
+      "mean": 232.91,
+      "std": 1.14
+    },
+    "HandExpDecay": {
+      "mean": 232.91,
+      "std": 1.14
+    },
+    "LearnedConfigF": {
+      "mean": 233.63,
+      "std": 1.24
+    }
+  }
+}

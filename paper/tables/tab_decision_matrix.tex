@@ -1,4 +1,4 @@
-% Run-ID: 20261214_131800Z_master_conference_revision
+% Run-ID: 20261214_150500Z_master_conference_revision
 \begin{table}[t]
 \centering
 \caption{Unified Regime Selection Guide Separating Learned Neural Surrogate Wins from Training-Free C++ RR Scaling.}
@@ -10,11 +10,11 @@
 \toprule
 Regime / Hardware & Best Method & Key Verified Evidence \\
 \midrule
-Bursty Dynamic Streams & \texttt{GLIE-GT (Adapt)} & \texttt{CollegeMsg} $W_2$ $84.8\%\to\mathbf{100\%}$ \\
-High-Churn Temporal & \texttt{GLIE-GT (Cfg F)} & \texttt{sx-math} $-13.48\to\mathbf{+8.14}$ \\
+Bursty Dynamic Streams & \texttt{GLIE-GT (Adapt)} & \texttt{CollegeMsg} $W_2$: \textbf{324.49} vs.\ \texttt{CELF} $324.02$, $100\%$ ret. \\
+Persistent Temporal Streams & \texttt{GLIE-GT (Cfg F)} & \texttt{email-Eu} \textbf{247.52} vs.\ \texttt{Slid-RR} $244.39$; \texttt{WikiTalk} \textbf{6,420.6} \\
 GPU Batch (Tesla T4) & \texttt{Lite (Adapt)} & \texttt{Enron} $\mathbf{1.83}$\,s ($6.4\times$ vs.\ CPU \texttt{IMM}; \texttt{V2} $0.79$\,s on \texttt{Epinions}) \\
-Massive CPU ($1.13\text{M}$ N) & \texttt{Adaptive V1} & \texttt{YouTube} $\mathbf{271{,}249.7}$ in $\mathbf{8.13}$\,s ($2.41\times$) \\
-Const-IC Large Graphs & \texttt{Adaptive V1/V2} & Beats \texttt{IMM} ($3.2\times$--$5.0\times$ faster) \\
+Clipped Massive CPU ($k\le 20$) & \texttt{Adaptive V1} & \texttt{YouTube} $\mathbf{271{,}292.2}$ ($7.49$\,s, $2.37\times$ vs.\ \texttt{IMM}); \texttt{Conf-RR} $2.02$\,s \\
+Unclipped / Large-$k$ ($k\ge 100$) & \texttt{IMM} / \texttt{OPIM-C} & Unclipped \texttt{YouTube}: \texttt{IMM} $0.14$\,s, \texttt{OPIM-C} $0.04$\,s \\
 \bottomrule
 \end{tabular}}
 \end{table}

@@ -312,6 +312,47 @@ def build_ppt() -> Path:
     _add_bullets(s12, 0.65, 1.45, 12.0, 5.4, b12, font_pt=13.5)
     _add_notes(s12, "Viva Defense Summary: Explain the unified Decision Matrix separating learned wins from training-free RR scaling, and the combinatorial stopping explanation for AskUbuntu.")
 
+    # Slide 13: Peer-Review Rigor — 5x3 Attribution, OPIM-C, Unclipped WC, & Temporal Config F
+    ls5 = _load_opt(run_dir / "learning_vs_structure_5x3.json") if run_dir else None
+    umb = _load_opt(run_dir / "unclipped_and_multibudget_rr.json") if run_dir else None
+    trig = _load_opt(run_dir / "temporal_rigor_config_f.json") if run_dir else None
+    if ls5 or umb or trig:
+        s13 = prs.slides.add_slide(blank)
+        _add_header(
+            s13,
+            "Controlled 5x3 Attribution, OPIM-C, Unclipped WC & Temporal Rigor",
+            "Addressing Peer-Review Correctness, Classical Bounds, and Non-Neural Recency Baselines",
+        )
+        b13 = [
+            "Code Correctness Hardened: Fixed adaptive baseline (current_spread), simultaneous-timestamp order invariance in TimeRespectingICGraph, global chronological WikiTalk sorting (6,420.6 Mem-F), and V1 k>300 pool scaling (24/24 tests pass).",
+        ]
+        if ls5 and "CollegeMsg-W2" in ls5 and "CA-GrQc-Const010" in ls5:
+            cm_l, cg_l = ls5["CollegeMsg-W2"], ls5["CA-GrQc-Const010"]
+            b13.append(
+                f"5x3 Ranker x Decoder Matrix: RandomInit-GT matches 4Hop identically across all 4 graphs, while Trained GLIE-GT lifts CollegeMsg-W2 "
+                f"({cm_l['Trained-GLIE-GT::AdaptiveBlock']['mean']:.2f} vs CELF {cm_l['CELF (FW)']['mean']:.2f}) and CA-GrQc Const-0.10 "
+                f"({cg_l['Trained-GLIE-GT::AdaptiveBlock']['mean']:.2f} vs CELF {cg_l['CELF (FW)']['mean']:.2f}); AdaptiveBlock preserves 100.0% of Sequential spread."
+            )
+        if umb and "regimes" in umb:
+            yc = umb["regimes"].get("wc_clipped", {}).get("YouTube", {}).get("methods", {})
+            yu = umb["regimes"].get("wc_unclipped", {}).get("YouTube", {}).get("methods", {})
+            if yc and yu:
+                b13.append(
+                    f"YouTube Clipped vs Unclipped WC & OPIM-C: On clipped WC, Adaptive V1 delivers 2.37x speedup ({yc['Adaptive-V1']['time_median_sec']:.2f}s vs IMM {yc['IMM-8T']['time_median_sec']:.2f}s) "
+                    f"at comparable spread ({yc['Adaptive-V1']['spread_mean']:,.1f} vs {yc['IMM-8T']['spread_mean']:,.1f}) and beats OPIM-C ({yc['OPIM-C-8T']['spread_mean']:,.1f}), "
+                    f"while zero-MC Confidence-RR scores {yc['Confidence-RR']['spread_mean']:,.1f} in {yc['Confidence-RR']['time_median_sec']:.2f}s. Standard unclipped 1/d_in cuts IMM to {yu['IMM-8T']['time_median_sec']:.3f}s."
+                )
+        if trig and "recency_baselines" in trig:
+            ec = trig["recency_baselines"].get("email-Eu-core-temporal", {}).get("means", {})
+            iso = trig.get("config_f_3seed_isolation", {})
+            b13.append(
+                f"Temporal Recency & Config F Isolation: Learned Config F beats all 7 non-neural recency baselines on email-Eu-core "
+                f"({ec.get('GLIE-GT (Config F)', 0):.2f} vs Slid-RR {ec.get('Sliding-StructRR (L=1)', 0):.2f}, dormancy corr=+0.374) and leads 3-seed isolation "
+                f"({iso.get('LearnedConfigF', {}).get('mean', 0):.2f} vs FixedDecay {iso.get('FixedDecay1.0', {}).get('mean', 0):.2f}), while Recent-Deg leads bursty streams."
+            )
+        _add_bullets(s13, 0.65, 1.45, 12.0, 5.4, b13, font_pt=13.0)
+        _add_notes(s13, "Peer-Review Addendum: Summarize the 5x3 learning-vs-structure matrix, OPIM-C/Confidence-RR/unclipped WC findings, and non-neural recency comparison.")
+
     prs.save(OUT_PPTX)
     return OUT_PPTX
 

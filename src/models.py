@@ -475,9 +475,9 @@ class SparseGraphTransformerLayer(nn.Module):
 class GLIEGraphTransformer(nn.Module):
     """
     Proposed GLIE-GT model:
-    Combines GLIE's analytical IC upper-bound diffusion path with Sparse Multi-Head
+    Combines GLIE's finite-hop analytical propagation surrogate with Sparse Multi-Head
     Graph Transformer Attention layers, cross-snapshot temporal memory H_{t-1}->H_t,
-    and ablation switches for gate / edge-conditioning / attention.
+    and ablation switches for diffusion-gate / finite-hop gate / edge-conditioning / attention.
     """
 
     def __init__(
@@ -491,6 +491,7 @@ class GLIEGraphTransformer(nn.Module):
         use_edge_feats: bool = True,
         gate_hops: int = 4,
         use_learned_decay: bool = False,
+        use_finite_hop_gate: bool = True,
     ):
         super().__init__()
         self.hidden_dim = hidden_dim
@@ -498,6 +499,7 @@ class GLIEGraphTransformer(nn.Module):
         self.use_edge_feats = use_edge_feats
         self.gate_hops = int(gate_hops)
         self.use_learned_decay = bool(use_learned_decay)
+        self.use_finite_hop_gate = bool(use_finite_hop_gate)
 
         self.input_proj = nn.Linear(in_dim, hidden_dim)
         self.temporal_gate = nn.Linear(hidden_dim * 2, hidden_dim)
@@ -565,7 +567,10 @@ class GLIEGraphTransformer(nn.Module):
         cached_layer_edges: Optional[List[Tuple[torch.Tensor, torch.Tensor]]] = None,
     ) -> Tuple[torch.Tensor, torch.Tensor]:
         h0, h, last_attn = self._encode_layers(data, seed_masks, cached_layer_edges=cached_layer_edges)
-        u_bound = _compute_union_upper_bound(data.src, data.dst, data.edge_prob, seed_masks, hops=self.gate_hops)
+        if getattr(self, "use_finite_hop_gate", True):
+            u_bound = _compute_union_upper_bound(data.src, data.dst, data.edge_prob, seed_masks, hops=self.gate_hops)
+        else:
+            u_bound = 1.0 - seed_masks
         node_discount = 1.05 * torch.sigmoid(self.node_readout(torch.cat([h0, h], dim=-1))).squeeze(-1)
         non_seed_contrib = u_bound * node_discount * (1.0 - seed_masks)
         spread = seed_masks.sum(dim=1) + non_seed_contrib.sum(dim=1)
@@ -1075,6 +1080,7 @@ def neural_adaptive_select(
         rounds += 1
         seed_in = base_mask.clone().detach().requires_grad_(True)
         pred = _run_model(seed_in).sum()
+        current_spread = float(pred.detach().item())
         (gradient,) = torch.autograd.grad(pred, seed_in)
         neural_evals += 1
 
@@ -1150,7 +1156,6 @@ def neural_adaptive_select(
                             block_audience.update(cand_aud)
                         else:
                             break
-                    current_spread = float(preds[first_idx])
                 elif rescore_block and pick_b > 1:
                     first_idx = int(np.argmax(pen_scores))
                     first_u = int(top_cands[first_idx])
@@ -1168,11 +1173,9 @@ def neural_adaptive_select(
                         sub_order = np.argsort(-rescore_preds)[:rem_need]
                         for sidx in sub_order:
                             picked.append(int(rem_cands[int(sidx)]))
-                        current_spread = float(rescore_preds[int(sub_order[0])])
                 else:
                     order = np.argsort(-pen_scores)[:pick_b]
                     picked = [int(top_cands[int(idx)]) for idx in order]
-                    current_spread = float(preds[int(order[0])])
 
         block_sizes_history.append(len(picked))
         for u in picked:
@@ -1185,7 +1188,7 @@ def neural_adaptive_select(
                     nbr_2hop[u] if (overlap_hops >= 2 and nbr_2hop is not None) else nbr_weights[u][0].tolist()
                 )
 
-    if seeds and (b_step > 1 or adaptive_block):
+    if seeds:
         with torch.no_grad():
             current_spread = float(_run_model(base_mask).item())
         neural_evals += 1
@@ -1950,6 +1953,114 @@ def adaptive_structural_rr_v1_select(
     return seeds, float(sel_sec), info
 
 
+def structural_decoder_select(
+    G: nx.DiGraph,
+    k: int,
+    scorer: str = "four_hop",
+    top_m_verify: int = 8,
+    block_size: int = 1,
+    adaptive_block: bool = False,
+    overlap_threshold: float = 0.25,
+    confidence_ratio: float = 0.85,
+    max_block_size: int = 8,
+    eligible_nodes: Optional[List[int]] = None,
+) -> Tuple[List[int], float, Dict[str, object]]:
+    """
+    Training-free analytical L-hop surrogate (`degree`: L=1, `two_hop`: L=2, `four_hop`: L=4)
+    run through the EXACT same top-M marginal verification + overlap-aware adaptive
+    block decoder as `neural_adaptive_select(..., adaptive_block=True)` for controlled
+    5x3 Learning-vs-Structure attribution.
+    """
+    from src.rr_native import build_fwd_rev_csr
+
+    hops_map = {"degree": 1, "two_hop": 2, "four_hop": 4}
+    if scorer not in hops_map:
+        raise ValueError(f"Unknown scorer '{scorer}'; use one of {tuple(hops_map)}")
+    hops = hops_map[scorer]
+    t0 = time.perf_counter()
+    data = graph_to_tensor_data(G, device="cpu")
+    nbr_weights = data.get_out_neighbor_weights()
+    fwd_csr, _ = build_fwd_rev_csr(G)
+    n = data.num_nodes
+    allowed_set = set(range(n)) if eligible_nodes is None else {int(u) for u in eligible_nodes if 0 <= int(u) < n}
+    k_eff = min(max(0, int(k)), len(allowed_set))
+    if n == 0 or k_eff == 0:
+        return [], 0.0, {"block_sizes_history": [], "mean_block_size": 0.0}
+
+    def _eval_batch(masks: torch.Tensor) -> np.ndarray:
+        with torch.no_grad():
+            u_b = _compute_union_upper_bound(data.src, data.dst, data.edge_prob, masks, hops=hops)
+            val = masks.sum(dim=1) + (u_b * (1.0 - masks)).sum(dim=1)
+        return val.numpy()
+
+    t_sel0 = time.perf_counter()
+    seeds: List[int] = []
+    chosen_set: set[int] = set()
+    global_aud: set[int] = set()
+    disallowed = set(range(n)) - allowed_set
+    base_mask = torch.zeros((1, n), dtype=torch.float32)
+    block_sizes_history: List[int] = []
+
+    while len(seeds) < k_eff:
+        current_val = float(_eval_batch(base_mask)[0])
+        grad = four_hop_marginal_rank(fwd_csr, seeds=seeds, hops=hops)
+        for s in chosen_set | disallowed:
+            grad[s] = -np.inf
+
+        rem_budget = k_eff - len(seeds)
+        rem_nodes = len(allowed_set) - len(chosen_set)
+        pick_b = min(max_block_size if adaptive_block else max(1, block_size), rem_budget, rem_nodes)
+        m_eff = min(max(top_m_verify, pick_b), rem_nodes)
+        top_cands = np.argpartition(-grad, kth=m_eff - 1)[:m_eff].tolist()
+
+        if m_eff == 1:
+            picked = [int(top_cands[0])]
+        else:
+            batch_masks = base_mask.repeat(m_eff, 1)
+            for row, u in enumerate(top_cands):
+                batch_masks[row, int(u)] = 1.0
+            preds = _eval_batch(batch_masks)
+            pen_scores = preds - current_val
+            if adaptive_block:
+                order = np.argsort(-pen_scores)
+                first_idx = int(order[0])
+                first_u = int(top_cands[first_idx])
+                first_gain = max(1e-6, float(pen_scores[first_idx]))
+                picked = [first_u]
+                block_aud = set(global_aud) | {first_u} | set(nbr_weights[first_u][0].tolist())
+                for oidx in order[1:]:
+                    if len(picked) >= pick_b:
+                        break
+                    cand_u = int(top_cands[int(oidx)])
+                    cand_gain = max(0.0, float(pen_scores[int(oidx)]))
+                    ov_ratio, _ = _candidate_audience_overlap(nbr_weights, cand_u, block_aud, overlap_hops=1)
+                    if (cand_gain / first_gain) >= confidence_ratio and ov_ratio <= overlap_threshold:
+                        picked.append(cand_u)
+                        block_aud.add(cand_u)
+                        block_aud.update(nbr_weights[cand_u][0].tolist())
+                    else:
+                        break
+            else:
+                order = np.argsort(-pen_scores)[:pick_b]
+                picked = [int(top_cands[int(idx)]) for idx in order]
+
+        block_sizes_history.append(len(picked))
+        for u in picked:
+            seeds.append(u)
+            chosen_set.add(u)
+            base_mask[0, u] = 1.0
+            global_aud.add(u)
+            global_aud.update(nbr_weights[u][0].tolist())
+
+    sel_sec = time.perf_counter() - t_sel0
+    return seeds, time.perf_counter() - t0, {
+        "block_sizes_history": block_sizes_history,
+        "mean_block_size": round(float(np.mean(block_sizes_history)), 2) if block_sizes_history else 1.0,
+        "selection_sec": float(sel_sec),
+    }
+
+
+
 def adaptive_structural_rr_v2_select(
     G: Optional[nx.DiGraph] = None,
     fwd_csr=None,
@@ -1988,4 +2099,112 @@ def adaptive_structural_rr_v2_select(
     info["selection_sec"] = float(sel_sec)
     info["total_sec"] = round(time.perf_counter() - t0, 4)
     return seeds, float(sel_sec), info
+
+
+def structural_decoder_select(
+    G: nx.DiGraph,
+    k: int,
+    scorer: str = "four_hop",
+    top_m_verify: int = 8,
+    block_size: int = 1,
+    adaptive_block: bool = False,
+    overlap_threshold: float = 0.25,
+    confidence_ratio: float = 0.85,
+    max_block_size: int = 8,
+    eligible_nodes: Optional[List[int]] = None,
+) -> Tuple[List[int], float, Dict[str, object]]:
+    """
+    Training-free analytical L-hop surrogate (`degree`: L=1, `two_hop`: L=2, `four_hop`: L=4)
+    run through the EXACT same top-M marginal verification + overlap-aware adaptive
+    block decoder as `neural_adaptive_select(..., adaptive_block=True)` for controlled
+    5x3 Learning-vs-Structure attribution.
+    """
+    from src.rr_native import build_fwd_rev_csr
+
+    hops_map = {"degree": 1, "two_hop": 2, "four_hop": 4}
+    if scorer not in hops_map:
+        raise ValueError(f"Unknown scorer '{scorer}'; use one of {tuple(hops_map)}")
+    hops = hops_map[scorer]
+    t0 = time.perf_counter()
+    data = graph_to_tensor_data(G, device="cpu")
+    nbr_weights = data.get_out_neighbor_weights()
+    fwd_csr, _ = build_fwd_rev_csr(G)
+    n = data.num_nodes
+    allowed_set = set(range(n)) if eligible_nodes is None else {int(u) for u in eligible_nodes if 0 <= int(u) < n}
+    k_eff = min(max(0, int(k)), len(allowed_set))
+    if n == 0 or k_eff == 0:
+        return [], 0.0, {"block_sizes_history": [], "mean_block_size": 0.0}
+
+    def _eval_batch(masks: torch.Tensor) -> np.ndarray:
+        with torch.no_grad():
+            u_b = _compute_union_upper_bound(data.src, data.dst, data.edge_prob, masks, hops=hops)
+            val = masks.sum(dim=1) + (u_b * (1.0 - masks)).sum(dim=1)
+        return val.numpy()
+
+    t_sel0 = time.perf_counter()
+    seeds: List[int] = []
+    chosen_set: set[int] = set()
+    global_aud: set[int] = set()
+    disallowed = set(range(n)) - allowed_set
+    base_mask = torch.zeros((1, n), dtype=torch.float32)
+    block_sizes_history: List[int] = []
+
+    while len(seeds) < k_eff:
+        current_val = float(_eval_batch(base_mask)[0])
+        grad = four_hop_marginal_rank(fwd_csr, seeds=seeds, hops=hops)
+        for s in chosen_set | disallowed:
+            grad[s] = -np.inf
+
+        rem_budget = k_eff - len(seeds)
+        rem_nodes = len(allowed_set) - len(chosen_set)
+        pick_b = min(max_block_size if adaptive_block else max(1, block_size), rem_budget, rem_nodes)
+        m_eff = min(max(top_m_verify, pick_b), rem_nodes)
+        top_cands = np.argpartition(-grad, kth=m_eff - 1)[:m_eff].tolist()
+
+        if m_eff == 1:
+            picked = [int(top_cands[0])]
+        else:
+            batch_masks = base_mask.repeat(m_eff, 1)
+            for row, u in enumerate(top_cands):
+                batch_masks[row, int(u)] = 1.0
+            preds = _eval_batch(batch_masks)
+            pen_scores = preds - current_val
+            if adaptive_block:
+                order = np.argsort(-pen_scores)
+                first_idx = int(order[0])
+                first_u = int(top_cands[first_idx])
+                first_gain = max(1e-6, float(pen_scores[first_idx]))
+                picked = [first_u]
+                block_aud = set(global_aud) | {first_u} | set(nbr_weights[first_u][0].tolist())
+                for oidx in order[1:]:
+                    if len(picked) >= pick_b:
+                        break
+                    cand_u = int(top_cands[int(oidx)])
+                    cand_gain = max(0.0, float(pen_scores[int(oidx)]))
+                    ov_ratio, _ = _candidate_audience_overlap(nbr_weights, cand_u, block_aud, overlap_hops=1)
+                    if (cand_gain / first_gain) >= confidence_ratio and ov_ratio <= overlap_threshold:
+                        picked.append(cand_u)
+                        block_aud.add(cand_u)
+                        block_aud.update(nbr_weights[cand_u][0].tolist())
+                    else:
+                        break
+            else:
+                order = np.argsort(-pen_scores)[:pick_b]
+                picked = [int(top_cands[int(idx)]) for idx in order]
+
+        block_sizes_history.append(len(picked))
+        for u in picked:
+            seeds.append(u)
+            chosen_set.add(u)
+            base_mask[0, u] = 1.0
+            global_aud.add(u)
+            global_aud.update(nbr_weights[u][0].tolist())
+
+    sel_sec = time.perf_counter() - t_sel0
+    return seeds, time.perf_counter() - t0, {
+        "block_sizes_history": block_sizes_history,
+        "mean_block_size": round(float(np.mean(block_sizes_history)), 2) if block_sizes_history else 1.0,
+        "selection_sec": float(sel_sec),
+    }
+
 

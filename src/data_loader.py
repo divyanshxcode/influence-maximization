@@ -53,12 +53,15 @@ def download_snap_dataset(name: str, data_dir: Path = DATA_DIR) -> Path:
     return txt_path
 
 
-def assign_weighted_cascade_probs(G: nx.DiGraph, min_p: float = 0.01, max_p: float = 0.5) -> nx.DiGraph:
-    """Assign reciprocal target in-degree probabilities clipped to [min_p, max_p]."""
+def assign_weighted_cascade_probs(
+    G: nx.DiGraph, min_p: float = 0.01, max_p: float = 0.5, unclipped: bool = False
+) -> nx.DiGraph:
+    """Assign reciprocal target in-degree probabilities (clipped to [min_p, max_p] or standard unclipped 1/d_in)."""
     in_deg = dict(G.in_degree())
     for u, v in G.edges():
         deg_v = max(1, in_deg.get(v, 1))
-        p = float(np.clip(1.0 / deg_v, min_p, max_p))
+        raw_p = 1.0 / deg_v
+        p = float(raw_p if unclipped else np.clip(raw_p, min_p, max_p))
         G[u][v]["weight"] = p
     return G
 
@@ -346,28 +349,60 @@ def load_bitcoin_otc_stream(num_snapshots: int = 5) -> Tuple[int, List[Tuple[int
 
 def load_wiki_talk_tail_stream(num_snapshots: int = 5, max_events: int = 250_000) -> Tuple[int, List[Tuple[int, int, int]], List[Tuple[int, int]]]:
     """
-    Stream `wiki-talk-temporal` and retain the final `max_events` real chronological
-    interactions without holding millions of earlier lines simultaneously.
+    Scan the complete `wiki-talk-temporal` event stream, globally select the
+    `max_events` chronologically latest interactions (immune to out-of-order file
+    lines), and partition without splitting equal timestamps across windows.
     """
-    from collections import deque
-
     txt_path = download_snap_dataset("wiki-talk-temporal")
-    tail = deque(maxlen=max_events)
+    chunks_u: List[np.ndarray] = []
+    chunks_v: List[np.ndarray] = []
+    chunks_ts: List[np.ndarray] = []
+    buf_u: List[int] = []
+    buf_v: List[int] = []
+    buf_ts: List[int] = []
+    chunk = 500_000
+
     with open(txt_path, "r", encoding="utf-8", errors="ignore") as f:
         for line in f:
-            parts = line.strip().split()
-            if len(parts) >= 3 and not line.startswith("#"):
-                u, v, ts = int(parts[0]), int(parts[1]), int(parts[2])
-                if u != v:
-                    tail.append((u, v, ts))
+            s = line.strip()
+            if not s or s[0] == "#":
+                continue
+            parts = s.split()
+            if len(parts) < 3:
+                continue
+            u, v, ts = int(parts[0]), int(parts[1]), int(parts[2])
+            if u == v:
+                continue
+            buf_u.append(u)
+            buf_v.append(v)
+            buf_ts.append(ts)
+            if len(buf_u) >= chunk:
+                chunks_u.append(np.asarray(buf_u, dtype=np.int32))
+                chunks_v.append(np.asarray(buf_v, dtype=np.int32))
+                chunks_ts.append(np.asarray(buf_ts, dtype=np.int64))
+                buf_u.clear()
+                buf_v.clear()
+                buf_ts.clear()
+    if buf_u:
+        chunks_u.append(np.asarray(buf_u, dtype=np.int32))
+        chunks_v.append(np.asarray(buf_v, dtype=np.int32))
+        chunks_ts.append(np.asarray(buf_ts, dtype=np.int64))
 
-    raw = sorted(tail, key=lambda x: x[2])
-    all_nodes = sorted({u for u, _, _ in raw} | {v for _, v, _ in raw})
-    node_map = {old_id: idx for idx, old_id in enumerate(all_nodes)}
-    events = [(node_map[u], node_map[v], ts) for u, v, ts in raw]
-    timestamps = np.array([e[2] for e in events], dtype=np.int64)
+    arr_u = np.concatenate(chunks_u)
+    arr_v = np.concatenate(chunks_v)
+    arr_ts = np.concatenate(chunks_ts)
+    if len(arr_ts) > max_events:
+        top_k = np.argpartition(arr_ts, len(arr_ts) - max_events)[-max_events:]
+        arr_u, arr_v, arr_ts = arr_u[top_k], arr_v[top_k], arr_ts[top_k]
+    order = np.lexsort((arr_v, arr_u, arr_ts))
+    arr_u, arr_v, arr_ts = arr_u[order], arr_v[order], arr_ts[order]
+
+    uniq = np.unique(np.concatenate([arr_u, arr_v]))
+    node_map = {int(old_id): idx for idx, old_id in enumerate(uniq.tolist())}
+    events = [(node_map[int(u)], node_map[int(v)], int(ts)) for u, v, ts in zip(arr_u.tolist(), arr_v.tolist(), arr_ts.tolist())]
+    timestamps = arr_ts
     bins = _compute_window_bins(timestamps, num_snapshots, "equal_events")
-    bounds = [(int(events[idxs[0]][2]), int(events[idxs[-1]][2])) for idxs in bins if len(idxs) > 0]
+    bounds = [(int(events[int(idxs[0])][2]), int(events[int(idxs[-1])][2])) for idxs in bins if len(idxs) > 0]
     return len(node_map), events, bounds
 
 

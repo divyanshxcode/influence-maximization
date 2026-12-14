@@ -114,15 +114,45 @@ def _stream_edge_arrays(name: str, chunk_edges: int = 250_000) -> Tuple[np.ndarr
             for line in f:
                 _consume_line(line)
     elif name == "WikiTalk-tail1M":
-        from collections import deque
-
-        dq: deque[str] = deque(maxlen=1_000_000)
+        wt_chunks_u: List[np.ndarray] = []
+        wt_chunks_v: List[np.ndarray] = []
+        wt_chunks_ts: List[np.ndarray] = []
+        wbuf_u: List[int] = []
+        wbuf_v: List[int] = []
+        wbuf_ts: List[int] = []
         with open(DATA_DIR / "wiki-talk-temporal.txt", "r", encoding="utf-8", errors="ignore") as f:
             for line in f:
-                if line and not line.startswith("#") and not line.startswith("%"):
-                    dq.append(line)
-        for line in dq:
-            _consume_line(line)
+                s = line.strip()
+                if not s or s[0] in ("#", "%"):
+                    continue
+                parts = s.split()
+                if len(parts) < 3:
+                    continue
+                u, v, ts = int(parts[0]), int(parts[1]), int(parts[2])
+                if u == v:
+                    continue
+                wbuf_u.append(u)
+                wbuf_v.append(v)
+                wbuf_ts.append(ts)
+                if len(wbuf_u) >= chunk_edges:
+                    wt_chunks_u.append(np.asarray(wbuf_u, dtype=np.int64))
+                    wt_chunks_v.append(np.asarray(wbuf_v, dtype=np.int64))
+                    wt_chunks_ts.append(np.asarray(wbuf_ts, dtype=np.int64))
+                    wbuf_u.clear()
+                    wbuf_v.clear()
+                    wbuf_ts.clear()
+        if wbuf_u:
+            wt_chunks_u.append(np.asarray(wbuf_u, dtype=np.int64))
+            wt_chunks_v.append(np.asarray(wbuf_v, dtype=np.int64))
+            wt_chunks_ts.append(np.asarray(wbuf_ts, dtype=np.int64))
+        au = np.concatenate(wt_chunks_u)
+        av = np.concatenate(wt_chunks_v)
+        ats = np.concatenate(wt_chunks_ts)
+        if len(ats) > 1_000_000:
+            top_k = np.argpartition(ats, len(ats) - 1_000_000)[-1_000_000:]
+            au, av, ats = au[top_k], av[top_k], ats[top_k]
+        order = np.lexsort((av, au, ats))
+        return au[order], av[order], is_sym
     elif name == "Email-EuAll":
         gz = _find_or_download_gz("email-EuAll.txt.gz")
         with gzip.open(gz, "rt", encoding="utf-8", errors="ignore") as f:
@@ -141,27 +171,35 @@ def _stream_edge_arrays(name: str, chunk_edges: int = 250_000) -> Tuple[np.ndarr
 
 
 def load_large_network_csr(
-    name: str, use_disk_cache: bool = True
+    name: str, use_disk_cache: bool = True, weight_mode: str = "wc_clipped"
 ) -> Tuple[csr_matrix, csr_matrix, np.ndarray, Dict[str, object]]:
     """
-    Build or load cached weighted-cascade `(fwd_csr, rev_csr, orig_ids)` on dense contiguous IDs `0..N-1`.
+    Build or load cached CSR graphs on dense contiguous IDs `0..N-1`.
+    Supported `weight_mode`:
+      - `'wc_clipped'` (default): `clip(1/d_in, 0.01, 0.50)`
+      - `'wc_unclipped'`: standard unclipped Weighted Cascade `1/d_in`
+      - `'const_ic_010'`: uniform Constant-IC `p = 0.10`
     """
     t0 = time.perf_counter()
     cache_dir = DATA_DIR / "cache_csr"
-    cache_file = cache_dir / f"{name}.npz"
+    suffix = "" if weight_mode == "wc_clipped" else f"_{weight_mode}"
+    cache_file = cache_dir / f"{name}{suffix}.npz"
     if use_disk_cache and cache_file.exists():
         z = np.load(cache_file)
-        n = int(z["n"][0])
-        fwd = csr_matrix((z["data"], z["indices"], z["indptr"]), shape=(n, n), dtype=np.float32)
-        rev = fwd.T.tocsr().astype(np.float32)
-        rev.sort_indices()
-        orig_ids = z["orig_ids"]
-        return fwd, rev, orig_ids, {
-            "nodes": n,
-            "directed_edges": int(fwd.nnz),
-            "load_sec": round(time.perf_counter() - t0, 3),
-            "loaded_from_csr_cache": True,
-        }
+        ver_ok = True if name != "WikiTalk-tail1M" else ("cache_version" in z and int(z["cache_version"][0]) >= 2)
+        if ver_ok:
+            n = int(z["n"][0])
+            fwd = csr_matrix((z["data"], z["indices"], z["indptr"]), shape=(n, n), dtype=np.float32)
+            rev = fwd.T.tocsr().astype(np.float32)
+            rev.sort_indices()
+            orig_ids = z["orig_ids"]
+            return fwd, rev, orig_ids, {
+                "nodes": n,
+                "directed_edges": int(fwd.nnz),
+                "weight_mode": weight_mode,
+                "load_sec": round(time.perf_counter() - t0, 3),
+                "loaded_from_csr_cache": True,
+            }
 
     arr_u, arr_v, _ = _stream_edge_arrays(name)
     uniq, inv = np.unique(np.concatenate([arr_u, arr_v]), return_inverse=True)
@@ -177,8 +215,16 @@ def load_large_network_csr(
     v_e = v_dense[first_idx]
     del u_dense, v_dense, keys, first_idx
 
-    in_deg = np.bincount(v_e, minlength=n).astype(np.float32)
-    probs = np.clip(1.0 / np.maximum(1.0, in_deg[v_e]), 0.01, 0.50).astype(np.float32)
+    if weight_mode == "wc_clipped":
+        in_deg = np.bincount(v_e, minlength=n).astype(np.float32)
+        probs = np.clip(1.0 / np.maximum(1.0, in_deg[v_e]), 0.01, 0.50).astype(np.float32)
+    elif weight_mode == "wc_unclipped":
+        in_deg = np.bincount(v_e, minlength=n).astype(np.float32)
+        probs = (1.0 / np.maximum(1.0, in_deg[v_e])).astype(np.float32)
+    elif weight_mode == "const_ic_010":
+        probs = np.full(len(u_e), 0.10, dtype=np.float32)
+    else:
+        raise ValueError(f"Unknown weight_mode: {weight_mode}")
     fwd = csr_matrix((probs, (u_e, v_e)), shape=(n, n), dtype=np.float32)
     fwd.sort_indices()
     rev = fwd.T.tocsr().astype(np.float32)
@@ -194,11 +240,13 @@ def load_large_network_csr(
             indptr=fwd.indptr,
             n=np.array([n], dtype=np.int64),
             orig_ids=uniq.astype(np.int64),
+            cache_version=np.array([2], dtype=np.int64),
         )
 
     return fwd, rev, uniq.astype(np.int64), {
         "nodes": n,
         "directed_edges": int(fwd.nnz),
+        "weight_mode": weight_mode,
         "load_sec": round(time.perf_counter() - t0, 3),
         "loaded_from_csr_cache": False,
     }

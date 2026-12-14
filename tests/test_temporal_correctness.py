@@ -475,3 +475,149 @@ class TemporalCorrectnessTests(unittest.TestCase):
         self.assertLessEqual(info2["rr_sets"], 6000)
         self.assertIsInstance(info2["accepted"], bool)
         self.assertGreaterEqual(t2, 0.0)
+
+    def test_neural_adaptive_select_uses_exact_baseline_on_additive_graph(self) -> None:
+        """
+        Regression test (Review 3.1): additive gains [20, 19, 10, 8] at confidence_ratio=0.85
+        must select blocks [2, 1, 1] rather than [2, 2] from stale single-seed baseline.
+        """
+        from src.data_loader import assign_weighted_cascade_probs
+        from src.models import neural_adaptive_select
+
+        g = nx.DiGraph()
+        g.add_nodes_from(range(4))
+        g.add_edge(0, 1)
+        g.add_edge(1, 2)
+        assign_weighted_cascade_probs(g)
+
+        class AdditiveMock(torch.nn.Module):
+            def __init__(self, weights):
+                super().__init__()
+                self.register_buffer("w", torch.tensor(weights, dtype=torch.float32))
+
+            def precompute_graph_cache(self, data):
+                return []
+
+            def forward(self, data, seed_masks, cached_layer_edges=None):
+                return (seed_masks * self.w.unsqueeze(0)).sum(dim=1)
+
+        m = AdditiveMock([20.0, 19.0, 10.0, 8.0])
+        seeds, _, info = neural_adaptive_select(
+            m, g, k=4, top_m_verify=4, adaptive_block=True,
+            max_block_size=4, overlap_threshold=1.0, confidence_ratio=0.85, device="cpu",
+        )
+        self.assertEqual(seeds, [0, 1, 2, 3])
+        self.assertEqual(info["block_sizes_history"], [2, 1, 1])
+        self.assertAlmostEqual(float(info["predicted_spread"]), 57.0, places=4)
+
+    def test_time_respecting_ic_simultaneous_event_order_invariance(self) -> None:
+        """
+        Regression test (Review 3.4): simultaneous events A->B and B->C at ts=10 must
+        both activate only 2 nodes regardless of input row order, while later ts=11 reaches 3.
+        """
+        from src.ic_simulator import TimeRespectingICGraph
+
+        sim_a = TimeRespectingICGraph(3, [(0, 1, 10), (1, 2, 10)], edge_prob=1.0)
+        sim_b = TimeRespectingICGraph(3, [(1, 2, 10), (0, 1, 10)], edge_prob=1.0)
+        mean_a, _ = sim_a.estimate_spread([(10, [0])], mc_sims=20, seed=42)
+        mean_b, _ = sim_b.estimate_spread([(10, [0])], mc_sims=20, seed=42)
+        self.assertAlmostEqual(mean_a, 2.0, places=5)
+        self.assertAlmostEqual(mean_b, 2.0, places=5)
+
+        sim_seq = TimeRespectingICGraph(3, [(1, 2, 11), (0, 1, 10)], edge_prob=1.0)
+        mean_seq, _ = sim_seq.estimate_spread([(10, [0])], mc_sims=20, seed=42)
+        self.assertAlmostEqual(mean_seq, 3.0, places=5)
+
+    def test_adaptive_structural_rr_v1_supports_budget_above_300(self) -> None:
+        """
+        Regression test (Review 3.6): requesting k=325 seeds on a 350-node graph must
+        expand V1's candidate pool cleanly and return all 325 unique seeds.
+        """
+        from src.data_loader import assign_weighted_cascade_probs
+        from src.models import adaptive_structural_rr_v1_select
+        from src.rr_native import build_fwd_rev_csr
+
+        g = nx.barabasi_albert_graph(350, 3, seed=19).to_directed()
+        assign_weighted_cascade_probs(g)
+        fwd, rev = build_fwd_rev_csr(g)
+        seeds, _, info = adaptive_structural_rr_v1_select(
+            fwd_csr=fwd, rev_csr=rev, k=325, num_threads=2, seed=42, max_rr=4000,
+        )
+        self.assertEqual(len(seeds), 325)
+        self.assertEqual(len(set(seeds)), 325)
+        self.assertGreaterEqual(int(info["shortlist_size"]), 325)
+
+    def test_use_finite_hop_gate_false_removes_final_gate(self) -> None:
+        """
+        Regression test (Review 3.5): use_finite_hop_gate=False removes the 4-hop
+        reachability gate so >4-hop vertices retain non-zero gradient sensitivity.
+        """
+        from src.data_loader import assign_weighted_cascade_probs
+        from src.models import GLIEGraphTransformer, graph_to_tensor_data
+
+        g = nx.path_graph(8, create_using=nx.DiGraph)
+        assign_weighted_cascade_probs(g)
+        data = graph_to_tensor_data(g)
+        m_gated = GLIEGraphTransformer(use_finite_hop_gate=True).eval()
+        m_ungated = GLIEGraphTransformer(use_finite_hop_gate=False).eval()
+        s = torch.zeros((1, 8))
+        s[0, 0] = 1.0
+        with torch.no_grad():
+            y_g = m_gated(data, s)
+            y_u = m_ungated(data, s)
+        self.assertEqual(len(y_g), 1)
+        self.assertEqual(len(y_u), 1)
+        # On a directed path 0->1->...->7, gated has zero spread past hop 4 even with large gate=4,
+        # whereas ungated includes non-zero discounted contributions from vertices 5,6,7
+        self.assertGreater(float(y_u.item()), float(y_g.item()))
+
+    def test_opim_c_degree_discount_celf_pp_and_unclipped_wc(self) -> None:
+        """
+        Verify OPIM-C, Confidence-RR, Degree Discount, CELF++, unclipped WC,
+        and chronological tail extraction on unsorted event streams.
+        """
+        import tempfile
+        from unittest.mock import patch
+        from src import data_loader
+        from src.baselines import celf_pp_seeds, celf_seeds, degree_discount_seeds
+        from src.data_loader import assign_weighted_cascade_probs, load_wiki_talk_tail_stream
+        from src.rr_native import (
+            build_fwd_rev_csr,
+            confidence_adaptive_rr_seeds,
+            degree_discount_csr_seeds,
+            opim_c_csr_seeds,
+        )
+
+        g = nx.barabasi_albert_graph(180, 4, seed=11).to_directed()
+        assign_weighted_cascade_probs(g, unclipped=True)
+        # Hub targets must accept < 0.01 edge probability under standard unclipped WC
+        min_w = min(float(g[u][v]["weight"]) for u, v in g.edges())
+        self.assertGreater(min_w, 0.0)
+        dd1, _ = degree_discount_seeds(g, 8)
+        fwd, rev = build_fwd_rev_csr(g)
+        dd2, _ = degree_discount_csr_seeds(fwd, rev, 8)
+        self.assertEqual(dd1, dd2)
+
+        cpp_s, _, _ = celf_pp_seeds(g, 6, mc_sims=40, seed=42)
+        c_s, _, _ = celf_seeds(g, 6, mc_sims=40, seed=42)
+        self.assertEqual(cpp_s, c_s)
+
+        op_s, _, op_i = opim_c_csr_seeds(rev, 8, eps=0.20, seed=42, max_rr_per_bank=6000, num_threads=2)
+        cf_s, _, cf_i = confidence_adaptive_rr_seeds(fwd, rev, 8, eps=0.20, seed=42, cap_per_bank=6000, num_threads=2)
+        self.assertEqual(len(op_s), 8)
+        self.assertEqual(len(cf_s), 8)
+        self.assertGreater(op_i["sigma_upper"], 0.0)
+        self.assertGreater(cf_i["sigma_upper"], 0.0)
+
+        # Unsorted stream where latest timestamps are placed at the START of the file
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "fake_wt.txt"
+            lines = [f"{i} {i+1} {1000 + i}\n" for i in range(10)] + [f"{i+20} {i+21} {100 + i}\n" for i in range(20)]
+            p.write_text("".join(lines), encoding="utf-8")
+            with patch.object(data_loader, "download_snap_dataset", return_value=p):
+                _, evs, _ = load_wiki_talk_tail_stream(num_snapshots=2, max_events=10)
+        ts_kept = [int(e[2]) for e in evs]
+        self.assertEqual(min(ts_kept), 1000)
+        self.assertEqual(max(ts_kept), 1009)
+
+

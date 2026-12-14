@@ -1,0 +1,31 @@
+% Run-ID: 20261214_150500Z_master_conference_revision
+\begin{table*}[t]
+\centering
+\caption{Classical \texttt{OPIM-C} (\texttt{SIGMOD'18}), \texttt{Degree Discount} (\texttt{KDD'09}), Zero-MC \texttt{Confidence-RR}, \& \texttt{Adaptive V1} Across Clipped WC, Standard Unclipped WC ($1/d_{\mathrm{in}}$), and Multi-Seed \texttt{Const-IC} ($p=0.10$, $k=20$, $8$ Threads, Chronological \texttt{WikiTalk}).}
+\label{tab:opim_unclipped}
+\setlength{\tabcolsep}{2.8pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+Regime & Network & \texttt{IMM (8T)} & \texttt{OPIM-C (8T)} & \texttt{DegreeDiscount} & \texttt{Adaptive V1 (8T)} & \texttt{Confidence-RR} \\
+\midrule
+Clipped WC & \texttt{MathOverflow} & \textbf{9,897.6 (0.222s)} & 9,683.9 (0.030s) & 9,652.4 (0.293s) & 9,888.2 (0.142s) & 9,790.6 (0.059s) \\
+Clipped WC & \texttt{AskUbuntu} & \textbf{42,659.0 (0.352s)} & 41,433.9 (0.051s) & 41,032.9 (0.351s) & 42,523.1 (0.257s) & 41,887.3 (0.144s) \\
+Clipped WC & \texttt{WikiTalk-tail1M} & \textbf{90,151.2 (0.027s)} & 88,704.1 (0.005s) & 89,645.1 (0.263s) & 90,006.2 (0.082s) & 88,734.4 (0.077s) \\
+Clipped WC & \texttt{Email-EuAll} & \textbf{12,097.5 (0.113s)} & 11,749.2 (0.051s) & 12,077.9 (0.231s) & 12,036.9 (0.109s) & 11,828.8 (0.110s) \\
+Clipped WC & \texttt{YouTube} & 271,212.4 (17.73s) & 269,610.8 (1.67s) & 269,159.2 (1.35s) & \textbf{271,292.2 (7.49s)} & 270,316.2 (2.02s) \\
+\midrule
+Unclipped WC & \texttt{MathOverflow} & 7,433.1 (0.023s) & 7,242.5 (0.008s) & \textbf{7,458.6 (0.301s)} & 7,415.6 (0.030s) & 7,309.5 (0.024s) \\
+Unclipped WC & \texttt{AskUbuntu} & \textbf{35,299.9 (0.022s)} & 34,720.8 (0.006s) & 35,025.2 (0.363s) & 35,250.5 (0.117s) & 34,933.2 (0.116s) \\
+Unclipped WC & \texttt{WikiTalk-tail1M} & \textbf{133,814.7 (0.010s)} & 131,577.8 (0.002s) & 133,411.5 (0.266s) & 133,348.5 (0.077s) & 132,016.1 (0.076s) \\
+Unclipped WC & \texttt{Email-EuAll} & 10,075.3 (0.020s) & 9,758.9 (0.010s) & \textbf{10,080.5 (0.229s)} & 10,025.4 (0.071s) & 9,772.3 (0.070s) \\
+Unclipped WC & \texttt{YouTube} & \textbf{105,751.0 (0.144s)} & 103,142.6 (0.042s) & 104,083.6 (1.31s) & 105,548.5 (0.885s) & 103,648.0 (0.886s) \\
+\midrule
+Const-IC $0.10$ & \texttt{MathOverflow} & \textbf{7,786.2 (0.684s)} & 7,784.4 (0.098s) & 7,767.6 (0.314s) & 7,768.6 (0.291s) & 7,767.8 (0.088s) \\
+Const-IC $0.10$ & \texttt{AskUbuntu} & \textbf{23,850.9 (2.50s)} & 23,831.3 (0.278s) & 23,817.3 (0.382s) & 23,841.1 (0.821s) & 23,820.0 (0.278s) \\
+Const-IC $0.10$ & \texttt{WikiTalk-tail1M} & \textbf{37,227.1 (0.906s)} & 36,487.7 (0.104s) & 36,600.4 (0.269s) & 37,207.1 (0.370s) & 36,856.2 (0.141s) \\
+Const-IC $0.10$ & \texttt{Email-EuAll} & 7,161.1 (1.03s) & 7,074.4 (0.440s) & 7,020.3 (0.255s) & \textbf{7,189.0 (0.303s)} & 7,116.8 (0.226s) \\
+\bottomrule
+\end{tabular}}
+\end{table*}

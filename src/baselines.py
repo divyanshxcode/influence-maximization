@@ -52,6 +52,185 @@ def pagerank_seeds(G: nx.DiGraph, k: int) -> Tuple[List[int], float]:
     return [int(x) for x in ranked[:k]], time.perf_counter() - t0
 
 
+def degree_discount_seeds(
+    G: nx.DiGraph,
+    k: int,
+    eligible_nodes: Optional[List[int]] = None,
+) -> Tuple[List[int], float]:
+    """
+    Weighted General Degree Discount (Chen et al., KDD 2009) extended to directed
+    edge probabilities: maintains residual target availability r[v] = prod_{s in S}(1 - p_{s,v})
+    (with r[s]=0) so overlapping out-neighbors are dynamically discounted without MC sims.
+    """
+    t0 = time.perf_counter()
+    n = G.number_of_nodes()
+    allowed = set(range(n)) if eligible_nodes is None else {int(u) for u in eligible_nodes if G.has_node(u)}
+    k_eff = min(max(0, int(k)), len(allowed))
+    if k_eff == 0:
+        return [], 0.0
+
+    r = np.ones(n, dtype=np.float64)
+    dd = np.zeros(n, dtype=np.float64)
+    for u in allowed:
+        dd[u] = sum(float(G[u][w].get("weight", 0.1)) for w in G.successors(u))
+
+    heap: List[Tuple[float, int]] = [(-dd[u], int(u)) for u in allowed]
+    heapq.heapify(heap)
+    chosen: List[int] = []
+    chosen_set: set[int] = set()
+
+    def _dec_target(target_v: int, old_r: float, new_r: float) -> None:
+        diff = old_r - new_r
+        if diff <= 1e-12:
+            return
+        for pred in G.predecessors(target_v):
+            if pred in allowed and pred not in chosen_set:
+                dd[pred] -= float(G[pred][target_v].get("weight", 0.1)) * diff
+
+    while len(chosen) < k_eff and heap:
+        neg_val, u = heapq.heappop(heap)
+        if u in chosen_set:
+            continue
+        if abs(-neg_val - dd[u]) > 1e-9:
+            heapq.heappush(heap, (-dd[u], u))
+            continue
+        chosen.append(u)
+        chosen_set.add(u)
+        if r[u] > 0.0:
+            old_ru = float(r[u])
+            r[u] = 0.0
+            _dec_target(u, old_ru, 0.0)
+        for w in G.successors(u):
+            if w in chosen_set or r[w] <= 0.0:
+                continue
+            p_uw = float(G[u][w].get("weight", 0.1))
+            old_rw = float(r[w])
+            new_rw = old_rw * max(0.0, 1.0 - p_uw)
+            r[w] = new_rw
+            _dec_target(w, old_rw, new_rw)
+
+    return chosen, time.perf_counter() - t0
+
+
+def celf_pp_seeds(
+    G: nx.DiGraph,
+    k: int,
+    mc_sims: int = 100,
+    seed: int = 42,
+    candidate_limit: int | None = None,
+    simulator=None,
+    eligible_nodes: Optional[List[int]] = None,
+) -> Tuple[List[int], float, Dict[str, int]]:
+    """
+    CELF++ (Goyal, Lu, Lakshmanan, WWW 2011) exploiting submodularity lookahead
+    with `prev_best` caching over fixed live-edge worlds (`FastICGraph`/`FastLTGraph`).
+    """
+    t0 = time.perf_counter()
+    ic = simulator if simulator is not None else FastICGraph(G)
+    nodes = list(G.nodes()) if eligible_nodes is None else [int(u) for u in eligible_nodes if G.has_node(u)]
+
+    if candidate_limit is not None and len(nodes) > candidate_limit:
+        one_hop = {
+            u: sum(float(G[u][v].get("weight", 0.1)) for v in G.successors(u))
+            for u in nodes
+        }
+        two_hop = {
+            u: one_hop[u]
+            + sum(float(G[u][v].get("weight", 0.1)) * one_hop.get(v, 0.0) for v in G.successors(u))
+            for u in nodes
+        }
+        nodes = sorted(nodes, key=lambda u: two_hop[u], reverse=True)[:candidate_limit]
+
+    if not isinstance(ic, (FastICGraph, FastLTGraph)):
+        return celf_seeds(G, k, mc_sims=mc_sims, seed=seed, candidate_limit=candidate_limit, simulator=simulator, eligible_nodes=eligible_nodes)
+
+    worlds = list(live_worlds(ic, mc_sims, seed))
+    covered = [set() for _ in worlds]
+    reach_cache = {}
+    for u in nodes:
+        r_u = []
+        for world in worlds:
+            r_u.append(frozenset(int(x) for x in breadth_first_order(world, u, return_predecessors=False)))
+        reach_cache[int(u)] = r_u
+
+    def marginal_over(u: int, extra_sets: Optional[List[frozenset]] = None) -> float:
+        r_u = reach_cache[u]
+        gain = 0
+        if extra_sets is None:
+            for w_idx, active in enumerate(covered):
+                if u not in active:
+                    gain += len(r_u[w_idx] - active)
+        else:
+            for w_idx, (active, ex) in enumerate(zip(covered, extra_sets)):
+                if u not in active and u not in ex:
+                    gain += len(r_u[w_idx] - active - ex)
+        return gain / mc_sims
+
+    # Heap entries: (-mg1, flag, u, mg2, prev_best)
+    # Using [ -mg1, u, flag, mg2, prev_best ] cleanly
+    heap: List[Tuple[float, int, int, float, Optional[int]]] = []
+    mc_evals = 0
+    best_u: Optional[int] = None
+    for u in nodes:
+        iu = int(u)
+        mg1 = marginal_over(iu)
+        mc_evals += 1
+        if best_u is None:
+            mg2 = 0.0
+            pb = None
+            best_u = iu
+        else:
+            mg2 = marginal_over(iu, reach_cache[best_u])
+            mc_evals += 1
+            pb = best_u
+        heapq.heappush(heap, (-mg1, iu, 0, mg2, pb))
+        if best_u is not None and iu != best_u and mg1 > 0:
+            # Track running best in initial scan
+            pass
+
+    # Standard WWW'11 CELF++ loop tracking last_seed & cur_best
+    seeds: List[int] = []
+    last_seed: Optional[int] = None
+    cur_best: Optional[int] = None
+    cur_best_gain = -1.0
+    for item in heap:
+        if -item[0] > cur_best_gain:
+            cur_best_gain = -item[0]
+            cur_best = item[1]
+    k_eff = min(k, len(nodes))
+
+    while len(seeds) < k_eff and heap:
+        neg_mg1, u, flag, mg2, pb = heapq.heappop(heap)
+        if flag == len(seeds):
+            for w_idx, active in enumerate(covered):
+                active.update(reach_cache[u][w_idx])
+            seeds.append(u)
+            last_seed = u
+            cur_best = None
+            cur_best_gain = -1.0
+            continue
+        if pb == last_seed and pb is not None and flag == len(seeds) - 1:
+            # Reuse lookahead mg2 directly!
+            mg1 = mg2
+            new_pb = cur_best
+            mg2_new = marginal_over(u, reach_cache[new_pb]) if (new_pb is not None and new_pb != u) else mg1
+            if new_pb is not None and new_pb != u:
+                mc_evals += 1
+        else:
+            mg1 = marginal_over(u)
+            mc_evals += 1
+            new_pb = cur_best
+            mg2_new = marginal_over(u, reach_cache[new_pb]) if (new_pb is not None and new_pb != u) else mg1
+            if new_pb is not None and new_pb != u:
+                mc_evals += 1
+        if mg1 > cur_best_gain:
+            cur_best_gain = mg1
+            cur_best = u
+        heapq.heappush(heap, (-mg1, u, len(seeds), mg2_new, new_pb))
+
+    return seeds, time.perf_counter() - t0, {"mc_evaluations": mc_evals, "candidates_considered": len(nodes)}
+
+
 def celf_seeds(
     G: nx.DiGraph,
     k: int,

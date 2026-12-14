@@ -77,6 +77,19 @@ def _ensure_lib() -> ctypes.CDLL:
     ]
     lib.paired_spread_csr_eval.restype = None
 
+    lib.opim_c_csr_solve.argtypes = [
+        ctypes.c_int32, i64p, i32p, f32p,
+        ctypes.c_int32, ctypes.c_double, ctypes.c_uint64, ctypes.c_int32, ctypes.c_int32, i32p, f64p,
+    ]
+    lib.opim_c_csr_solve.restype = ctypes.c_int32
+
+    lib.confidence_rr_solve.argtypes = [
+        ctypes.c_int32, i64p, i32p, f32p,
+        i32p, ctypes.c_int32, ctypes.c_int32, ctypes.c_double, ctypes.c_uint64, ctypes.c_int32, ctypes.c_int32,
+        i32p, i32p, f64p,
+    ]
+    lib.confidence_rr_solve.restype = ctypes.c_int32
+
     _LIB = lib
     return lib
 
@@ -329,26 +342,35 @@ def structural_shortlist(
             (csr_reverse_pagerank(rev_csr), size),
         ]
     else:
+        size = min(count, max(300, k))
+        q1 = size // 2
+        q2 = size // 4
+        q3 = size - q1 - q2
         goals = [
-            (two_hop, 150),
-            (csr_weighted_degree_scores(fwd_csr), 225),
-            (csr_reverse_pagerank(rev_csr), 300),
+            (two_hop, q1),
+            (csr_weighted_degree_scores(fwd_csr), q1 + q2),
+            (csr_reverse_pagerank(rev_csr), size),
         ]
 
     picked: Dict[int, None] = {}
     for idx_src, (scores, goal) in enumerate(goals):
         if len(picked) >= count:
             break
-        target_goal = goal if adaptive_pool else (len(picked) + [150, 75, 75][idx_src])
+        target_goal = min(count, goal) if adaptive_pool or size != 300 else min(count, len(picked) + [q1, q2, q3][idx_src])
         if len(picked) >= target_goal:
             continue
         vals = np.where(allowed, scores, -np.inf)
-        scan = min(count, target_goal + 32)
+        scan = min(count, target_goal + 64)
         top = np.argpartition(-vals, scan - 1)[:scan]
         for u in top[np.argsort(-vals[top], kind="stable")]:
             picked[int(u)] = None
             if len(picked) >= target_goal or len(picked) >= count:
                 break
+        if len(picked) < target_goal and scan < count:
+            for u in np.argsort(-vals, kind="stable"):
+                picked[int(u)] = None
+                if len(picked) >= target_goal or len(picked) >= count:
+                    break
     return list(picked), ratio
 
 
@@ -519,3 +541,192 @@ def adaptive_structural_rr_v2_seeds(
         "rr_sec": float(rr_sec),
         "verification_sec": float(verif_sec),
     }
+
+
+def opim_c_csr_seeds(
+    rev_csr: csr_matrix,
+    k: int,
+    eps: float = 0.15,
+    seed: int = 42,
+    max_rr_per_bank: int = 60000,
+    num_threads: int = 8,
+) -> Tuple[List[int], float, Dict[str, float]]:
+    """
+    OPIM-C (Tang et al., SIGMOD 2018) on zero-copy C++ CSR with two independent RR banks,
+    Chernoff lower/upper bounds, and progressive (1 - 1/e - eps) stopping.
+    """
+    n = int(rev_csr.shape[0])
+    if n <= 0 or k <= 0:
+        return [], 0.0, {"rr_sets": 0, "sigma_lower": 0.0, "sigma_upper": 0.0, "ratio": 0.0}
+    k_eff = min(k, n)
+    lib = _ensure_lib()
+    indptr, indices, data = _csr_ptrs(rev_csr)
+    out_arr = np.full(k_eff, -1, dtype=np.int32)
+    bounds = np.zeros(4, dtype=np.float64)
+    t0 = time.perf_counter()
+    rr_total = lib.opim_c_csr_solve(
+        n,
+        indptr.ctypes.data_as(ctypes.POINTER(ctypes.c_int64)),
+        indices.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
+        data.ctypes.data_as(ctypes.POINTER(ctypes.c_float)),
+        int(k_eff),
+        float(eps),
+        int(seed),
+        int(max_rr_per_bank),
+        int(num_threads),
+        out_arr.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
+        bounds.ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
+    )
+    elapsed = time.perf_counter() - t0
+    sl, su = float(bounds[2]), float(bounds[3])
+    return [int(x) for x in out_arr.tolist() if int(x) >= 0], elapsed, {
+        "rr_sets": int(rr_total),
+        "rr_bank1": int(bounds[0]),
+        "rr_bank2": int(bounds[1]),
+        "sigma_lower": sl,
+        "sigma_upper": su,
+        "approx_ratio": (sl / su) if su > 0 else 0.0,
+    }
+
+
+def confidence_adaptive_rr_seeds(
+    fwd_csr: csr_matrix,
+    rev_csr: Optional[csr_matrix] = None,
+    k: int = 20,
+    eligible: Optional[Sequence[int]] = None,
+    eps: float = 0.15,
+    seed: int = 42,
+    cap_per_bank: int = 40000,
+    num_threads: int = 8,
+    adaptive_pool: bool = True,
+) -> Tuple[List[int], float, Dict[str, object]]:
+    """
+    Zero-MC Confidence-Aware Adaptive Structural-RR: uses two disjoint C++ candidate-restricted
+    RR stores (`bank1` for greedy + `refine.hpp` swaps, `bank2` for independent swap verification
+    and OPIM-style Chernoff confidence stopping) without any forward Monte Carlo passes.
+    """
+    t0 = time.perf_counter()
+    if k <= 0 or fwd_csr.shape[0] <= 0:
+        return [], 0.0, {"pool": 0, "rr_sets": 0}
+    if rev_csr is None:
+        rev_csr = fwd_csr.T.tocsr().astype(np.float32)
+        rev_csr.sort_indices()
+    t_prep0 = time.perf_counter()
+    pool, ratio = structural_shortlist(fwd_csr, rev_csr, k=k, eligible=eligible, adaptive_pool=adaptive_pool)
+    prep_sec = time.perf_counter() - t_prep0
+    k_eff = min(k, len(pool))
+    if k_eff <= 0:
+        return [], time.perf_counter() - t0, {"pool": 0, "rr_sets": 0, "prep_sec": prep_sec}
+
+    lib = _ensure_lib()
+    cand_arr = np.ascontiguousarray(pool, dtype=np.int32)
+    out_arr = np.full(k_eff, -1, dtype=np.int32)
+    stats = np.zeros(5, dtype=np.int32)
+    bounds = np.zeros(3, dtype=np.float64)
+    indptr, indices, data = _csr_ptrs(rev_csr)
+
+    t_rr0 = time.perf_counter()
+    rr_total = lib.confidence_rr_solve(
+        int(rev_csr.shape[0]),
+        indptr.ctypes.data_as(ctypes.POINTER(ctypes.c_int64)),
+        indices.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
+        data.ctypes.data_as(ctypes.POINTER(ctypes.c_float)),
+        cand_arr.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
+        int(len(cand_arr)),
+        int(k_eff),
+        float(eps),
+        int(seed),
+        int(cap_per_bank),
+        int(num_threads),
+        out_arr.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
+        stats.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
+        bounds.ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
+    )
+    rr_sec = time.perf_counter() - t_rr0
+    if rr_total <= 0:
+        raise RuntimeError("confidence_rr_solve failed")
+    return [int(x) for x in out_arr.tolist() if int(x) >= 0], time.perf_counter() - t0, {
+        "pool": int(len(cand_arr)),
+        "pool_ratio": float(ratio),
+        "rr_sets": int(rr_total),
+        "rr_bank1": int(stats[0]),
+        "rr_bank2": int(stats[1]),
+        "c2_before": int(stats[2]),
+        "c2_after": int(stats[3]),
+        "swaps_accepted": int(stats[4]),
+        "sigma_lower": float(bounds[0]),
+        "sigma_upper": float(bounds[1]),
+        "approx_ratio": float(bounds[2]),
+        "prep_sec": float(prep_sec),
+        "rr_sec": float(rr_sec),
+    }
+
+
+def degree_discount_csr_seeds(
+    fwd_csr: csr_matrix,
+    rev_csr: csr_matrix,
+    k: int,
+    eligible: Optional[Sequence[int]] = None,
+) -> Tuple[List[int], float]:
+    """
+    Fast CSR weighted Degree Discount (Chen et al., KDD 2009 weighted extension)
+    supporting million-node graphs in sub-second time.
+    """
+    import heapq
+
+    t0 = time.perf_counter()
+    n = int(fwd_csr.shape[0])
+    if n <= 0 or k <= 0:
+        return [], 0.0
+    allowed = np.ones(n, dtype=bool)
+    if eligible is not None:
+        allowed[:] = False
+        for u in eligible:
+            ui = int(u)
+            if 0 <= ui < n:
+                allowed[ui] = True
+    k_eff = min(int(k), int(allowed.sum()))
+    if k_eff == 0:
+        return [], 0.0
+
+    dd = np.asarray(fwd_csr.sum(axis=1)).ravel().astype(np.float64)
+    r = np.ones(n, dtype=np.float64)
+    fwd_indptr, fwd_idx, fwd_p = fwd_csr.indptr, fwd_csr.indices, fwd_csr.data
+    rev_indptr, rev_idx, rev_p = rev_csr.indptr, rev_csr.indices, rev_csr.data
+
+    heap = [(-float(dd[u]), int(u)) for u in np.flatnonzero(allowed)]
+    heapq.heapify(heap)
+    chosen: List[int] = []
+    chosen_set: set[int] = set()
+
+    def _dec_target(v: int, old_r: float, new_r: float) -> None:
+        diff = old_r - new_r
+        if diff <= 1e-12:
+            return
+        for e in range(int(rev_indptr[v]), int(rev_indptr[v + 1])):
+            pred = int(rev_idx[e])
+            if allowed[pred] and pred not in chosen_set:
+                dd[pred] -= float(rev_p[e]) * diff
+
+    while len(chosen) < k_eff and heap:
+        neg_val, u = heapq.heappop(heap)
+        if u in chosen_set:
+            continue
+        if abs(-neg_val - dd[u]) > 1e-9:
+            heapq.heappush(heap, (-float(dd[u]), u))
+            continue
+        chosen.append(u)
+        chosen_set.add(u)
+        if r[u] > 0.0:
+            old_ru = float(r[u])
+            r[u] = 0.0
+            _dec_target(u, old_ru, 0.0)
+        for e in range(int(fwd_indptr[u]), int(fwd_indptr[u + 1])):
+            w = int(fwd_idx[e])
+            if w not in chosen_set and r[w] > 0.0:
+                old_rw = float(r[w])
+                new_rw = old_rw * max(0.0, 1.0 - float(fwd_p[e]))
+                r[w] = new_rw
+                _dec_target(w, old_rw, new_rw)
+
+    return chosen, time.perf_counter() - t0

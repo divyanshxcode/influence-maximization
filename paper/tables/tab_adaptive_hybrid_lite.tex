@@ -1,4 +1,4 @@
-% Run-ID: 20261214_131800Z_master_conference_revision
+% Run-ID: 20261214_150500Z_master_conference_revision
 \begin{table*}[t]
 \centering
 \caption{Adaptive Overlap-Aware Block Selection, \texttt{GLIE-GT Hybrid} Neural Filtering, and Lightweight Distillation (\texttt{GLIE-GT-Lite}, \GlieGtLiteParams{} params vs.\ Full \GlieGtParams{} params).}
@@ -11,21 +11,21 @@
 \multicolumn{8}{l}{\textit{(a) Adaptive Overlap-Aware Block Sizing ($\rho\le 0.25$) vs.\ Fixed $b\in\{4,8\}$ on Dynamic Windows and Static Graphs}} \\
 Benchmark & Metric & $b=1$ & $b=4$ (Ret.\,\%) & $b=8$ (Ret.\,\%) & Adaptive (Ret.\,\%) & Block Schedule $b_t$ & Speedup \\
 \midrule
-\texttt{CollegeMsg W2} (Hard Failure) & Spread (Ret) & 276.34 & 234.44 (84.8\%) & 214.72 (77.7\%) & \textbf{276.34 (100.0\%)} & \texttt{[2,1,1,2,1,1,1,1,1,1,1,1,1]} & 1.17$\times$ \\
+\texttt{CollegeMsg W2} (Hard Failure) & Spread (Ret) & 276.34 & 234.44 (84.8\%) & 214.72 (77.7\%) & \textbf{276.34 (100.0\%)} & \texttt{[2,1,1,2,1,1,1,1,1,1,1,1,1]} & 1.16$\times$ \\
 \texttt{CollegeMsg W3} & Spread (Ret) & 195.44 & 195.25 (99.9\%) & 169.30 (86.6\%) & \textbf{195.44 (100.0\%)} & \texttt{[1,3,1,1,1,1,1,1,1,1,1,1,1]} & 1.13$\times$ \\
 \texttt{email-Eu-core W2} & Spread (Ret) & 247.43 & 246.99 (99.8\%) & 230.24 (93.0\%) & \textbf{247.43 (100.0\%)} & \texttt{[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]} & 0.99$\times$ \\
-\texttt{ego-Facebook} ($k=20$) & Spread (Ret) & 1184.14 & 1185.35 (100.1\%) & 1147.12 (96.9\%) & 1184.14 (100.0\%) & \texttt{[1,3,3,2,1,1,1,1,...]} & 1.45$\times$ \\
-\texttt{CA-GrQc} ($k=20$) & Spread (Ret) & 353.48 & 346.54 (98.0\%) & 344.17 (97.4\%) & 348.40 (98.6\%) & \texttt{[4,8,1,3,4]} & 3.84$\times$ \\
+\texttt{ego-Facebook} ($k=20$) & Spread (Ret) & 1184.14 & 1185.35 (100.1\%) & 1147.12 (96.9\%) & 1184.14 (100.0\%) & \texttt{[1,3,1,2,1,1,1,1,...]} & 1.34$\times$ \\
+\texttt{CA-GrQc} ($k=20$) & Spread (Ret) & 353.48 & 346.54 (98.0\%) & 344.17 (97.4\%) & 349.90 (99.0\%) & \texttt{[4,2,2,6,2,3,1]} & 2.83$\times$ \\
 \midrule
 \multicolumn{8}{l}{\textit{(b) \texttt{GLIE-GT Hybrid} ($k=100$ Neural Filter + CELF) \& \texttt{GLIE-GT-Lite} (Spread vs.\ CELF-Distilled) on Static Benchmarks ($k=20$)}} \\
 Static Graph & \texttt{Deg-100+CELF} & \texttt{FW-CELF} & \texttt{IMM (C++)} & \texttt{Hybrid (k=100)} & \texttt{Lite-Spread} & \texttt{Lite-Distilled} & Lite Speedup \\
 \midrule
-\texttt{ego-Facebook} & 1091.63 (0.79s) & 1206.10 (1.40s) & 1206.80 (0.40s) & \textbf{1207.83} (2.47s) & 1193.17 (6.72s) & 1193.17 (5.65s) & 2.46$\times$ \\
-\texttt{Wiki-Vote} & 455.05 (0.41s) & 455.05 (0.66s) & 453.41 (0.07s) & 443.65 (1.40s) & \textbf{455.47} (5.54s) & \textbf{455.47} (5.50s) & 2.90$\times$ \\
-\texttt{CA-HepTh} & 487.86 (0.57s) & 487.86 (0.86s) & \textbf{489.44} (0.06s) & 488.61 (1.46s) & 473.45 (0.81s) & 476.97 (0.86s) & 3.67$\times$ \\
-\texttt{CA-GrQc} & 285.73 (0.39s) & 359.12 (0.53s) & 359.72 (0.05s) & \textbf{359.87} (0.87s) & 349.08 (0.72s) & 340.17 (0.43s) & 2.46$\times$ \\
+\texttt{ego-Facebook} & 1091.63 (0.88s) & 1206.10 (1.34s) & 1206.80 (0.30s) & \textbf{1207.83} (2.04s) & 1193.17 (7.36s) & 1193.17 (6.53s) & 2.62$\times$ \\
+\texttt{Wiki-Vote} & 455.05 (0.39s) & 455.05 (0.64s) & 453.41 (0.06s) & 443.65 (1.24s) & \textbf{455.47} (5.40s) & \textbf{455.47} (5.46s) & 2.95$\times$ \\
+\texttt{CA-HepTh} & 487.86 (0.55s) & 487.86 (0.84s) & \textbf{489.44} (0.06s) & 488.61 (1.46s) & 482.96 (1.54s) & 486.23 (1.27s) & 2.61$\times$ \\
+\texttt{CA-GrQc} & 285.73 (0.40s) & 359.12 (0.51s) & 359.72 (0.05s) & \textbf{359.87} (0.87s) & 350.78 (0.87s) & 350.44 (0.76s) & 2.72$\times$ \\
 \midrule
-\multicolumn{8}{l}{\textit{(c) Synthetic Val Ablation (No Real Leakage):} tau=0.10,h1: 100.0\% (0.07s) | tau=0.25,h1: 99.7\% (0.06s) | tau=0.40,h1: 99.4\% (0.05s) | tau=0.60,h1: 99.5\% (0.03s) | tau=0.25,h1,lam=0.15: 100.1\% (0.06s) | tau=0.25,h2,lam=0.15: 89.6\% (0.08s)} \\
+\multicolumn{8}{l}{\textit{(c) Synthetic Val Ablation (No Real Leakage):} tau=0.10,h1: 100.0\% (0.07s) | tau=0.25,h1: 99.7\% (0.06s) | tau=0.40,h1: 99.5\% (0.05s) | tau=0.60,h1: 99.5\% (0.04s) | tau=0.25,h1,lam=0.15: 100.1\% (0.06s) | tau=0.25,h2,lam=0.15: 89.6\% (0.07s)} \\
 \bottomrule
 \end{tabular}}
 \end{table*}

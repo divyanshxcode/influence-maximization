@@ -168,16 +168,28 @@ class FastLTGraph:
 
 class TimeRespectingICGraph:
     """
-    Time-respecting chronological IC simulator over a sorted event stream (u, v, ts).
-    A node u activated at time t_u can infect v only on future events (u, v, ts) with ts >= t_u.
-    Supports injected seed schedules at snapshot boundaries {injection_time: [global_node_ids]}.
+    Time-respecting chronological IC simulator over a canonically sorted event stream (u, v, ts).
+    Simultaneous-timestamp propagation rule: edge activations induced at timestamp t
+    take effect strictly at later timestamps (tau > t), while seed injections at
+    t_inj <= t may trigger out-edges starting at t. Events sharing identical
+    timestamps are canonically ordered by (ts, u, v), ensuring complete invariance to
+    input edge list permutations.
     """
 
     def __init__(self, num_nodes: int, events: Sequence[Tuple[int, int, int]], edge_prob: float = 0.15):
         self.num_nodes = int(num_nodes)
-        self.src = np.array([e[0] for e in events], dtype=np.int32)
-        self.dst = np.array([e[1] for e in events], dtype=np.int32)
-        self.ts = np.array([e[2] for e in events], dtype=np.int64)
+        if events:
+            src_raw = np.array([int(e[0]) for e in events], dtype=np.int32)
+            dst_raw = np.array([int(e[1]) for e in events], dtype=np.int32)
+            ts_raw = np.array([int(e[2]) for e in events], dtype=np.int64)
+            order = np.lexsort((dst_raw, src_raw, ts_raw))
+            self.src = src_raw[order]
+            self.dst = dst_raw[order]
+            self.ts = ts_raw[order]
+        else:
+            self.src = np.empty(0, dtype=np.int32)
+            self.dst = np.empty(0, dtype=np.int32)
+            self.ts = np.empty(0, dtype=np.int64)
         self.edge_prob = float(edge_prob)
 
     def estimate_spread(
@@ -186,19 +198,28 @@ class TimeRespectingICGraph:
         mc_sims: int = 300,
         seed: int = 42,
     ) -> Tuple[float, float]:
-        """Return (5-seed/trial mean, std) over `mc_sims` chronological stream passes."""
+        """Return (mean, std) over `mc_sims` order-invariant chronological stream passes."""
         rng = np.random.default_rng(seed)
-        # Pre-sort injections by timestamp
         ordered_sched = sorted(schedule, key=lambda x: x[0])
         counts = np.empty(mc_sims, dtype=np.float64)
         n_events = self.src.shape[0]
+        inf_t = np.iinfo(np.int64).max
+
+        # Precompute unique timestamp slices so simultaneous events read a frozen active state.
+        if n_events > 0:
+            change_pts = np.flatnonzero(self.ts[1:] != self.ts[:-1]) + 1
+            batch_starts = np.concatenate(([0], change_pts))
+            batch_ends = np.concatenate((change_pts, [n_events]))
+        else:
+            batch_starts = np.empty(0, dtype=np.int64)
+            batch_ends = np.empty(0, dtype=np.int64)
 
         for trial in range(mc_sims):
-            active_time = np.full(self.num_nodes, np.iinfo(np.int64).max, dtype=np.int64)
+            active_time = np.full(self.num_nodes, inf_t, dtype=np.int64)
             sched_ptr = 0
             rolls = rng.random(n_events)
-            for idx in range(n_events):
-                t_cur = int(self.ts[idx])
+            for b_start, b_end in zip(batch_starts, batch_ends):
+                t_cur = int(self.ts[b_start])
                 while sched_ptr < len(ordered_sched) and ordered_sched[sched_ptr][0] <= t_cur:
                     t_inj, s_nodes = ordered_sched[sched_ptr]
                     for s in s_nodes:
@@ -207,11 +228,14 @@ class TimeRespectingICGraph:
                             active_time[si] = t_inj
                     sched_ptr += 1
 
-                u = int(self.src[idx])
-                if active_time[u] <= t_cur:
-                    v = int(self.dst[idx])
-                    if active_time[v] > t_cur and rolls[idx] < self.edge_prob:
-                        active_time[v] = t_cur
+                # Snapshot active sources prior to any same-timestamp edge activations.
+                was_active = active_time <= t_cur
+                for idx in range(int(b_start), int(b_end)):
+                    u = int(self.src[idx])
+                    if was_active[u]:
+                        v = int(self.dst[idx])
+                        if active_time[v] > t_cur and rolls[idx] < self.edge_prob:
+                            active_time[v] = t_cur
 
             while sched_ptr < len(ordered_sched):
                 t_inj, s_nodes = ordered_sched[sched_ptr]
@@ -221,6 +245,6 @@ class TimeRespectingICGraph:
                         active_time[si] = t_inj
                 sched_ptr += 1
 
-            counts[trial] = float(np.sum(active_time < np.iinfo(np.int64).max))
+            counts[trial] = float(np.sum(active_time < inf_t))
 
         return float(np.mean(counts)), float(np.std(counts))

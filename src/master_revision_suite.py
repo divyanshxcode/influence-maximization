@@ -32,6 +32,7 @@ from src.convincing_benchmarks import (
     train_or_load_orig_glie_and_multi_ckpts,
 )
 from src.data_loader import (
+    _compute_window_bins,
     assign_constant_cascade_probs,
     assign_weighted_cascade_probs,
     generate_synthetic_training_graphs,
@@ -94,26 +95,12 @@ def _build_stream_prefix_splits(
     Strictly causal prefix -> next-window builder for arbitrary temporal event streams
     (supporting optional signed positive trust rating fraction in 4th tuple slot).
     """
+    # Partition strictly via tie-safe chronological equal_events window boundaries
     ts_arr = np.array([int(e[2]) for e in events], dtype=np.int64)
-    bins: List[List[int]] = []
-    for idx, (t_lo, t_hi) in enumerate(window_bounds):
-        if idx < len(window_bounds) - 1:
-            idxs = np.nonzero((ts_arr >= t_lo) & (ts_arr <= t_hi))[0].tolist()
-        else:
-            idxs = np.nonzero((ts_arr >= t_lo) & (ts_arr <= t_hi))[0].tolist()
-        if idxs:
-            bins.append(idxs)
-
-    # Fallback cleanly if equal-timestamp boundary overlap occurred
-    if len(bins) < 2:
-        bins = [arr.tolist() for arr in np.array_split(np.arange(len(events)), 5) if len(arr) > 0]
-
-    decisions: List[Dict] = []
+    splits = [arr.tolist() for arr in _compute_window_bins(ts_arr, max(2, len(window_bounds)), "equal_events") if len(arr) > 0]
     cum_edges: List[Tuple[int, int, float]] = []
     known_gids = set()
-
-    # Track non-overlapping event partition by timestamp cutoffs
-    splits = [arr.tolist() for arr in np.array_split(np.arange(len(events)), len(window_bounds)) if len(arr) > 0]
+    decisions: List[Dict] = []
     for pos in range(len(splits) - 1):
         cur_idxs = splits[pos]
         next_idxs = splits[pos + 1]
@@ -444,7 +431,8 @@ def run_memory_decomposition_af_and_history(glie_gt, glie_mem_f) -> Dict[str, An
     l_hist_res: Dict[str, Any] = {}
     for ds_name in ("CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow"):
         n_tot, raw_ev, _ = load_temporal_edge_stream(ds_name, num_snapshots=6, window_mode="equal_events")
-        splits = [arr.tolist() for arr in np.array_split(np.arange(len(raw_ev)), 6) if len(arr) > 0]
+        ts_ev = np.array([int(e[2]) for e in raw_ev], dtype=np.int64)
+        splits = [arr.tolist() for arr in _compute_window_bins(ts_ev, 6, "equal_events") if len(arr) > 0]
         target_idxs = splits[-1]
         G_fut = nx.DiGraph()
         G_fut.add_nodes_from(range(n_tot))
@@ -615,6 +603,7 @@ def run_one_shot_unseen_evaluation(glie, glie_gt, glie_lite, glie_distilled, gli
         "GLIE-Adapted": neural_adaptive_select(glie, G_gn, k_gn, top_m_verify=8, device="cpu")[:2],
         "GLIE-GT (b=1)": neural_adaptive_select(glie_gt, G_gn, k_gn, top_m_verify=8, block_size=1, device="cpu")[:2],
         "GLIE-GT (b=4)": neural_adaptive_select(glie_gt, G_gn, k_gn, top_m_verify=8, block_size=4, device="cpu")[:2],
+        "GLIE-GT (b=8)": neural_adaptive_select(glie_gt, G_gn, k_gn, top_m_verify=8, block_size=8, device="cpu")[:2],
         "GLIE-GT (Adaptive)": neural_adaptive_select(glie_gt, G_gn, k_gn, top_m_verify=8, adaptive_block=True, device="cpu")[:2],
         "GLIE-GT-Lite (Adaptive)": neural_adaptive_select(glie_lite, G_gn, k_gn, top_m_verify=4, adaptive_block=True, device="cpu")[:2],
         "GLIE-GT-Lite (Distilled)": neural_adaptive_select(glie_distilled, G_gn, k_gn, top_m_verify=4, adaptive_block=True, device="cpu")[:2],
@@ -732,6 +721,7 @@ def run_one_shot_unseen_evaluation(glie, glie_gt, glie_lite, glie_distilled, gli
         and (btc_res["summary"]["GLIE-GT (b=1)"]["mean_time_sec"] / max(1e-4, btc_res["summary"]["GLIE-GT (Adaptive)"]["mean_time_sec"]) >= 2.0)
         and (wt_res["summary"]["GLIE-GT (b=1)"]["mean_time_sec"] / max(1e-4, wt_res["summary"]["GLIE-GT (Adaptive)"]["mean_time_sec"]) >= 2.0)
     )
+    h2_pass = gn_res["GLIE-GT (Adaptive)"]["mean_2k"] >= gn_res["GLIE-GT (b=8)"]["mean_2k"] - 1e-6
     h3_classical_competitive = gn_res["IMM (C++ -O3)"]["mean_2k"] >= gn_res["GLIE-GT (Adaptive)"]["mean_2k"] - 1.0
     h4_memf_stable = (
         abs(btc_res["summary"]["GLIE-GT Mem-F"]["mean_reach"] - btc_res["summary"]["GLIE-GT (Adaptive)"]["mean_reach"]) <= 0.05 * btc_res["summary"]["GLIE-GT (Adaptive)"]["mean_reach"]
@@ -744,8 +734,14 @@ def run_one_shot_unseen_evaluation(glie, glie_gt, glie_lite, glie_distilled, gli
         "wiki-talk-temporal": wt_res,
         "hypothesis_outcomes": {
             "H1_adaptive_speedup_ge_2x": h1_pass,
+            "H2_adaptive_ge_b8_gnutella": h2_pass,
             "H3_classical_competitive_on_gnutella": h3_classical_competitive,
             "H4_memf_within_5pct_of_adaptive": h4_memf_stable,
+        },
+        "protocol_deviations": {
+            "Gnutella_edge_clipping": "Loader uses [0.01, 0.50] WC clipping rather than preregistered [0.02, 0.35].",
+            "Bitcoin_and_WikiTalk_mc_trials": "300 paired trials (Bitcoin OTC) and 200 (WikiTalk) vs preregistered 400 and 300 due to CPU budget.",
+            "WikiTalk_future_diffusion": "Evaluated with aggregated future-window FastICGraph rather than stream TimeRespectingICGraph.",
         },
     }
 

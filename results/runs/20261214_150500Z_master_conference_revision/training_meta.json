@@ -1,0 +1,73 @@
+{
+  "offline_times": {
+    "GLIE": 22.99,
+    "GLIE-GT": 161.58,
+    "GLIE-GT-Lite": 44.0,
+    "GLIE-GT-Lite-RR": 105.1
+  },
+  "extra_ckpts": {},
+  "lite_distill_meta": {
+    "params": 24665,
+    "lite_ckpt": "/Users/kartikey/Documents/coding/btech project/BTP_Phase1_Package/checkpoints/glie_gt_lite.pt",
+    "distilled_ckpt": "/Users/kartikey/Documents/coding/btech project/BTP_Phase1_Package/checkpoints/glie_gt_lite_distilled.pt",
+    "retrained": false
+  },
+  "mem_f_meta": {
+    "params": 129996,
+    "ckpt": "/Users/kartikey/Documents/coding/btech project/BTP_Phase1_Package/checkpoints/glie_gt_mem_f.pt",
+    "retrained": false
+  },
+  "rr_lite_meta": {
+    "model": "glie_gt_lite_rr",
+    "params": 24665,
+    "train_sec": 105.1,
+    "best_val_mae": 4.0679,
+    "val_selection_gain_swap": 0.1208,
+    "val_trap_neural_swap": 166.5875,
+    "val_trap_structural_swap": 166.4667,
+    "loss_weights": [
+      0.4,
+      0.4,
+      0.2
+    ],
+    "epochs": 28,
+    "seed": 42,
+    "ckpt": "/Users/kartikey/Documents/coding/btech project/BTP_Phase1_Package/checkpoints/glie_gt_lite_rr.pt",
+    "retrained": true,
+    "train_graph_count": 53,
+    "val_graph_count": 11,
+    "val_trap_count": 6,
+    "scale_bands": [
+      "100-480",
+      "500-1800",
+      "2000-3800"
+    ],
+    "per_seed_meta": {
+      "42": {
+        "train_sec": 105.1,
+        "best_val_mae": 4.0679,
+        "val_selection_gain_swap": 0.1208
+      },
+      "123": {
+        "train_sec": 102.64,
+        "best_val_mae": 3.8787,
+        "val_selection_gain_swap": 0.3075
+      },
+      "456": {
+        "train_sec": 102.13,
+        "best_val_mae": 3.8694,
+        "val_selection_gain_swap": 1.0108
+      },
+      "789": {
+        "train_sec": 101.25,
+        "best_val_mae": 6.2812,
+        "val_selection_gain_swap": 2.8917
+      },
+      "999": {
+        "train_sec": 102.08,
+        "best_val_mae": 4.19,
+        "val_selection_gain_swap": -0.1142
+      }
+    }
+  }
+}

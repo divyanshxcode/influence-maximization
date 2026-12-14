@@ -1,0 +1,68 @@
+{
+  "CA-GrQc (k=20)": {
+    "b=1": {
+      "mean_2k": 354.72,
+      "std": 1.37,
+      "runtime_sec": 7.937
+    },
+    "b=4_parallel": {
+      "mean_2k": 348.37,
+      "std": 2.2,
+      "diff_vs_b1": -6.35,
+      "runtime_sec": 2.036,
+      "within_block_redundancy_pct": 1.85
+    },
+    "b=4_rescore": {
+      "mean_2k": 348.37,
+      "std": 2.2,
+      "diff_vs_b4": 0.0,
+      "diff_vs_b1": -6.35,
+      "runtime_sec": 3.436,
+      "within_block_redundancy_pct": 1.85
+    }
+  },
+  "CA-GrQc (k=50)": {
+    "b=1": {
+      "mean_2k": 600.52,
+      "std": 2.34,
+      "runtime_sec": 20.012
+    },
+    "b=4_parallel": {
+      "mean_2k": 613.93,
+      "std": 1.97,
+      "diff_vs_b1": 13.41,
+      "runtime_sec": 5.277,
+      "within_block_redundancy_pct": 1.05
+    },
+    "b=4_rescore": {
+      "mean_2k": 613.93,
+      "std": 1.97,
+      "diff_vs_b4": 0.0,
+      "diff_vs_b1": 13.41,
+      "runtime_sec": 8.788,
+      "within_block_redundancy_pct": 1.05
+    }
+  },
+  "ego-Facebook (k=20)": {
+    "b=1": {
+      "mean_2k": 1188.24,
+      "std": 7.42,
+      "runtime_sec": 32.399
+    },
+    "b=4_parallel": {
+      "mean_2k": 1188.32,
+      "std": 7.2,
+      "diff_vs_b1": 0.08,
+      "runtime_sec": 8.183,
+      "within_block_redundancy_pct": 5.98
+    },
+    "b=4_rescore": {
+      "mean_2k": 1191.08,
+      "std": 7.5,
+      "diff_vs_b4": 2.76,
+      "diff_vs_b1": 2.84,
+      "runtime_sec": 13.543,
+      "within_block_redundancy_pct": 5.73
+    }
+  }
+}

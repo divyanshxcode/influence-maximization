@@ -384,6 +384,165 @@ static double max_cover_cand_store(
     return R > 0 ? static_cast<double>(total_covered) / static_cast<double>(R) : 0.0;
 }
 
+static int64_t topk_sum_unpicked(const std::vector<int32_t>& deg, const std::vector<uint8_t>& picked, int32_t k_eff) {
+    std::vector<int32_t> rem;
+    rem.reserve(deg.size());
+    for (size_t i = 0; i < deg.size(); ++i) {
+        if (!picked[i] && deg[i] > 0) rem.push_back(deg[i]);
+    }
+    if (rem.empty() || k_eff <= 0) return 0;
+    size_t take = std::min<size_t>(rem.size(), static_cast<size_t>(k_eff));
+    std::nth_element(rem.begin(), rem.begin() + take - 1, rem.end(), std::greater<int32_t>());
+    int64_t s = 0;
+    for (size_t i = 0; i < take; ++i) s += rem[i];
+    return s;
+}
+
+static double max_cover_full_csr_opim(
+    const FlatRRSets& rr_sets,
+    int32_t n,
+    int32_t k,
+    std::vector<int32_t>& out_seeds,
+    double& out_ub_cov
+) {
+    int32_t R = rr_sets.count();
+    std::vector<int32_t> deg(static_cast<size_t>(n), 0);
+    for (int32_t u : rr_sets.nodes) ++deg[u];
+    std::vector<uint8_t> is_seed(static_cast<size_t>(n), 0);
+    int32_t k_eff = std::min(k, n);
+    int64_t best_ub = topk_sum_unpicked(deg, is_seed, k_eff);
+
+    std::vector<int64_t> n2r_off(static_cast<size_t>(n + 1), 0);
+    for (int32_t u = 0; u < n; ++u) n2r_off[u + 1] = n2r_off[u] + deg[u];
+    std::vector<int32_t> n2r_idx(static_cast<size_t>(n2r_off[n]));
+    std::vector<int64_t> cursor = n2r_off;
+    for (int32_t r = 0; r < R; ++r) {
+        for (int64_t p = rr_sets.off[r]; p < rr_sets.off[r + 1]; ++p) {
+            n2r_idx[cursor[rr_sets.nodes[p]]++] = r;
+        }
+    }
+
+    std::priority_queue<std::pair<int32_t, int32_t>> pq;
+    for (int32_t u = 0; u < n; ++u) {
+        if (deg[u] > 0) pq.push({deg[u], -u});
+    }
+
+    std::vector<uint8_t> covered(static_cast<size_t>(R), 0);
+    out_seeds.clear();
+    out_seeds.reserve(static_cast<size_t>(k_eff));
+    int64_t total_covered = 0;
+
+    while (static_cast<int32_t>(out_seeds.size()) < k_eff && !pq.empty()) {
+        auto top = pq.top();
+        pq.pop();
+        int32_t d_val = top.first;
+        int32_t u = -top.second;
+        if (is_seed[u] || deg[u] != d_val) {
+            if (!is_seed[u] && deg[u] > 0) pq.push({deg[u], -u});
+            continue;
+        }
+        if (deg[u] <= 0) break;
+        out_seeds.push_back(u);
+        is_seed[u] = 1;
+        total_covered += deg[u];
+        for (int64_t idx = n2r_off[u]; idx < n2r_off[u + 1]; ++idx) {
+            int32_t r = n2r_idx[idx];
+            if (!covered[r]) {
+                covered[r] = 1;
+                for (int64_t p = rr_sets.off[r]; p < rr_sets.off[r + 1]; ++p) {
+                    int32_t w = rr_sets.nodes[p];
+                    if (w != u) --deg[w];
+                }
+            }
+        }
+        deg[u] = 0;
+    }
+
+    best_ub = std::min(best_ub, total_covered + topk_sum_unpicked(deg, is_seed, k_eff));
+    for (int32_t u = 0; u < n && static_cast<int32_t>(out_seeds.size()) < k_eff; ++u) {
+        if (!is_seed[u]) {
+            out_seeds.push_back(u);
+            is_seed[u] = 1;
+        }
+    }
+    out_ub_cov = static_cast<double>(best_ub);
+    return R > 0 ? static_cast<double>(total_covered) / static_cast<double>(R) : 0.0;
+}
+
+static int32_t count_full_rr_hits(const FlatRRSets& rr_sets, int32_t n, const std::vector<int32_t>& seeds) {
+    std::vector<uint8_t> mark(static_cast<size_t>(n), 0);
+    for (int32_t u : seeds) {
+        if (u >= 0 && u < n) mark[u] = 1;
+    }
+    int32_t R = rr_sets.count();
+    int32_t hits = 0;
+    for (int32_t r = 0; r < R; ++r) {
+        for (int64_t p = rr_sets.off[r]; p < rr_sets.off[r + 1]; ++p) {
+            if (mark[rr_sets.nodes[p]]) {
+                ++hits;
+                break;
+            }
+        }
+    }
+    return hits;
+}
+
+static double max_cover_cand_store_opim(
+    const CandidateRRStore& store,
+    const int32_t* cands,
+    int32_t k,
+    std::vector<int32_t>& out_seeds,
+    double& out_ub_cov
+) {
+    int32_t R = store.R;
+    int32_t nc = store.num_cands;
+    std::vector<int32_t> deg(static_cast<size_t>(nc), 0);
+    for (int32_t ci = 0; ci < nc; ++ci) deg[ci] = static_cast<int32_t>(store.cand_to_rr[ci].size());
+    std::vector<uint8_t> picked(static_cast<size_t>(nc), 0);
+    int32_t k_eff = std::min(k, nc);
+    int64_t best_ub = topk_sum_unpicked(deg, picked, k_eff);
+
+    std::vector<uint8_t> covered(static_cast<size_t>(R), 0);
+    out_seeds.clear();
+    out_seeds.reserve(static_cast<size_t>(k_eff));
+    int64_t total_covered = 0;
+
+    for (int32_t round = 0; round < k_eff; ++round) {
+        int32_t best_ci = -1;
+        int32_t best_deg = -1;
+        for (int32_t ci = 0; ci < nc; ++ci) {
+            if (!picked[ci] && deg[ci] > best_deg) {
+                best_deg = deg[ci];
+                best_ci = ci;
+            }
+        }
+        if (best_ci < 0 || best_deg <= 0) break;
+        picked[best_ci] = 1;
+        out_seeds.push_back(cands[best_ci]);
+        total_covered += best_deg;
+        for (int32_t r_id : store.cand_to_rr[best_ci]) {
+            if (!covered[r_id]) {
+                covered[r_id] = 1;
+                for (int64_t p = store.rr_off[r_id]; p < store.rr_off[r_id + 1]; ++p) {
+                    int32_t cp = store.rr_cands[p];
+                    if (cp != best_ci && !picked[cp]) --deg[cp];
+                }
+            }
+        }
+        deg[best_ci] = 0;
+    }
+
+    best_ub = std::min(best_ub, total_covered + topk_sum_unpicked(deg, picked, k_eff));
+    for (int32_t ci = 0; ci < nc && static_cast<int32_t>(out_seeds.size()) < k_eff; ++ci) {
+        if (!picked[ci]) {
+            picked[ci] = 1;
+            out_seeds.push_back(cands[ci]);
+        }
+    }
+    out_ub_cov = static_cast<double>(best_ub);
+    return R > 0 ? static_cast<double>(total_covered) / static_cast<double>(R) : 0.0;
+}
+
 static int32_t count_cand_store_hits(
     const CandidateRRStore& bank,
     const std::vector<int32_t>& pos,
@@ -792,6 +951,151 @@ int32_t celf_csr_solve(
         }
     }
     return evals;
+}
+
+int32_t opim_c_csr_solve(
+    int32_t n,
+    const int64_t* rev_off,
+    const int32_t* rev_idx,
+    const float* rev_prob,
+    int32_t k,
+    double eps,
+    uint64_t seed,
+    int32_t max_rr_per_bank,
+    int32_t num_threads,
+    int32_t* out_seeds,
+    double* out_bounds
+) {
+    int32_t k_eff = std::min(k, n);
+    if (k_eff <= 0 || n <= 0 || max_rr_per_bank <= 0) return 0;
+
+    FlatRRSets rr1, rr2;
+    std::vector<int32_t> tmp_seeds;
+    int32_t cur_r = std::min<int32_t>(max_rr_per_bank, std::max<int32_t>(1000, k_eff * 50));
+    int32_t max_steps = std::max<int32_t>(1, static_cast<int32_t>(std::ceil(std::log2(static_cast<double>(max_rr_per_bank) / std::max(1, cur_r)))) + 2);
+    double delta = 1.0 / static_cast<double>(std::max(2, n));
+    double a1 = std::log(3.0 * static_cast<double>(max_steps) / delta);
+    double a2 = a1;
+    double target = (1.0 - std::exp(-1.0)) - eps;
+    uint64_t seed2 = seed ^ 0xA5A5A5A59E3779B9ULL;
+
+    double last_sl = 0.0, last_su = 0.0;
+    while (true) {
+        if (cur_r > rr1.count()) {
+            int32_t extra = cur_r - rr1.count();
+            append_parallel_rr_full(n, rev_off, rev_idx, rev_prob, extra, seed, num_threads, rr1);
+            append_parallel_rr_full(n, rev_off, rev_idx, rev_prob, extra, seed2, num_threads, rr2);
+        }
+        double ub_cov = 0.0;
+        max_cover_full_csr_opim(rr1, n, k_eff, tmp_seeds, ub_cov);
+        int32_t c2 = count_full_rr_hits(rr2, n, tmp_seeds);
+
+        double f_l = std::sqrt(static_cast<double>(c2) + 2.0 * a1 / 9.0) - std::sqrt(a1 / 2.0);
+        double sigma_l = (static_cast<double>(n) / static_cast<double>(rr2.count())) * std::max(0.0, f_l * f_l - a1 / 18.0);
+        double f_u = std::sqrt(ub_cov + a2 / 2.0) + std::sqrt(a2 / 2.0);
+        double sigma_u = (static_cast<double>(n) / static_cast<double>(rr1.count())) * (f_u * f_u);
+        last_sl = sigma_l;
+        last_su = sigma_u;
+        double ratio = sigma_u > 0.0 ? (sigma_l / sigma_u) : 0.0;
+        if (ratio >= target || cur_r >= max_rr_per_bank) {
+            break;
+        }
+        cur_r = std::min<int32_t>(max_rr_per_bank, cur_r * 2);
+    }
+
+    for (int32_t i = 0; i < k_eff; ++i) out_seeds[i] = tmp_seeds[i];
+    if (out_bounds != nullptr) {
+        out_bounds[0] = static_cast<double>(rr1.count());
+        out_bounds[1] = static_cast<double>(rr2.count());
+        out_bounds[2] = last_sl;
+        out_bounds[3] = last_su;
+    }
+    return rr1.count() + rr2.count();
+}
+
+int32_t confidence_rr_solve(
+    int32_t n,
+    const int64_t* rev_off,
+    const int32_t* rev_idx,
+    const float* rev_prob,
+    const int32_t* pool,
+    int32_t c,
+    int32_t k,
+    double eps,
+    uint64_t seed,
+    int32_t cap_per_bank,
+    int32_t num_threads,
+    int32_t* out_seeds,
+    int32_t* out_stats,
+    double* out_bounds
+) {
+    int32_t k_eff = std::min(k, c);
+    if (n <= 0 || k_eff <= 0 || c <= 0 || cap_per_bank <= 0) return -1;
+    std::vector<int32_t> pos(static_cast<size_t>(n), -1);
+    for (int32_t i = 0; i < c; ++i) {
+        if (pool[i] < 0 || pool[i] >= n || pos[pool[i]] != -1) return -2;
+        pos[pool[i]] = i;
+    }
+
+    CandidateRRStore bank1(c), bank2(c);
+    std::vector<int32_t> cur_init, cur_ref;
+    int32_t cur_r = std::min<int32_t>(cap_per_bank, std::max<int32_t>(1500, k_eff * 60));
+    int32_t max_steps = std::max<int32_t>(1, static_cast<int32_t>(std::ceil(std::log2(static_cast<double>(cap_per_bank) / std::max(1, cur_r)))) + 2);
+    double delta = 1.0 / static_cast<double>(std::max(2, n));
+    double a1 = std::log(3.0 * static_cast<double>(max_steps) / delta);
+    double target = (1.0 - std::exp(-1.0)) - eps;
+    uint64_t seed2 = seed ^ 0xA5A5A5A59E3779B9ULL;
+
+    int32_t swaps_accepted = 0, c2_before = 0, c2_after = 0;
+    double last_sl = 0.0, last_su = 0.0;
+    std::vector<int32_t> final_seeds;
+
+    while (true) {
+        if (cur_r > bank1.R) {
+            int32_t extra = cur_r - bank1.R;
+            append_parallel_cand_rr(n, rev_off, rev_idx, rev_prob, pos.data(), extra, seed, num_threads, bank1);
+            append_parallel_cand_rr(n, rev_off, rev_idx, rev_prob, pos.data(), extra, seed2, num_threads, bank2);
+        }
+        double ub_cov = 0.0;
+        max_cover_cand_store_opim(bank1, pool, k_eff, cur_init, ub_cov);
+        cur_ref = cur_init;
+        int32_t rstats[3] = {0, 0, 0};
+        refine(bank1, pool, pos, cur_ref, 2, 2, rstats);
+
+        c2_before = count_cand_store_hits(bank2, pos, cur_init);
+        c2_after = count_cand_store_hits(bank2, pos, cur_ref);
+        bool keep_swap = (rstats[2] > 0) && (c2_after >= c2_before);
+        final_seeds = keep_swap ? cur_ref : cur_init;
+        if (keep_swap) swaps_accepted = rstats[2];
+        int32_t c2_chosen = keep_swap ? c2_after : c2_before;
+
+        double f_l = std::sqrt(static_cast<double>(c2_chosen) + 2.0 * a1 / 9.0) - std::sqrt(a1 / 2.0);
+        double sigma_l = (static_cast<double>(n) / static_cast<double>(bank2.R)) * std::max(0.0, f_l * f_l - a1 / 18.0);
+        double f_u = std::sqrt(ub_cov + a1 / 2.0) + std::sqrt(a1 / 2.0);
+        double sigma_u = (static_cast<double>(n) / static_cast<double>(bank1.R)) * (f_u * f_u);
+        last_sl = sigma_l;
+        last_su = sigma_u;
+        double ratio = sigma_u > 0.0 ? (sigma_l / sigma_u) : 0.0;
+        if (ratio >= target || cur_r >= cap_per_bank) {
+            break;
+        }
+        cur_r = std::min<int32_t>(cap_per_bank, cur_r * 2);
+    }
+
+    for (int32_t i = 0; i < k_eff; ++i) out_seeds[i] = final_seeds[i];
+    if (out_stats != nullptr) {
+        out_stats[0] = bank1.R;
+        out_stats[1] = bank2.R;
+        out_stats[2] = c2_before;
+        out_stats[3] = c2_after;
+        out_stats[4] = swaps_accepted;
+    }
+    if (out_bounds != nullptr) {
+        out_bounds[0] = last_sl;
+        out_bounds[1] = last_su;
+        out_bounds[2] = last_su > 0.0 ? (last_sl / last_su) : 0.0;
+    }
+    return bank1.R + bank2.R;
 }
 
 } // extern "C"
