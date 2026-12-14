@@ -442,6 +442,11 @@ static double max_cover_full_csr_opim(
             continue;
         }
         if (deg[u] <= 0) break;
+        // Tang et al. (SIGMOD 2018, Eq. 6): tighten intermediate OPIM-C upper bound during greedy selection
+        size_t s_cnt = out_seeds.size();
+        if (n <= 50000 || s_cnt <= 4 || (s_cnt & (s_cnt - 1)) == 0) {
+            best_ub = std::min(best_ub, total_covered + topk_sum_unpicked(deg, is_seed, k_eff));
+        }
         out_seeds.push_back(u);
         is_seed[u] = 1;
         total_covered += deg[u];

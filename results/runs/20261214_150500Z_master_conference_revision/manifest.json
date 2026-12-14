@@ -252,6 +252,16 @@
       "bytes": 215359,
       "sha256": "fecc14ef3c36ac13210bf9618cec773d7354ec9b033fe716a3af3fb815049499"
     },
+    "p2p-Gnutella09": {
+      "path": "data/p2p-Gnutella09.txt",
+      "bytes": 273313,
+      "sha256": "8946466913c327f1e56d71be0c781c3f6e1f2a4638f42d60b18a0c8bfb9c2b76"
+    },
+    "soc-sign-bitcoinalpha": {
+      "path": "data/soc-sign-bitcoinalpha.txt",
+      "bytes": 503131,
+      "sha256": "1b2a970f327d0ceba0c57bd5919670257cbe4cc0704e2ddac09abc4b08e2ca4d"
+    },
     "soc-sign-bitcoinotc": {
       "path": "data/soc-sign-bitcoinotc.txt",
       "bytes": 1011180,
@@ -266,6 +276,91 @@
       "path": "data/wiki-talk-temporal.txt",
       "bytes": 173541969,
       "sha256": "d45012e758e26bc28f6b610f1146aee0e87728a79e69cc6d696dd180f19dff66"
+    },
+    "sx-askubuntu": {
+      "path": "data/sx-askubuntu.txt.gz",
+      "bytes": 7385842,
+      "sha256": "54af4be03bf77030e8894e445679c4e20614f0b82d68fc8cb49431f70e07a0f6"
+    },
+    "HighSchool2013_proximity_net": {
+      "path": "data/HighSchool2013_proximity_net.csv.gz",
+      "bytes": 653252,
+      "sha256": "ecf4a90312c8d72057f72e936c366b470e63876da7db846300044795f045e2ea"
+    },
+    "csr::AskUbuntu": {
+      "path": "data/cache_csr/AskUbuntu.npz",
+      "bytes": 6244878,
+      "sha256": "d3e0878013e1210764f1e4fd9fda79befe461326f4e13864e6785992c05eb630"
+    },
+    "csr::AskUbuntu_const_ic_010": {
+      "path": "data/cache_csr/AskUbuntu_const_ic_010.npz",
+      "bytes": 6245144,
+      "sha256": "abe8b5da14c029edbe3ace180214c62a2ade05c93c724cbe74e9aa8512a1e301"
+    },
+    "csr::AskUbuntu_wc_unclipped": {
+      "path": "data/cache_csr/AskUbuntu_wc_unclipped.npz",
+      "bytes": 6245144,
+      "sha256": "3e0180416e1c421fe15286f56ca6a0c8fa42c98f04e7d3d1242dc18e26a913f9"
+    },
+    "csr::Email-EuAll": {
+      "path": "data/cache_csr/Email-EuAll.npz",
+      "bytes": 6533002,
+      "sha256": "925a022b25d722ef6efcadcbd3a9ab8cbeb8aaddee4e7f577d235ec60197a864"
+    },
+    "csr::Email-EuAll_const_ic_010": {
+      "path": "data/cache_csr/Email-EuAll_const_ic_010.npz",
+      "bytes": 6533268,
+      "sha256": "eb7d33a817982febcba3e114a4053dd15210f6d4ad401a30c65cc2cbc4e3ee87"
+    },
+    "csr::Email-EuAll_wc_unclipped": {
+      "path": "data/cache_csr/Email-EuAll_wc_unclipped.npz",
+      "bytes": 6533268,
+      "sha256": "061a2e3092892fdf7243a2b35af4a3635219314743645109c2dd7d8d3a001a97"
+    },
+    "csr::MathOverflow": {
+      "path": "data/cache_csr/MathOverflow.npz",
+      "bytes": 2122282,
+      "sha256": "58d3ae554a13d7065f552ebcef24263922fd2406c2eccbd508cde9f49706ad2a"
+    },
+    "csr::MathOverflow_const_ic_010": {
+      "path": "data/cache_csr/MathOverflow_const_ic_010.npz",
+      "bytes": 2122548,
+      "sha256": "c98da8fdf5201f45ab259deee5d3a5420f03ef7b18593eba25f068d26bbad5c2"
+    },
+    "csr::MathOverflow_wc_unclipped": {
+      "path": "data/cache_csr/MathOverflow_wc_unclipped.npz",
+      "bytes": 2122548,
+      "sha256": "86e5f1f0c1de7f4cf8910f8878963f418168c8bf740f3e205af43d684d2c1768"
+    },
+    "csr::WikiTalk-tail1M": {
+      "path": "data/cache_csr/WikiTalk-tail1M.npz",
+      "bytes": 7683156,
+      "sha256": "d325ce674dd4687475e6994b68eb8d48e9d60d70750e309755c247aa9d63093c"
+    },
+    "csr::WikiTalk-tail1M_const_ic_010": {
+      "path": "data/cache_csr/WikiTalk-tail1M_const_ic_010.npz",
+      "bytes": 7683156,
+      "sha256": "c9e9d34b9def137fb8c87877bd14f6749d71a61206e1cdcd948e2df3362553a2"
+    },
+    "csr::WikiTalk-tail1M_wc_unclipped": {
+      "path": "data/cache_csr/WikiTalk-tail1M_wc_unclipped.npz",
+      "bytes": 7683156,
+      "sha256": "dda2fd2fd44889492b3bcf6ef202cdf320e0fbccff8645856548c9a0ce61883b"
+    },
+    "csr::YouTube": {
+      "path": "data/cache_csr/YouTube.npz",
+      "bytes": 61421910,
+      "sha256": "2d90dd451a7595b05caeef3dfb082f587dbaf7135042cc8a599cb3d96ae43203"
+    },
+    "csr::YouTube_const_ic_010": {
+      "path": "data/cache_csr/YouTube_const_ic_010.npz",
+      "bytes": 61422176,
+      "sha256": "df3e95c954853aac9f8bf24311d465aedb6afc05b4191a5605eb12c3672512f8"
+    },
+    "csr::YouTube_wc_unclipped": {
+      "path": "data/cache_csr/YouTube_wc_unclipped.npz",
+      "bytes": 61422176,
+      "sha256": "9ea8a0eedbc6c0dbb003df4a51ba4951fd3b80a9a51061406b3acda886aa45de"
     }
   },
   "config": {
@@ -442,12 +537,12 @@
     "causal_bridge_validation.json": "d7b54991ea3ede9cad43f7416764ccdb4b49bcb7fe300912b5dfa96d4c0a6442",
     "cuda_gpu_timings.json": "6b9e94d9961298800925044086aa6f8f031723fa6ee5a43c6ddbd2899c289fa1",
     "cuda_gpu_timings_v2.json": "f6f8edd357d095b0dcd4add1d308637686961083f145630db1f053d8c7cdda54",
-    "exact_and_v2_ablations.json": "ba239155ef182164ccd5345802cee1eb572c7efeaa7a6fcbb80b7a706bf5064f",
+    "exact_and_v2_ablations.json": "50e1c38587eab7953904c45ced789b491046931fc1c14949f1a725ebe9078366",
     "factorial_2x2_verdict.json": "80a55197696fdb5b3c731f38f4160fcadf85b305b40806cccbb1a15299fafbe7",
     "fairness_extension.json": "dd3b6c5bbb06aff72a11b5860a2da627ee8181ffc792d90c346b6883c78bf546",
     "hop_analysis.json": "80cb7241b5c5a265ba89a127d6de5d0bc52b120be0d9804c7701ca8ac9d62781",
     "large_network_rr_benchmark.json": "f3335cc71b81269a415b9000cad694c82f01424590f75dd5467467797b77be27",
-    "learning_vs_structure_5x3.json": "7eed99a93ef0fed08faf5f7e6da2453929e5e81dfaab8a6bde0bed304d2f3922",
+    "learning_vs_structure_5x3.json": "de653808915353acd9fa910fac30da118cc59d06759936be64f15fcc758ce44d",
     "matched_benchmarks.json": "af10346a37316cbe2e86be06293577e6b45c2e7b002552b0eb6bc49b894a901a",
     "memory_af_and_5seed.json": "a194f35aface05f75011a747ceb9b7533b04a53026ee27bfd159a175bf17cae4",
     "multi_checkpoint_variance.json": "be66dbc6a7701de6efadad80959c199b08027f5d96c23cb39dc63187f9b35d18",

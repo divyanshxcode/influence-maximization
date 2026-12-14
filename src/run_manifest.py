@@ -109,14 +109,31 @@ def collect_dataset_inventory(names: Optional[Iterable[str]] = None) -> Dict[str
     inventory: Dict[str, Dict[str, Any]] = {}
     if not DATA_DIR.exists():
         return inventory
-    for p in sorted(DATA_DIR.glob("*.txt")):
-        if names is not None and p.stem not in set(names):
-            continue
-        inventory[p.stem] = {
-            "path": str(p.relative_to(ROOT_DIR)),
-            "bytes": p.stat().st_size,
-            "sha256": sha256_file(p),
-        }
+    filter_set = set(names) if names is not None else None
+    for pat in ("*.txt", "*.txt.gz", "*.csv.gz"):
+        for p in sorted(DATA_DIR.glob(pat)):
+            stem = p.name[:-7] if p.name.endswith(".txt.gz") or p.name.endswith(".csv.gz") else p.stem
+            if filter_set is not None and stem not in filter_set:
+                continue
+            # Prefer extracted .txt digest when present, otherwise record compressed dataset digest
+            if stem in inventory:
+                continue
+            inventory[stem] = {
+                "path": str(p.relative_to(ROOT_DIR)),
+                "bytes": p.stat().st_size,
+                "sha256": sha256_file(p),
+            }
+    csr_dir = DATA_DIR / "cache_csr"
+    if csr_dir.exists():
+        for p in sorted(csr_dir.glob("*.npz")):
+            key = f"csr::{p.stem}"
+            if filter_set is not None and p.stem not in filter_set and key not in filter_set:
+                continue
+            inventory[key] = {
+                "path": str(p.relative_to(ROOT_DIR)),
+                "bytes": p.stat().st_size,
+                "sha256": sha256_file(p),
+            }
     return inventory
 
 

@@ -161,6 +161,8 @@ def imm_csr_seeds(
     num_threads: int = 1,
     fixed_rr: int = 0,
 ) -> Tuple[List[int], float, Dict[str, int]]:
+    if isinstance(fixed_rr, bool):
+        raise TypeError("fixed_rr must be an int (0 for adaptive martingale, >0 for exact sample count), not bool")
     n = int(rev_csr.shape[0])
     if n <= 0 or k <= 0:
         return [], 0.0, {"rr_sets": 0, "num_threads": int(num_threads), "fixed_rr": int(fixed_rr)}
@@ -196,6 +198,8 @@ def candidate_rr_seeds(
     num_threads: int = 1,
     fixed_rr: int = 0,
 ) -> Tuple[List[int], float, Dict[str, int]]:
+    if isinstance(fixed_rr, bool):
+        raise TypeError("fixed_rr must be an int (0 for adaptive martingale, >0 for exact sample count), not bool")
     n = int(rev_csr.shape[0])
     cand_arr = np.ascontiguousarray(list(dict.fromkeys(int(c) for c in cands if 0 <= int(c) < n)), dtype=np.int32)
     if n <= 0 or k <= 0 or len(cand_arr) == 0:
@@ -395,6 +399,8 @@ def adaptive_structural_rr_v1_seeds(
     Adaptive Structural-RR V1: zero-neural shortlist + parallel C++ CSR RR sampling
     with instant in-memory `refine.hpp` 1-for-1 RR-coverage swap refinement.
     """
+    if isinstance(fixed_rr, bool):
+        raise TypeError("fixed_rr must be an int (0 for adaptive martingale, >0 for exact sample count), not bool")
     if k <= 0 or min_gain < 1 or rounds < 0 or num_threads < 1 or fixed_rr < 0:
         raise ValueError("Invalid budget, min_gain, rounds, threads, or sample count")
     t0 = time.perf_counter()

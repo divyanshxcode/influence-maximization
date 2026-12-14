@@ -13,7 +13,7 @@
 \input{generated_tables.tex}
 
 \newif\ifanonymous
-\anonymousfalse
+\anonymoustrue
 \newcommand{\appor}[2]{#1}
 \ifanonymous
 \hypersetup{pdfauthor={Anonymous Authors},pdftitle={Supplementary Material: Does Learning Improve Influence Maximization?}}
@@ -26,64 +26,61 @@
 \title{Supplementary Material: Does Learning Improve Influence Maximization?}
 
 \ifanonymous
-\author{\IEEEauthorblockN{Anonymous Authors}\IEEEauthorblockA{Supplementary Appendix --- Double-Blind Review}}
+\author{\IEEEauthorblockN{Anonymous Authors}\IEEEauthorblockA{Supplementary Material --- Double-Blind Review}}
 \else
 \author{
 \IEEEauthorblockN{Divyansh Singh, Garvit Gandhi, Kartikey Jindal, and Sanjay Kumar}
-\IEEEauthorblockA{\textit{Delhi Technological University (DTU)}, New Delhi, India \\
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering, Delhi Technological University (DTU)}, New Delhi, India \\
 Supplementary Material (\PaperRunId)}
 }
 \fi
 
 \maketitle
 
-\noindent This supplementary document provides Appendices~A--C accompanying the 8-page conference manuscript \emph{``Does Learning Improve Influence Maximization? An Empirical Study of Neural Ranking and Scalable Reverse Reachability.''}
+\noindent This supplementary document provides Appendices~A--B accompanying the 8-page conference manuscript \emph{``Does Learning Improve Influence Maximization? Disentangling Neural Ranking, Structural Priors, and Reverse Reachability.''}
 
 \appendices
-\section{Group-Fair Organizational Outreach Extension}\label{app:fairness}
-\input{tables/tab_fairness_extension.tex}
+\section{Static Benchmarks, Corrected $2\times 2$ Factorial, Memory \texttt{A--F}, \& Exploratory Frozen Tests}\label{app:static_factorial}
+\input{tables/tab_matched_static.tex}
+\input{tables/tab_matched_static_full.tex}
+\input{tables/tab_cross_regime_paired.tex}
+\input{tables/tab_factorial_2x2.tex}
+\input{tables/tab_memory_af_5seed.tex}
+\input{tables/tab_unseen_frozen.tex}
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.96\linewidth]{figures/fairness_extension.pdf}
-\caption{SNAP \texttt{email-Eu-core} fairness vs.\ total reach across 18 organizational departments ($\ge 20$ users, $k=20$, $1{,}000$ shared IC worlds).}
-\label{fig:fair}
+\includegraphics[width=0.92\linewidth]{figures/factorial_2x2_verdict.pdf}
+\caption{Corrected $2\times 2$ verdict on retrospective final periods \& 2016 Ask Ubuntu tail ($95\%$ CIs and block-4 speedups $2.23\times$--$3.57\times$).}
+\label{fig:factorial}
 \end{figure}
-Using ground-truth SNAP department attributes on \texttt{email-Eu-core} ($18$ departments $\ge 20$ users, $k=20$, Table~\ref{tab:fairness_ext} and Fig.~\ref{fig:fair}), unconstrained \texttt{GLIE-GT} reaches highest aggregate activations ($349.88$) with widest disparity ($0.0639$, least-served department $0.3207$). Greedily maximizing minimum group fraction (\texttt{Fair-Maximin}~\cite{saxena2026fair}) lifts least-served outreach to $0.3297$ and halves disparity ($0.0349$) at a cost of $14.82$ aggregate activations ($335.06$).
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/memory_af_and_unseen.pdf}
+\caption{Left: Memory \texttt{A--F} feature attribution across dynamic graphs. Right: Exploratory frozen generalization normalized to \texttt{C++ IMM} ($100\%$).}
+\label{fig:mem_unseen}
+\end{figure}
 
 \FloatBarrier
-\section{Causal Prospective Regimes, Recency Baselines, \& \texttt{Config F} Isolation}\label{app:prospective}
+\section{Prospective Streams, Multi-Budget Scaling, $660$-Run RR, T4 GPU, DRL, \& Diagnostics}\label{app:prospective}
 \input{tables/tab_prospective_a.tex}
 \input{tables/tab_prospective_b_telemetry.tex}
 \input{tables/tab_three_changes.tex}
-\input{tables/tab_temporal_recency_config_f.tex}
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.96\linewidth]{figures/prospective_dynamic_comparison.pdf}
-\caption{Prospective Regime A future spread across equal-event and equal-duration window partitions ($k=15$ per window).}
-\label{fig:prosp}
-\end{figure}
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.96\linewidth]{figures/dynamic_runtime_and_turnover.pdf}
-\caption{Prospective per-window selection runtime and post-decision seed inactivity across evolving SNAP streams.}
-\label{fig:dyn_inact}
-\end{figure}
-Tables~\ref{tab:prospective_main}--\ref{tab:three_changes} and Figs.~\ref{fig:prosp}--\ref{fig:dyn_inact} detail causal Regimes A and B across equal-event and equal-duration splits alongside historical next-period and cross-community marginal-gain training runs prior to the controlled 5-seed protocol (\texttt{Config F}).
-
-\section{Parameter Sweeps, $5\times 3$ Attribution, \texttt{OPIM-C}/Unclipped, Exact Opt, \& T4 GPU}\label{app:sweeps}
-\input{tables/tab_learning_vs_structure_5x3.tex}
-\input{tables/tab_exact_v2_holdout.tex}
-\input{tables/tab_opim_unclipped_wc.tex}
 \input{tables/tab_multi_budget_rigor.tex}
+\input{tables/tab_adaptive_rr_v1_v2.tex}
 \input{tables/tab_large_network_rr.tex}
 \input{tables/tab_residual_and_regime.tex}
-\input{tables/tab_matched_static_full.tex}
 \input{tables/tab_external_and_gpu.tex}
 \input{tables/tab_sweeps_rss.tex}
 \input{tables/tab_multi_ckpt.tex}
 \input{tables/tab_budget_block.tex}
 \input{tables/tab_diagnostics_hop_block.tex}
 \input{tables/tab_causal_bridge_winloss.tex}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/prospective_dynamic_comparison.pdf}
+\caption{Prospective Regime A future spread across equal-event and equal-duration window partitions ($k=15$ per window).}
+\label{fig:prosp}
+\end{figure}
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.78\textwidth]{figures/pareto_latency_vs_spread.pdf}
@@ -92,14 +89,11 @@ Tables~\ref{tab:prospective_main}--\ref{tab:three_changes} and Figs.~\ref{fig:pr
 \end{figure*}
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.96\linewidth]{figures/hop_cutoff_comparison.pdf}
+\includegraphics[width=0.92\linewidth]{figures/hop_cutoff_comparison.pdf}
 \caption{Left: Real IC activations occurring strictly past hop $4$. Right: GLIE-GT block latency vs.\ retention.}
 \label{fig:hop_block}
 \end{figure}
-Tables~\ref{tab:large_rr}--\ref{tab:external_gpu} and Figs.~\ref{fig:pareto}--\ref{fig:hop_block} complete our cold/warm Random-Init parity audit, unclamped residual, $20/20$ \texttt{IMM} seed recall, cross-regime, GPU/DRL, and bridge-attention diagnostic suite: on \texttt{CA-GrQc}, \texttt{GLIE-GT Hybrid} reaches $1{,}005.2$ at $k=100$ ($1.36$\,s), $L=4$ optimizes reach ($348.92$) over $L\in\{2,6,8\}$, $3$-seed training variance ($0.42$--$1.42$ std) stays below MC sampling noise, and true \texttt{nx.bridges} cut-edges receive higher Transformer attention ($2.820$ vs.\ $1.464$ on \texttt{CA-GrQc}).
 
 \FloatBarrier
-\bibliographystyle{IEEEtran}
-\bibliography{references}
 
 \end{document}

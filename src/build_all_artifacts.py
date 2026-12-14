@@ -329,7 +329,7 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     (TABLES_DIR / "tab_matched_static.tex").write_text(
         _stamp(_build_static_table(
             m_order_main,
-            r"Matched Single-Thread Apple M4 CPU Headline Benchmarks ($k=20$, 10,000 Shared Live-Edge Worlds per Graph) with Paired $\Delta$ vs.\ Fixed-World CELF ($\pm$ SE), Median Runtime [IQR], and Isolated Subprocess OS Peak RSS (\texttt{ru\_maxrss}). Full 15-method breakdown in \appor{Appendix~\ref{app:sweeps}}{Supplementary Material~C}.",
+            r"Matched Single-Thread Apple M4 CPU Headline Benchmarks ($k=20$, 10,000 Shared Live-Edge Worlds per Graph) with Paired $\Delta$ vs.\ Fixed-World CELF ($\pm$ SE), Median Runtime [IQR], and Isolated Subprocess OS Peak RSS (\texttt{ru\_maxrss}). Full 15-method breakdown in \appor{Appendix~\ref{app:static_factorial}}{Supplementary Material~A}.",
             "tab:matched_static",
         )),
         encoding="utf-8",
@@ -954,7 +954,10 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
             ours_v = matched["static_paired_10k"][ds_e]["methods"].get(
                 "GLIE-GT-Lite (Hybrid)", matched["static_paired_10k"][ds_e]["methods"]["GLIE-GT Hybrid"]
             )["mean_10k"]
-            lines_tg.append(f"\\texttt{{{_tex_escape(ds_e)}}} & {s2v:.2f} & {tgp:.2f} & {tgf:.2f} & \\textbf{{{ours_v:.2f}}} & & & \\\\")
+            row_max = max(s2v, tgp, tgf, ours_v)
+            def _f_ext(val: float) -> str:
+                return rf"\textbf{{{val:.2f}}}" if abs(val - row_max) < 1e-4 else f"{val:.2f}"
+            lines_tg.append(f"\\texttt{{{_tex_escape(ds_e)}}} & {_f_ext(s2v)} & {_f_ext(tgp)} & {_f_ext(tgf)} & {_f_ext(ours_v)} & & & \\\\")
     lines_tg.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
     (TABLES_DIR / "tab_external_and_gpu.tex").write_text(_stamp(lines_tg), encoding="utf-8")
 
@@ -1159,22 +1162,21 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     lines_dm = [
         r"\begin{table}[t]",
         r"\centering",
-        r"\caption{Unified Regime Selection Guide Separating Learned Neural Surrogate Wins from Training-Free C++ RR Scaling.}",
+        r"\caption{Unified Empirical Decision Matrix Separating Learned Neural Regime Value from Training-Free C++ Solvers.}",
         r"\label{tab:decision_matrix}",
         r"\setlength{\tabcolsep}{2.2pt}",
         r"\scriptsize",
-        r"\resizebox{\linewidth}{!}{%",
-        r"\begin{tabular}{lll}",
+        r"\begin{tabular}{p{2.3cm}p{2.1cm}p{3.6cm}}",
         r"\toprule",
-        r"Regime / Hardware & Best Method & Key Verified Evidence \\",
+        r"Regime / Hardware & Best Method & Verified Evidence \\",
         r"\midrule",
-        rf"Clustered Dynamic Streams & \texttt{{Unrest-CELF}} / \texttt{{GLIE-GT}} & \texttt{{CollegeMsg}} $W_2$: {cm_gt:.2f} vs.\ \texttt{{Unrest-CELF}} {cm_uc:.2f} ($14/15$ overlap) \\",
-        rf"Persistent Temporal Streams & \texttt{{GLIE-GT (Cfg F)}} & \texttt{{email-Eu}} \textbf{{{eu_cf:.2f}}} vs.\ \texttt{{Slid-RR}} {eu_sr:.2f}; \texttt{{WikiTalk}} {wt_mf:,.1f} \\",
-        rf"GPU Batch (Tesla T4) & \texttt{{Lite}} / \texttt{{V2 CPU}} & \texttt{{Enron}} {en_lt:.2f}\,s ({en_im/max(en_lt,1e-6):.1f}$\times$ vs.\ file-\texttt{{IMM}}, $-4.3\%$); \texttt{{V2}} {ep_v2:.2f}\,s (\texttt{{Epinions}}) \\",
-        rf"Clipped Massive CPU ($k\le 20$) & \texttt{{Adaptive V1}} & \texttt{{YouTube}} \textbf{{{yt_v1_sp:,.1f}}} ({yt_v1_t:.2f}\,s, {yt_im_t/max(yt_v1_t,1e-6):.2f}$\times$ vs.\ \texttt{{IMM}}); \texttt{{Conf-RR}} {yt_cf_t:.2f}\,s \\",
-        rf"Unclipped / Large-$k$ ($k\ge 100$) & \texttt{{IMM}} / \texttt{{OPIM-C}} & Unclipped \texttt{{YouTube}}: \texttt{{IMM}} {yt_un_im_t:.2f}\,s, \texttt{{OPIM-C}} {yt_un_op_t:.2f}\,s \\",
+        rf"Clustered Dynamic & \texttt{{Unrest-CELF}} / \texttt{{GLIE-GT}} & \texttt{{CollegeMsg-W2}}: \texttt{{C++-CELF}} {cm_uc:.2f} (0.10\,s); \texttt{{GLIE-GT}} {cm_gt:.2f} (0.67\,s, $14/15$ match) \\",
+        rf"Persistent Temporal & \texttt{{GLIE-GT (Cfg F)}} & \texttt{{email-Eu}}: \textbf{{{eu_cf:.2f}}} vs.\ \texttt{{Slid-RR}} {eu_sr:.2f}; \texttt{{WikiTalk}}: {wt_mf:,.1f} \\",
+        rf"T4 GPU Batching & \texttt{{Lite}} / \texttt{{V2 CPU}} & \texttt{{Enron}}: {en_lt:.2f}\,s ({en_im/max(en_lt,1e-6):.1f}$\times$ vs.\ file-\texttt{{IMM}}, $-4.3\%$); \texttt{{V2}} {ep_v2:.2f}\,s (\texttt{{Epinions}}) \\",
+        rf"Clipped Massive ($k\le 20$) & \texttt{{Adaptive V1}} & \texttt{{YouTube}}: \textbf{{{yt_v1_sp:,.1f}}} ({yt_v1_t:.2f}\,s, {yt_im_t/max(yt_v1_t,1e-6):.2f}$\times$ vs.\ \texttt{{IMM}}); \texttt{{Conf-RR}} {yt_cf_t:.2f}\,s \\",
+        rf"Unclipped / Large-$k$ & \texttt{{IMM}} / \texttt{{OPIM-C}} & Unclipped \texttt{{YouTube}}: \texttt{{IMM}} {yt_un_im_t:.2f}\,s, \texttt{{OPIM-C}} {yt_un_op_t:.2f}\,s ($6.1\times$ faster vs.\ \texttt{{V1}}) \\",
         r"\bottomrule",
-        r"\end{tabular}}",
+        r"\end{tabular}",
         r"\end{table}",
     ]
     (TABLES_DIR / "tab_decision_matrix.tex").write_text(_stamp(lines_dm), encoding="utf-8")
@@ -1407,11 +1409,17 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         ]
         lines_ev.append(rf"\texttt{{{_tex_escape(nk)}}} & Spread (s) & " + " & ".join(cells_v) + r" \\")
     out_u = uhv2["outcomes"]
+    g9_max = max(g9[m]["spread"] for m in ("DegreeDiscount", "IMM", "OPIM-C", "Adaptive-V1", "GLIE-GT Hybrid", "CELF-Unrest"))
+    def _fg9(val: float) -> str:
+        return rf"\textbf{{{val:.2f}}}" if abs(val - g9_max) < 1e-4 else f"{val:.2f}"
+    al_max = max(al[m]["spread"] for m in ("Degree", "IMM", "Adaptive-V1", "GLIE-GT (Adapt)"))
+    def _fal(val: float) -> str:
+        return rf"\textbf{{{val:.2f}}}" if abs(val - al_max) < 1e-4 else f"{val:.2f}"
     lines_ev.extend([
         r"\midrule",
         r"\multicolumn{8}{l}{\textit{(c) Genuinely Untouched Pre-Registered Holdout V2 (\texttt{p2p-Gnutella09} $8.1$K N, $k=20$ \& \texttt{soc-sign-bitcoinalpha} $k=15$; $1{,}000$ Worlds)}} \\",
-        rf"\texttt{{Gnutella09}} & Spread (s) & \texttt{{DD}}: {g9['DegreeDiscount']['spread']:.2f} & \texttt{{IMM}}: {g9['IMM']['spread']:.2f} ({g9['IMM']['time_sec']:.3f}s) & \texttt{{OPIM-C}}: {g9['OPIM-C']['spread']:.2f} & \texttt{{V1}}: {g9['Adaptive-V1']['spread']:.2f} ({g9['Adaptive-V1']['time_sec']:.3f}s) & \texttt{{Hybrid}}: \textbf{{{g9['GLIE-GT Hybrid']['spread']:.2f}}} ({g9['GLIE-GT Hybrid']['time_sec']:.2f}s) & \texttt{{CELF-Unrest}}: {g9['CELF-Unrest']['spread']:.2f} ({g9['CELF-Unrest']['time_sec']:.2f}s) \\",
-        rf"\texttt{{BitcoinAlpha}} & Spread (s) & \texttt{{Deg}}: \textbf{{{al['Degree']['spread']:.2f}}} ({al['Degree']['time_sec']:.3f}s) & \texttt{{IMM}}: {al['IMM']['spread']:.2f} & \texttt{{V1}}: {al['Adaptive-V1']['spread']:.2f} & \texttt{{GLIE-GT}}: {al['GLIE-GT (Adapt)']['spread']:.2f} ({al['GLIE-GT (Adapt)']['time_sec']:.2f}s) & \multicolumn{{2}}{{l}}{{\textbf{{H\_A}}: {out_u['H_hold_A']}, \textbf{{H\_B}}: {out_u['H_hold_B']}, \textbf{{H\_C}}: {out_u['H_hold_C']}}} \\",
+        rf"\texttt{{Gnutella09}} & Spread (s) & \texttt{{DD}}: {_fg9(g9['DegreeDiscount']['spread'])} & \texttt{{IMM}}: {_fg9(g9['IMM']['spread'])} ({g9['IMM']['time_sec']:.3f}s) & \texttt{{OPIM-C}}: {_fg9(g9['OPIM-C']['spread'])} & \texttt{{V1}}: {_fg9(g9['Adaptive-V1']['spread'])} ({g9['Adaptive-V1']['time_sec']:.3f}s) & \texttt{{Hybrid}}: {_fg9(g9['GLIE-GT Hybrid']['spread'])} ({g9['GLIE-GT Hybrid']['time_sec']:.2f}s) & \texttt{{CELF-Unr}}: {_fg9(g9['CELF-Unrest']['spread'])} ({g9['CELF-Unrest']['time_sec']:.2f}s) \\",
+        rf"\texttt{{BitcoinAlpha}} & Spread (s) & \texttt{{Deg}}: {_fal(al['Degree']['spread'])} ({al['Degree']['time_sec']:.3f}s) & \texttt{{IMM}}: {_fal(al['IMM']['spread'])} & \texttt{{V1}}: {_fal(al['Adaptive-V1']['spread'])} & \texttt{{GLIE-GT}}: {_fal(al['GLIE-GT (Adapt)']['spread'])} ({al['GLIE-GT (Adapt)']['time_sec']:.2f}s) & \multicolumn{{2}}{{l}}{{\textbf{{H\_A}}: {out_u['H_hold_A']}, \textbf{{H\_B}}: {out_u['H_hold_B']}, \textbf{{H\_C}}: {out_u['H_hold_C']}}} \\",
         r"\bottomrule",
         r"\end{tabular}}",
         r"\end{table*}",

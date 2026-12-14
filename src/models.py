@@ -1534,6 +1534,8 @@ def glie_gt_rr_select(
         csr_weighted_degree_scores,
         paired_spread_csr_eval,
     )
+    if isinstance(fixed_rr, bool):
+        raise TypeError("fixed_rr must be an int (0 for adaptive martingale, >0 for exact sample count), not bool")
 
     t0 = time.perf_counter()
     fwd_csr, rev_csr = _resolve_fwd_rev_csr(G, fwd_csr=fwd_csr, rev_csr=rev_csr)

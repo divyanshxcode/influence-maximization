@@ -655,5 +655,48 @@ class TemporalCorrectnessTests(unittest.TestCase):
         )
         self.assertTrue(bool((gd.static_feats[:, 4] < -0.5).all()))
 
+    def test_fixed_rr_rejects_boolean_and_latex_hygiene(self) -> None:
+        """
+        Regression test (Chair P0.1 & P0.3):
+          1) fixed_rr=True must raise TypeError rather than silently collapsing to R=1.
+          2) fixed_rr=500 must generate exact 500 RR sets.
+          3) paper/*.tex must contain zero stray Markdown backticks or double-asterisks.
+        """
+        from src.models import glie_gt_rr_select
+        from src.rr_native import adaptive_structural_rr_v1_seeds, build_fwd_rev_csr, candidate_rr_seeds, imm_csr_seeds
+
+        g = nx.barabasi_albert_graph(40, 3, seed=5).to_directed()
+        for u, v in g.edges():
+            g[u][v]["weight"] = 0.2
+        fwd, rev = build_fwd_rev_csr(g)
+
+        with self.assertRaises(TypeError):
+            candidate_rr_seeds(rev, list(range(20)), 5, fixed_rr=True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            adaptive_structural_rr_v1_seeds(fwd, rev, 5, fixed_rr=True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            imm_csr_seeds(rev, 5, fixed_rr=True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            glie_gt_rr_select(None, fwd_csr=fwd, rev_csr=rev, k=5, use_neural=False, two_hop_k=20, deg_k=0, pr_k=0, fixed_rr=True)  # type: ignore[arg-type]
+
+        _, _, info = candidate_rr_seeds(rev, list(range(20)), 5, fixed_rr=500, max_rr=2000, num_threads=2)
+        self.assertEqual(info["rr_sets"], 500)
+
+        import re
+
+        root = Path(__file__).resolve().parent.parent
+        for tex in (root / "paper" / "main.tex", root / "paper" / "supplementary_appendix.tex"):
+            txt = tex.read_text(encoding="utf-8")
+            self.assertNotIn("**", txt, msg=f"Stray markdown ** in {tex.name}")
+            # Flag Markdown `code` spans while permitting standard TeX ``quoted'' typography
+            for line in txt.splitlines():
+                if line.lstrip().startswith("%"):
+                    continue
+                self.assertIsNone(
+                    re.search(r"(?<!`)`(?!`)[^`]+`(?!`)", line),
+                    msg=f"Stray markdown backtick on line in {tex.name}: {line[:80]}",
+                )
+
+
 
 

@@ -136,7 +136,7 @@ def run_learning_vs_structure_5x3() -> Dict[str, Any]:
 
         # Evaluate multi-source hybrid (100+150+25+25) separately from pure 300 single-ranker FourHop!
         ms_s, ms_t, _ = structural_four_hop_rr_select(
-            fwd_csr=fwd, rev_csr=rev, k=k, num_threads=4, seed=42, fixed_rr=True, max_rr=24000, overlap_swap=True, use_cache=False
+            fwd_csr=fwd, rev_csr=rev, k=k, num_threads=4, seed=42, fixed_rr=24000, max_rr=24000, overlap_swap=True, use_cache=False
         )
 
         cells: Dict[str, Dict[str, Tuple[List[int], float, object]]] = {r: {} for r in rankers}
@@ -149,7 +149,7 @@ def run_learning_vs_structure_5x3() -> Dict[str, Any]:
                 s_adp, t_adp, inf_adp = structural_decoder_select(G, k, scorer=sc_key, top_m_verify=8, adaptive_block=True)
                 cells[rname]["Sequential"] = (s_seq, t_seq, inf_seq.get("mean_block_size", 1.0))
                 cells[rname]["AdaptiveBlock"] = (s_adp, t_adp, inf_adp.get("block_sizes_history", []))
-                # Pure single-ranker 300-node shortlist with identical fixed_rr=True, max_rr=24000, overlap_swap=True
+                # Pure single-ranker 300-node shortlist with exact fixed_rr=24000, overlap_swap=True
                 kw_pool = {
                     "Degree": {"deg_k": 300, "two_hop_k": 0, "four_hop_k": 0, "pr_k": 0},
                     "TwoHop": {"deg_k": 0, "two_hop_k": 300, "four_hop_k": 0, "pr_k": 0},
@@ -157,33 +157,35 @@ def run_learning_vs_structure_5x3() -> Dict[str, Any]:
                 }[rname]
                 s_rr, t_rr, inf_rr = glie_gt_rr_select(
                     None, fwd_csr=fwd, rev_csr=rev, k=k, use_neural=False,
-                    num_threads=4, seed=42, fixed_rr=True, max_rr=24000, overlap_swap=True, use_cache=False, **kw_pool
+                    num_threads=4, seed=42, fixed_rr=24000, max_rr=24000, overlap_swap=True, use_cache=False, **kw_pool
                 )
-                cells[rname]["CandidateRR+Swap"] = (s_rr, t_rr, inf_rr.get("rr_sets", 0))
+                cells[rname]["CandidateRR+Swap"] = (s_rr, t_rr, int(inf_rr.get("rr_sets", 0)))
             elif rname == "RandomInit-GT":
+                rand_rr_sets = []
                 for gtr in gt_rands:
                     sr_s, tr_s, _ = neural_adaptive_select(gtr, G, k, top_m_verify=8, block_size=1, adaptive_block=False, device="cpu")
                     sr_a, tr_a, _ = neural_adaptive_select(gtr, G, k, top_m_verify=8, adaptive_block=True, device="cpu")
-                    sr_r, tr_r, _ = glie_gt_rr_select(
+                    sr_r, tr_r, inf_rr_r = glie_gt_rr_select(
                         gtr, fwd_csr=fwd, rev_csr=rev, k=k, neural_k=300, two_hop_k=0, deg_k=0, four_hop_k=0, pr_k=0,
-                        num_threads=4, seed=42, fixed_rr=True, max_rr=24000, overlap_swap=True, use_cache=False
+                        num_threads=4, seed=42, fixed_rr=24000, max_rr=24000, overlap_swap=True, use_cache=False
                     )
                     rand_variants["Sequential"].append((sr_s, tr_s))
                     rand_variants["AdaptiveBlock"].append((sr_a, tr_a))
                     rand_variants["CandidateRR+Swap"].append((sr_r, tr_r))
+                    rand_rr_sets.append(int(inf_rr_r.get("rr_sets", 0)))
                 cells[rname]["Sequential"] = (rand_variants["Sequential"][0][0], rand_variants["Sequential"][0][1], 1.0)
                 cells[rname]["AdaptiveBlock"] = (rand_variants["AdaptiveBlock"][0][0], rand_variants["AdaptiveBlock"][0][1], [])
-                cells[rname]["CandidateRR+Swap"] = (rand_variants["CandidateRR+Swap"][0][0], rand_variants["CandidateRR+Swap"][0][1], 24000)
+                cells[rname]["CandidateRR+Swap"] = (rand_variants["CandidateRR+Swap"][0][0], rand_variants["CandidateRR+Swap"][0][1], rand_rr_sets[0])
             else:
                 s_seq, t_seq, inf_seq = neural_adaptive_select(glie_gt, G, k, top_m_verify=8, block_size=1, adaptive_block=False, device="cpu")
                 s_adp, t_adp, inf_adp = neural_adaptive_select(glie_gt, G, k, top_m_verify=8, adaptive_block=True, device="cpu")
                 s_rr, t_rr, inf_rr = glie_gt_rr_select(
                     glie_gt, fwd_csr=fwd, rev_csr=rev, k=k, neural_k=300, two_hop_k=0, deg_k=0, four_hop_k=0, pr_k=0,
-                    num_threads=4, seed=42, fixed_rr=True, max_rr=24000, overlap_swap=True, use_cache=False
+                    num_threads=4, seed=42, fixed_rr=24000, max_rr=24000, overlap_swap=True, use_cache=False
                 )
                 cells[rname]["Sequential"] = (s_seq, t_seq, inf_seq.get("mean_block_size", 1.0))
                 cells[rname]["AdaptiveBlock"] = (s_adp, t_adp, inf_adp.get("block_sizes_history", []))
-                cells[rname]["CandidateRR+Swap"] = (s_rr, t_rr, inf_rr.get("rr_sets", 0))
+                cells[rname]["CandidateRR+Swap"] = (s_rr, t_rr, int(inf_rr.get("rr_sets", 0)))
 
         # Paired shared-world evaluation across all cells + Unrestricted CELF + MultiSource + RandomInit 5-seed ensemble
         base_labels = ["CELF (250, 120MC)", "CELF (Unrestricted, 1k)", "DegreeDiscount", "MultiSource-RR (100/150/25/25)"]
@@ -764,8 +766,8 @@ def run_exact_and_v2_ablations() -> Dict[str, Any]:
         s_op, _, info_op = opim_c_csr_seeds(rev, k_sm, eps=0.10, seed=42 + g_idx, max_rr_per_bank=8000, num_threads=4)
         s_uc, _, _ = celf_csr_seeds(fwd, list(range(Gs.number_of_nodes())), k_sm, mc_sims=1000, seed=43 + g_idx)
         s_gt, _, _ = neural_adaptive_select(glie_gt, Gs, k_sm, top_m_verify=8, adaptive_block=True, device="cpu")
-        s_v1_nosw, _, _ = candidate_rr_seeds(rev, pool_ids, k=k_sm, eps=0.20, seed=42 + g_idx, max_rr=6000, num_threads=4, fixed_rr=True)
-        s_v1, _, _ = adaptive_structural_rr_v1_seeds(fwd, rev_csr=rev, k=k_sm, pool_size=pool_c, adaptive_pool=False, eps=0.20, seed=42 + g_idx, max_rr=6000, num_threads=4)
+        s_v1_nosw, _, _ = adaptive_structural_rr_v1_seeds(fwd, rev_csr=rev, k=k_sm, pool_size=pool_c, adaptive_pool=False, eps=0.20, seed=42 + g_idx, max_rr=6000, num_threads=4, fixed_rr=0, rounds=0)
+        s_v1, _, _ = adaptive_structural_rr_v1_seeds(fwd, rev_csr=rev, k=k_sm, pool_size=pool_c, adaptive_pool=False, eps=0.20, seed=42 + g_idx, max_rr=6000, num_threads=4, fixed_rr=0, rounds=2)
         s_cf, _, info_cf = confidence_adaptive_rr_seeds(fwd, rev_csr=rev, k=k_sm, eps=0.10, seed=42 + g_idx, cap_per_bank=8000, num_threads=4, adaptive_pool=False, pool_size=pool_c)
         # Deliberately tiny cap test verifying honest `certified=False` flag!
         _, _, info_tiny = confidence_adaptive_rr_seeds(fwd, rev_csr=rev, k=k_sm, eps=0.05, seed=42 + g_idx, cap_per_bank=50, num_threads=4, adaptive_pool=False, pool_size=pool_c)

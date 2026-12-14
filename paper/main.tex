@@ -13,9 +13,9 @@
 \input{generated_tables.tex}
 
 \newtheorem{proposition}{Proposition}
-% Set \anonymoustrue for double-blind venues (e.g., ASONAM, CIKM, ICONIP, CODS-COMAD)
+% Default \anonymoustrue for double-blind submission (set \anonymousfalse ONLY for camera-ready)
 \newif\ifanonymous
-\anonymousfalse
+\anonymoustrue
 % Set \withappendixfalse (or compile main_8page_submission.tex) for an 8-page conference PDF
 \newif\ifwithappendix
 \ifdefined\BUILDWITHOUTAPPENDIX
@@ -32,7 +32,7 @@
 
 \begin{document}
 
-\title{Does Learning Improve Influence Maximization? An Empirical Study of Neural Ranking and Scalable Reverse Reachability}
+\title{Does Learning Improve Influence Maximization? Disentangling Neural Ranking, Structural Priors, and Reverse Reachability}
 
 \ifanonymous
 \author{\IEEEauthorblockN{Anonymous Authors}\IEEEauthorblockA{Paper Under Double-Blind Review}}
@@ -48,77 +48,64 @@
 \maketitle
 
 \begin{abstract}
-Neural influence maximization (IM) surrogates routinely bundle Graph Transformers, finite-hop masking, temporal memory, and multi-seed heuristics without isolating whether learned weights outperform analytical propagation. Evaluating \textbf{GLIE-GT} (\GlieGtParams{} params), \textbf{GLIE-GT-Lite} (\GlieGtLiteParams{} params), parallel C++ Reverse Reachability (\textbf{GLIE-GT-RR}), and training-free controls—\textbf{\texttt{4Hop-RR}}, \textbf{\texttt{Adaptive V1/V2}}, \textbf{\texttt{OPIM-C}}, \textbf{\texttt{Degree Discount}}, and two-bank \textbf{\texttt{Confidence-RR}}—a controlled $5\times 3$ ranker$\times$decoder audit reveals: \emph{Unrestricted $1{,}000$-MC \texttt{CELF} tops all static/snapshot benchmarks, while trained neural weights recover $14/15$ identical seeds on clustered \texttt{CollegeMsg-W2} ($324.49$, $10.6\times$ faster than Python \texttt{CELF}) and lift \texttt{Const-0.10} ($459.67$) and persistent \texttt{email-Eu-core} (\texttt{Config F} $247.52$ vs.\ \texttt{Slid-RR} $244.39$), whereas candidate-restricted RR depends on multi-source diversity and analytical $4$-hop propagation ($50/50$ unswapped ties).} Exact $N=14$ enumeration confirms \texttt{V1} swaps raise optimality ratio from $0.9471$ to $0.9868$ ($q_C=0.9901$). On clipped \texttt{YouTube} ($k=20$), \textbf{\texttt{Adaptive V1}} matches \texttt{IMM} spread within $[-286.4,+446.1]$ at $2.37\times$ lower latency ($7.49$\,s vs.\ $17.73$\,s), whereas unclipped $1/d_{\mathrm{in}}$ cuts \texttt{IMM} to $0.144$\,s (\PaperRunId).
+Neural influence maximization (IM) surrogates routinely combine Graph Transformers, finite-hop masking, temporal memory, and multi-seed heuristics without isolating whether learned weights outperform analytical graph propagation. Benchmarking \textbf{GLIE-GT} (\GlieGtParams{} params), \textbf{GLIE-GT-Lite} (\GlieGtLiteParams{} params), parallel C++ Reverse Reachability (\textbf{GLIE-GT-RR}), and training-free controls—\textbf{\texttt{4Hop-RR}}, \textbf{\texttt{Adaptive V1/V2}}, \textbf{\texttt{OPIM-C}}, \textbf{\texttt{Degree Discount}}, and two-bank \textbf{\texttt{Confidence-RR}}—across $16+$ real networks up to $1.13$M nodes answers \emph{when learning actually helps IM}: (1) On static Weighted Cascade (WC), \texttt{RandomInit-GT} matches analytical \texttt{4Hop} ($\pm 0.00$ std across $5$ seeds), \texttt{4Hop-RR} ties \texttt{GLIE-GT-RR} $50/50$ unswapped, and pure \texttt{4Hop-RR} reaches $1{,}207.23$ on \texttt{ego-Facebook} ($>$ \texttt{Unrestricted CELF} $1{,}206.64$); (2) Learning provides targeted value in adaptive clustered streams (\texttt{GLIE-GT} matches Python \texttt{Unrest-CELF} at $324.49$ vs.\ $324.13$ \texttt{4Hop-RR} on \texttt{CollegeMsg-W2}, though \texttt{C++ Unrest-CELF} takes $0.10$\,s), \texttt{CA-GrQc} WC (\texttt{GT-RR} $358.84$ vs.\ $354.42$), \texttt{Const-0.10} ($459.67$ vs.\ $458.41$), persistent \texttt{email-Eu-core} (\texttt{Config F} $247.52$ vs.\ \texttt{Slid-RR} $244.39$), and T4 GPU batch latency ($1.83$\,s on \texttt{Email-Enron} at $-4.31\%$ spread); (3) Exact $N=14$ enumeration confirms shortlist efficiency $q_C=0.9901$ and $6/6$ certified bound coverage; and (4) On clipped WC \texttt{YouTube} ($k=20$), \textbf{\texttt{Adaptive V1}} matches \texttt{IMM} spread within $[-286.4,+446.1]$ at $2.37\times$ lower latency ($7.49$\,s vs.\ $17.73$\,s), whereas standard unclipped $1/d_{\mathrm{in}}$ cuts \texttt{IMM} to $0.144$\,s ($6.1\times$ faster than \texttt{V1}).
 \end{abstract}
 
 \begin{IEEEkeywords}
-Influence Maximization, Empirical Study, Graph Transformers, Reverse Reachability, Training-Free 4-Hop Selection, Adaptive Block-Greedy Decoding
+Influence Maximization, Empirical Study, Graph Transformers, Reverse Reachability, Training-Free 4-Hop Selection, Adaptive Block Decoding
 \end{IEEEkeywords}
 
 \section{Introduction}
-Identifying a $k$-node seed set maximizing expected network cascade spread—Influence Maximization (IM)~\cite{kempe2003maximizing}—is \textbf{NP-hard}, while exact expected spread evaluation $\sigma(S)$ is \textbf{\#P-hard} under Independent Cascade (IC) and Linear Threshold (LT) models. Classical lazy greedy acceleration (CELF)~\cite{leskovec2007cost} and martingale Reverse Influence Sampling (IMM)~\cite{tang2015influence} deliver strong theoretical guarantees, motivating inductive neural surrogates (GLIE)~\cite{panagopoulos2023maximizing} and Graph Transformers for scalable estimation and dynamic graph streams~\cite{yanchenko2024temporal}.
+Identifying a budget of $k$ seed vertices maximizing expected network cascade spread $\sigma(S)$—Influence Maximization (IM)~\cite{kempe2003maximizing}—is \textbf{NP-hard}, while exact expected spread computation $\sigma(S)$ is \textbf{\#P-hard} under Independent Cascade (IC) and Linear Threshold (LT) models. Classical lazy greedy acceleration (CELF)~\cite{leskovec2007cost} and martingale Reverse Influence Sampling (IMM~\cite{tang2015influence}, OPIM-C~\cite{tang2018opim}) deliver strong approximation guarantees, motivating inductive neural surrogates (GLIE~\cite{panagopoulos2023maximizing}) and Graph Transformers for scalable estimation and dynamic streams~\cite{yanchenko2024temporal}.
 
-However, empirical neural IM claims suffer from two gaps: bundling attention, finite-hop masking, carry-over states $H_{t-1}$, fixed batching, and C++ post-processing obscures \emph{whether learning beats training-free graph propagation} (e.g.\ fixed $b\in\{4,8\}$ drops to $84.8\%/77.7\%$ on \texttt{CollegeMsg} $W_2$, while monotone RR coverage shadows bounded readouts); and CPU benchmarks omit unrestricted $1{,}000$-MC \texttt{CELF}, pure vs.\ multi-source shortlists, exact optimality checks, and CIs vs.\ compiled \texttt{IMM}/\texttt{OPIM-C} on matched threads. Framing this work as an empirical investigation answering \emph{when learning genuinely helps IM}, we contribute:
+However, prior neural IM claims conflate learned weights with architectural scaffolding: bundling attention, finite-hop masking, hidden states $H_{t-1}$, block batching, and C++ post-processing leaves open \emph{whether training weights outperform analytical propagation or fast C++ solvers}. Moreover, evaluation bugs—restricted CELF pools, unclipped vs.\ clipped edge weights, non-chronological event sampling, and mismatched random seeds—distort comparisons. Structuring our empirical and systems study around four core questions (\textbf{RQ1--RQ4}), we contribute:
 \begin{enumerate}
-    \item \textbf{Scalable RR Theory \& Exact Small-Graph Verification:} Proposition~\ref{prop:swap} proves exact in-store sampled coverage swap gain $\Delta(i,j)=F_j-L_i+P_{ij}$ in $O(R+H+k|C|)$ time and isolates restriction loss $1-q_C$. On clipped \texttt{YouTube} ($k=20$), \texttt{Adaptive V1} matches \texttt{IMM} ($271{,}292.2$ vs.\ $271{,}212.4$, CI $[-286.4,+446.1]$) at $2.37\times$ speedup ($7.49$\,s vs.\ $17.73$\,s), while two-bank \texttt{Confidence-RR} eliminates extra forward MC ($270{,}316.2$, $2.02$\,s). Exact $N=14$ enumeration validates $q_C=0.9901$ and $6/6$ certified bound coverage.
-    \item \textbf{Controlled $5\times 3$ Attribution \& Regime Bounds:} Separating pure $300$-node \texttt{4Hop-RR} from multi-source pools shows \texttt{RandomInit-GT} matches \texttt{4Hop} ($\pm 0.00$ std across $5$ seeds on WC), while trained weights match unrestricted Python \texttt{CELF} at $10.6\times$ lower latency on \texttt{CollegeMsg-W2} ($324.49$) and aid \texttt{Const-0.10} ($459.67$). We also expose unclipped $1/d_{\mathrm{in}}$ (\texttt{IMM} $0.144$\,s) and $k=200$ ($1-q_C$ loss) limits.
-    \item \textbf{Temporal Rigor \& Strict Rolling Calendars:} Across $7$ recency controls, non-clamped $30$d/$90$d/$365$d rolling intervals, and genuine non-cumulative dormancy isolation ($46.0\%$ negative $c_{\mathrm{temp}}$ nodes), \texttt{Config F} tops persistent \texttt{email-Eu-core} ($247.52$), while simple recency wins bursty \texttt{CollegeMsg}/\texttt{sx-mathoverflow}.
-    \item \textbf{Reproducibility, Explorations, \& Untouched Holdout:} Corrected selection/eval streams, OS Peak RSS, permutation-invariant \texttt{TimeRespectingICGraph}, exploratory frozen checks (\texttt{H1} fail documented), and a new genuinely untouched holdout (\texttt{p2p-Gnutella09} \& \texttt{soc-sign-bitcoinalpha}).
+    \item \textbf{RQ1 (Adaptive Block Recovery \& Hybridization):} Why fixed large batches lose spread ($-14.16\%$ on \texttt{CollegeMsg} $W_2$), and how overlap-aware batch shrinkage restores $99.0\%$--$100.0\%$ parity at $1.16\times$--$2.83\times$ speedup while \texttt{Lite-Hybrid} cuts static Peak RSS from $2.6$\,GB to $327$--$639$\,MB.
+    \item \textbf{RQ2 (Controlled $5\times 3$ Attribution vs.\ Unrestricted CELF):} Crossing $5$ pure single-rankers ($\text{Degree}$, $\text{2-Hop}$, $\text{4-Hop}$, $5$-init $\text{RandInit-GT}$, $\text{Trained GLIE-GT}$) against $3$ decoders at matched $R=24{,}000$ RR samples proves \texttt{RandomInit-GT} collapses to \texttt{4Hop} ($\pm 0.00$ std on WC), while identifying the exact structural and dense-cascade niches where trained weights beat analytical rankers.
+    \item \textbf{RQ3 (Temporal Memory, Strict Calendars, \& Held-Out Generalization):} Auditing \texttt{Config F} decay gating with genuine dormancy features ($46.0\%$ negative $c_{\mathrm{temp}}$) against $7$ recency baselines and strict non-clamped $30$d/$90$d/$365$d rolling intervals, alongside honest reporting of exploratory failures (\texttt{H1}) and a newly locked untouched holdout (\texttt{p2p-Gnutella09}, \texttt{soc-sign-bitcoinalpha}).
+    \item \textbf{RQ4 (Scalable RR Theory, Exact Optimality, \& Clipped vs.\ Unclipped WC):} Proposition~\ref{prop:swap} establishes exact $O(R+H+k|C|)$ sampled swap updates and shortlist restriction factor $q_C$. Validated by exhaustive $N=14$ optima ($q_C=0.9901$) and $8$-thread million-node benchmarks, we show how WC probability clipping drives \texttt{Adaptive V1}'s $2.37\times$ speedup over \texttt{IMM} on clipped \texttt{YouTube}, while unclipped $1/d_{\mathrm{in}}$ restores \texttt{IMM}'s sub-second lead ($0.144$\,s).
 \end{enumerate}
 
 \section{Related Work}
-Classical submodular optimization (CELF~\cite{leskovec2007cost}, CELF++~\cite{goyal2011celf++}, Degree Discount~\cite{chen2009efficient}), martingale IMM~\cite{borgs2014maximizing,tang2015influence}, progressive confidence-bound OPIM-C~\cite{tang2018opim}, and SSA~\cite{huang2017ssa} set strong static baselines, while dynamic maintenance tracks evolving streams~\cite{ohsaka2016dynamic,song2017influential,wang2017realtime,yanchenko2024temporal}:
+Classical submodular optimization (CELF~\cite{leskovec2007cost}, CELF++~\cite{goyal2011celf++}, Degree Discount~\cite{chen2009efficient}), martingale IMM~\cite{borgs2014maximizing,tang2015influence}, progressive confidence-bound OPIM-C~\cite{tang2018opim}, and SSA~\cite{huang2017ssa} establish strong static baselines, while dynamic maintenance tracks evolving streams~\cite{ohsaka2016dynamic,song2017influential,wang2017realtime,yanchenko2024temporal}:
 \begin{itemize}
-    \item \textbf{GLIE~\cite{panagopoulos2023maximizing,panagopoulos2024learning}:} Inductive GNN + CELF with $2$-D structural inputs; replacing its unmasked ReLU with our $4$-hop surrogate cures Const-IC collapse (\texttt{CA-GrQc}: $263.38 \to 456.55$). We further add edge-conditioned attention, CSR caching, adaptive batching, and distillation.
-    \item \textbf{GCNT~\cite{qu2024gcnt}, ToupleGDD~\cite{chen2024touplegdd}, \& DeepIM~\cite{ling2023deepim}:} GCNT couples GCN/Transformer for static IM without our finite-hop support bound or causal bridge-muting analysis; RL/generative policies require fixed-parameter retraining, whereas GLIE-GT's differentiable greedy gradients tune $b, M, k$ zero-shot with CELF hybridization.
-    \item \textbf{$k$-Batch Greedy~\cite{liu2015batch} \& Temporal/Fair IM~\cite{li2023survey,hevapathige2024deepsn,gautam2025temporal,xie2025coldstart,wang2026temprl}:} Static $k$-batch bounds fail on clustered dynamic bursts without adaptive overlap shrinkage, while we pair causal prefix evaluation~\cite{yanchenko2024temporal} with maximin fairness~\cite{rui2025fair,saxena2026fair,xiao2025blocking} (\appor{Appendix~\ref{app:fairness}}{Supplementary Material~A}).
+    \item \textbf{Neural Estimators (GLIE~\cite{panagopoulos2023maximizing,panagopoulos2024learning}, GCNT~\cite{qu2024gcnt}):} GLIE uses an inductive GNN + CELF with $2$-D features; replacing unmasked ReLU with a finite-hop surrogate prevents Const-IC blow-up (\texttt{CA-GrQc}: $263.38 \to 456.55$). Unlike static GCNT, we benchmark finite-hop support limits, adaptive batching, and training-free analytical equivalents.
+    \item \textbf{DRL / Generative Solvers (ToupleGDD~\cite{chen2024touplegdd}, DeepIM~\cite{ling2023deepim}):} RL/generative policies often require problem-specific training; we audit \texttt{S2V-DQN} and \texttt{ToupleGDD} (\appor{Appendix~\ref{app:prospective}}{Supplementary Material~B}) alongside our differentiable greedy selectors.
+    \item \textbf{Batch Greedy \& Temporal Decay~\cite{liu2015batch,li2023survey,hevapathige2024deepsn,gautam2025temporal,xie2025coldstart,wang2026temprl}:} Standard $k$-batch greedy loses spread under clustered overlap, whereas continuous social streams require explicit causal evaluation boundaries~\cite{yanchenko2024temporal} and recency/dormancy baselines.
 \end{itemize}
 
 \section{Methodology}
 \subsection{Diffusion Models and Strictly Causal Temporal Setup}
-For directed graph $G = (V, E, p)$, we evaluate: (i) Clipped Weighted Cascade (WC), $p(u,v) = \operatorname{clip}(1/\deg_{\mathrm{in}}(v), 0.01, 0.50)$; (ii) Standard Unclipped WC, $p(u,v) = 1/\deg_{\mathrm{in}}(v)$; (iii) Constant-IC, $p(u,v)=p$ ($p=0.10$ default; $p\in\{0.01..0.20\}$ swept); and (iv) Linear Threshold (LT) via Kempe et al.'s live-edge equivalence~\cite{kempe2003maximizing}. On signed \texttt{soc-sign-bitcoinotc}, our pre-registered definition excludes negative ratings ($r \le 0$) and scales positive edges as $p(u,v)=\operatorname{clip}((r/10)/\deg_{\mathrm{in}}(v), 0.01, 0.40)$.
+For directed graph $G = (V, E, p)$, we benchmark: (i) Clipped WC, $p(u,v) = \operatorname{clip}(1/\deg_{\mathrm{in}}(v), 0.01, 0.50)$; (ii) Standard Unclipped WC, $p(u,v) = 1/\deg_{\mathrm{in}}(v)$; (iii) Constant-IC ($p=0.10$ default); and (iv) Linear Threshold (LT) via Kempe et al.~\cite{kempe2003maximizing}. Signed \texttt{soc-sign-bitcoinotc}/\texttt{alpha} drop negative trust ($r \le 0$) and scale positive edges by $r/10$. For chronological streams $\mathcal{E} = \{(u_i, v_i, \tau_i)\}$, every selector sees strictly prefix graph $\mathcal{G}_{\le t}$ ($\tau \le t_{\mathrm{cut}}$) and is scored on future window $W_{t+1}$, with \texttt{TimeRespectingICGraph} propagating equal-timestamp snapshots synchronously at $\tau' > \tau$ cleanly.
 
-Given chronological stream $\mathcal{E} = \{(u_i, v_i, \tau_i)\}_{i=1}^{m}$ partitioned cleanly at timestamp boundaries into windows $W_1,\dots,W_5$ (equal-event, equal-duration, and fixed-calendar rolling intervals), every selector at step $t \in \{1..4\}$ observes only prefix graph $\mathcal{G}_{\le t}$ ($\tau \le t_{\mathrm{cut}}$) and may choose only eligible nodes $V(\mathcal{G}_{\le t})$, scored strictly on future events $\tau \in W_{t+1}$. In continuous-time simulations (\texttt{TimeRespectingICGraph}), simultaneous events sharing timestamp $\tau$ are evaluated synchronously after canonical $(u,v,\tau)$ ordering so edge activations take effect strictly at $\tau' > \tau$, guaranteeing permutation invariance.
-
-\subsection{Scale-Invariant Features, Finite-Hop Gate, \& CSR Caching}
-Each node $v$ takes six scale-invariant inputs bridging synthetic ($10^2$) to real ($10^5$) graphs: seed bit $s_v$, $\log(1+w^+_v)/5$, $\log(1+d^+_v)/8$, $\log(1+d^-_v)/8$, $\log(1+r^{(2)}_v)/6$ ($2$-hop weighted degree), and $c_v^{\text{temp}}$ encoding prior selection/degree shift. From straight-through clamped $u_v^{(0)} = s_v + (\operatorname{clip}(s_v,0,1)-s_v)_{\mathrm{sg}}$, our $L$-hop ($L=4$ default) finite-hop analytical propagation surrogate computes in log-space:
+\subsection{Scale-Invariant Features, Finite-Hop Surrogate, \& CSR Caching}
+Each node $v$ takes six scale-invariant inputs: seed indicator $s_v$, $\log(1+w^+_v)/5$, $\log(1+d^+_v)/8$, $\log(1+d^-_v)/8$, $\log(1+r^{(2)}_v)/6$, and temporal signal $c_v^{\text{temp}}$ combining prior selection and non-cumulative window activity/dormancy decay. From straight-through clamped $u_v^{(0)} = s_v + (\operatorname{clip}(s_v,0,1)-s_v)_{\mathrm{sg}}$, our $L$-hop ($L=4$ default) finite-hop analytical surrogate computes in log-space:
 \begin{equation}
 u_v^{(\ell)} = 1 - (1 - u_v^{(\ell-1)}) \prod_{w\in\mathcal{N}_{\mathrm{in}}(v)} \bigl(1 - p(w,v)\,u_w^{(\ell-1)}\bigr),
 \end{equation}
-capping edge probabilities at $0.999$. Because Eq.~(1) treats dependent paths as independent and ignores paths $>L$ hops, it is strictly an analytical $L$-hop propagation surrogate rather than an unrestricted expected-spread upper bound.
+capping edge probabilities at $0.999$. Straightforward induction over $\ell=0..L$ guarantees exact zero support ($u_v^{(L)}=0$) beyond shortest-path distance $L$, while treating cyclic/diamond paths independently within $L$ hops (so Eq.~(1) is a finite-hop surrogate rather than a universal spread upper bound). Splitting initial seed projections and using cached \texttt{torch.sparse.mm} CSR products accelerates sparse propagation by $\CsrSpeedup\times$ ($<10^{-6}$ drift).
 
-\begin{proposition}[Finite-Hop Support]\label{prop:finite_hop}
-If the shortest directed path from seed set $S$ to vertex $v$ exceeds $L$ hops, then $u_v^{(L)} = 0$.
-\end{proposition}
-\begin{proof}
-At $\ell=0$, $u_v^{(0)}>0$ iff $v \in S$. By Eq.~(1), $u_v^{(\ell)}>0$ iff $u_v^{(\ell-1)}>0$ or some incoming neighbor $w\in\mathcal{N}_{\mathrm{in}}(v)$ has $u_w^{(\ell-1)}>0$; induction over $\ell=1,\dots,L$ gives exact zero support beyond $L$ hops while overestimating cyclic/diamond correlations inside $L$ hops (e.g.\ a $p=0.5$ single edge yields leaf score $0.75$ at $L=2$ vs.\ true probability $0.5$).
-\end{proof}
-
-\textbf{CSR Propagation \& Split Projections:} Profiling exposed two CPU bottlenecks: edge scatter (\texttt{scatter\_add\_}) and expanding $[B, N, D]$ before initial projection. Splitting the seed weight column computes static projection once ($\mathbf{W}_{:,1:}\mathbf{x}_{:,1:}+\mathbf{b}$) and replacing edge scatter with cached \texttt{torch.sparse.mm} over CSR adjacency matrices accelerates sparse neighbor aggregation by $\CsrSpeedup\times$ ($0.0336$\,s vs.\ $0.2432$\,s per $16$ passes on \texttt{ego-Facebook}) at $<10^{-6}$ numerical difference.
-
-\subsection{Architecture, Decay Gate (\texttt{Config F}), Adaptive Decoding, \& Hybrid}
+\subsection{Architectures, \texttt{Config F}, Adaptive Batching, \& Hybrid RR}
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.88\linewidth]{figures/architecture_comparison.pdf}
-\caption{Base GLIE neighbor aggregation vs.\ sparse edge-conditioned GLIE-GT with 4-hop readout gate and optional temporal carry-over.}
+\caption{Base GLIE neighbor aggregation vs.\ sparse edge-conditioned GLIE-GT with $4$-hop finite surrogate and optional temporal carry-over.}
 \label{fig:arch}
 \end{figure}
 
-GLIE-GT (\GlieGtParams{} params, Fig.~\ref{fig:arch}) stacks $L_{\mathrm{gt}}=3$ sparse directed Transformer layers ($H=4$ heads, $d=64$) conditioned on edge biases $b_{wv}^{(h)}$ and sigmoid gates $g_{wv}^{(h)}$ cached once per graph, fused with weighted adjacency aggregation and read out as $\hat{\sigma}(S)=|S|+\sum_{v\notin S}u_v^{(4)}\cdot 1.05\,\sigma(\operatorname{MLP}([\mathbf{h}_v^{(0)}\parallel\mathbf{h}_v^{(3)}]))$. Cross-snapshot states $\mathbf{H}_{t-1}$ align via persistent global user IDs. In \textbf{\texttt{Config F}} (\texttt{use\_learned\_decay=True}, \GlieGtMemFParams{} params), a learned decay gate $\lambda_v = \sigma(\mathbf{W}_d[\mathbf{h}_{\mathrm{prev},v} \parallel \log d^+_{t,v} \parallel c_v^{\mathrm{temp}}])$ attenuates stale history when once-active vertices go dormant.
-
-To cure fixed-block redundancy while preserving parallel speedups, we introduce three complementary mechanisms:
+\textbf{GLIE-GT} (\GlieGtParams{} params, Fig.~\ref{fig:arch}) stacks $L_{\mathrm{gt}}=3$ sparse directed Transformer layers ($H=4$ heads, $d=64$) reading out $\hat{\sigma}(S)=|S|+\sum_{v\notin S}u_v^{(4)}\cdot 1.05\,\sigma(\operatorname{MLP}([\mathbf{h}_v^{(0)}\parallel\mathbf{h}_v^{(3)}]))$. \textbf{\texttt{Config F}} (\GlieGtMemFParams{} params) adds a learned decay gate $\lambda_v = \sigma(\mathbf{W}_d[\mathbf{h}_{\mathrm{prev},v} \parallel \log d^+_{t,v} \parallel c_v^{\mathrm{temp}}])$, while \textbf{\texttt{GLIE-GT-Lite}} (\GlieGtLiteParams{} params, $d=32, 2$ layers, $2$ heads) compresses capacity $5.3\times$. We isolate four complementary decoding mechanisms:
 \begin{enumerate}
-    \item \textbf{Adaptive Overlap-Aware Block Decoding (Algorithm~\ref{alg:adaptive}):} Each pass computes exact marginal gradient $\mathbf{g}=\nabla_{\mathbf{s}} f_\theta(\mathcal{G}_{\le t}, \mathbf{s})$ and batch-verifies top-$M$ candidates ($M=8$). Starting with top verified vertex $u_1$ (gain $\delta_1$ and $1$-hop audience $\mathcal{A}=\mathcal{N}_{\mathrm{out}}(u_1)\cup\{u_1\}$), consecutive candidates $u_j$ join block $B_t$ (up to $b_{\max}=8$) iff their verified gain meets confidence $\delta_j / \delta_1 \ge \tau_{\mathrm{conf}}=0.85$ AND empirical $1$-hop batching criterion $\rho(u_j,\mathcal{A}) = (\sum_{v\in \mathcal{N}_{\mathrm{out}}(u_j)\cap\mathcal{A}} p(u_j,v)) / (\sum_v p(u_j,v)) \le \tau_{\mathrm{ov}}=0.25$; otherwise growth halts and $\mathbf{s}$ refreshes immediately.
-    \item \textbf{\texttt{GLIE-GT Hybrid} Staged Neural-CELF Filtering:} Runs an initial gradient pass at $S=\emptyset$ plus a second residual gradient pass after committing early top anchors (curing dense-core clustering on uniform Constant-IC graphs) with overlap pruning ($\rho \le 0.65$) to retain diverse top-$\mathrm{filter\_k}=100$ candidates for Fixed-World CELF, followed by optional $2$-step local swap refinement. Non-seed graph tensors, CSR matrices, edge biases, and $2$-hop out-sets are cached across calls (\texttt{precompute\_selector\_cache}).
-    \item \textbf{\texttt{GLIE-GT-Lite} (\GlieGtLiteParams{} params) \& \texttt{GLIE-GT-RR}:} Compressing GLIE-GT to $d=32, 2$ layers, $2$ heads (\GlieGtLiteParams{} params, $5.3\times$ smaller) and training on $7$ extended synthetic structural families under composite loss $L = 0.4 L_{\mathrm{spread}} + 0.4 L_{\mathrm{rank}} + 0.2 L_{\mathrm{marginal}}$ improves validation MAPE to $4.8\%$. At empty mask $\mathbf{s}=\mathbf{0}$, Eq.~(1) yields $\nabla_{\mathbf{s}}\hat{\sigma}\big|_0 = \mathbf{1} + (I+A)^L\mathbf{r}$ identically via block-chunked \texttt{no\_grad} passes ($1.13$M-node \texttt{YouTube} in $3.3$\,s); at general seed sets $\mathbf{s}$, \texttt{glie\_gt\_fast\_marginal\_rank} computes an \textbf{approximate fixed-readout $4$-hop marginal gradient} treating readout $\mathbf{r}(\mathbf{s})$ as fixed at $\mathbf{s}$ (neglecting second-order $\partial\mathbf{r}/\partial\mathbf{s}$; empirical Pearson $r>0.999999$ vs.\ full autograd). \textbf{GLIE-GT-RR} builds a quota-unique $300$-node pool ($100$ neural + $150$ unique $2$-hop + $25$ Degree + $25$ reverse PageRank) and solves restricted maximum coverage over flat C++ CSR Reverse Reachable sets ($\binom{300}{k}\ll\binom{N}{k}$), with optional $2$-round swap refinement.
-    \item \textbf{Training-Free \texttt{4Hop-RR}, \texttt{Adaptive V1/V2}, \& \texttt{Confidence-RR}:} Constant $\mathbf{r}=\mathbf{1}$ (zero PyTorch) yields \texttt{4Hop-RR (+Swap)}. \textbf{\texttt{Adaptive Structural-RR V1}} replaces forward MC swaps ($14$--$22$\,s on \texttt{YouTube}) with exact $2$-round $1$-for-$1$ exchanges on the in-memory CSR store (\texttt{refine.hpp}, $<1$\,ms, no additional forward MC); \textbf{\texttt{V2}} uses $\{100,300,600\}$ pools, a heuristic stability stop, and $96$-trial MC screening ($\hat{\mu}-1.645\,\mathrm{SE}>0$), whereas \textbf{\texttt{Confidence-RR}} requires no additional forward MC via two disjoint stores (\texttt{bank1}/\texttt{bank2}), paired McNemar swap validation ($z > 1.645$), and OPIM-C Chernoff stopping~\cite{tang2018opim} ($\sigma_L/\sigma_U \ge 1-e^{-1}-\varepsilon$), explicitly reporting \texttt{certified} vs.\ \texttt{cap\_reached}. Defining candidate-restriction quality $q_C = \sigma(S_C^*)/\sigma(S^*)$ separates shortlist loss ($1-q_C$) from in-pool error via $\sigma(S)/\sigma(S^*) = q_C\cdot(\sigma(S)/\sigma(S_C^*))$, clarifying why full-graph IMM/SSA bounds~\cite{tang2015influence,huang2017ssa} do not transfer across restricted pools or sample caps without two-bank validation~\cite{tang2018opim}.
+    \item \textbf{Adaptive Overlap-Aware Block Decoding (Algorithm~\ref{alg:adaptive}):} Recomputes exact current baseline $f_\theta(\mathcal{G}_{\le t}, \mathbf{s})$ each round, batch-verifies top-$M$ ($M=8$) gradient picks, and grows block $B_t$ ($b_{\max}=8$) while verified gain meets $\delta_j / \delta_1 \ge \tau_{\mathrm{conf}}=0.85$ and empirical $1$-hop overlap satisfies $\rho(u_j,\mathcal{A}) \le \tau_{\mathrm{ov}}=0.25$.
+    \item \textbf{\texttt{GLIE-GT Hybrid} Staged Filtering:} Combines empty-mask and residual-anchor gradients ($\rho \le 0.65$) into a $\mathrm{filter\_k}=100$ pool for Fixed-World CELF using cached graph tensors (\texttt{precompute\_selector\_cache}).
+    \item \textbf{Training-Free \texttt{4Hop-RR} vs.\ \texttt{GLIE-GT-RR}:} Fixing readout $\mathbf{r}=\mathbf{1}$ eliminates all learned weights; compare pure $300$-node single-ranker RR pools against multi-source shortlists ($100+150+25+25$) over C++ CSR RR sets.
+    \item \textbf{\texttt{Adaptive V1/V2} \& Two-Bank \texttt{Confidence-RR}:} \textbf{\texttt{Adaptive V1}} performs $2$-round $1$-for-$1$ in-store swaps via \texttt{refine.hpp} ($<1$\,ms, requiring no additional forward MC sweeps beyond RR sampling). \textbf{\texttt{V2}} uses adaptive pool quotas $\{100,300,600\}$, heuristic stability early stopping, and $96$-trial forward MC screening. \textbf{\texttt{Confidence-RR}} removes all forward MC via disjoint \texttt{bank1}/\texttt{bank2} stores, paired McNemar swap validation ($z > 1.645$), and OPIM-C Chernoff bounds~\cite{tang2018opim}, explicitly reporting \texttt{certified} vs.\ \texttt{cap\_reached}.
 \end{enumerate}
 
-\begin{proposition}[Exact In-Store Sampled Swap Gain \& Complexity]\label{prop:swap}
-Over candidate store $\mathcal{R}_C$ with $R$ RR samples, ownership array size $R$, and $H=\sum_{r=1}^R |\mathcal{R}_r\cap C|$ entries, replacing $s_i\in S$ by $c_j\in C\setminus S$ changes sampled coverage by exact $\Delta(i,j)=F_j-L_i+P_{ij}$, where $L_i$ counts sets uniquely covered by $s_i$, $F_j$ uncovered sets hit by $c_j$, and $P_{ij}$ uniquely covered sets hit by both. Swaps strictly increase sampled coverage on $\mathcal{R}_C$ in $\le R$ steps, costing $O(R+H+k|C|)$ time per refinement pass and $O(R+H+k+|C|)$ RAM.
+\begin{proposition}[Candidate-Restriction Decomposition \& Exact In-Store Swap Bound]\label{prop:swap}
+For any candidate pool $C \subseteq V$ with pool-optimal set $S_C^*$ and global optimum $S^*$, define restriction efficiency $q_C = \sigma(S_C^*)/\sigma(S^*)$; then $\sigma(S)/\sigma(S^*) = q_C \cdot (\sigma(S)/\sigma(S_C^*))$. On store $\mathcal{R}_C$ with $R$ samples, $R$-length ownership vector, and $H=\sum_{r=1}^R |\mathcal{R}_r\cap C|$ incidences, swapping $s_i\in S$ for $c_j\in C\setminus S$ changes sampled coverage by $\Delta(i,j)=F_j-L_i+P_{ij}$ ($L_i$: sets uniquely hit by $s_i$; $F_j$: uncovered sets hit by $c_j$; $P_{ij}$: uniquely hit by both), strictly improving sampled $\mathcal{R}_C$ coverage in $\le R$ steps at $O(R+H+k|C|)$ time per pass and $O(R+H+k+|C|)$ RAM.
 \end{proposition}
 \begin{proof}
-Coverage of $S\setminus\{s_i\}$ is unchanged: $L_i-P_{ij}$ unique sets are uncovered and $F_j$ added, giving exact sampled gain $F_j-L_i+P_{ij}>0$ (capped by $R$, noting this measures sampled $\mathcal{R}_C$ coverage rather than guaranteed improvement in unknown true $\sigma(S)$). Initializing per-RR ownership scans takes $O(R)$ and accumulating $\{L_i,F_j,P_{ij}\}$ over \texttt{cand\_to\_rr} costs $O(H)$ plus $O(k|C|)$ candidate selection.
+Decomposition is exact identity; partitioning $\mathcal{R}_C$ gives exact gain $F_j-L_i+P_{ij}>0$ (capped by $R$, noting this improves sampled $\mathcal{R}_C$ coverage rather than guaranteeing higher true unknown $\sigma(S)$); ownership initialization/scans cost $O(R)$ and \texttt{cand\_to\_rr} updates cost $O(H)+O(k|C|)$. Note that full-graph IMM/OPIM-C guarantees hold only for $q_C=1$ and when $\sigma_L/\sigma_U \ge 1-e^{-1}-\varepsilon$ is actually certified before hitting $R_{\max}$.
 \end{proof}
 
 \begin{algorithm}[t]
@@ -126,10 +113,10 @@ Coverage of $S\setminus\{s_i\}$ is unchanged: $L_i-P_{ij}$ unique sets are uncov
 \label{alg:adaptive}
 \begin{algorithmic}[1]
 \REQUIRE Graph $\mathcal{G}_{\le t}$, model $f_\theta$, budget $k$, width $M=8$, $\tau_{\mathrm{ov}}=0.25$, $\tau_{\mathrm{conf}}=0.85$, $b_{\max}=8$.
-\STATE Cache edge biases/gates, CSR matrix, and out-neighbor weights; initialize $\mathbf{s}\leftarrow\mathbf{0}$, $S_t\leftarrow\emptyset$.
+\STATE Cache edge biases/gates, CSR matrix, and out-weights; set $\mathbf{s}\leftarrow\mathbf{0}$, $S_t\leftarrow\emptyset$.
 \WHILE{$|S_t| < k$}
-    \STATE Compute $\mathbf{g} = \nabla_{\mathbf{s}} f_\theta(\mathcal{G}_{\le t}, \mathbf{s})$; mask selected/ineligible nodes.
-    \STATE Verify top-$\max(M, \min(b_{\max}, k-|S_t|))$ candidates in one mini-batch; sort by verified gain $\delta_1 \ge \delta_2 \ge \dots$.
+    \STATE Compute baseline $f_\theta(\mathcal{G}_{\le t}, \mathbf{s})$ and gradient $\mathbf{g} = \nabla_{\mathbf{s}} f_\theta(\mathcal{G}_{\le t}, \mathbf{s})$.
+    \STATE Batch-verify top-$\max(M, \min(b_{\max}, k-|S_t|))$ candidates; sort gains $\delta_1 \ge \delta_2 \ge \dots$.
     \STATE Commit $u_1$, set $\mathcal{A} \leftarrow \{u_1\}\cup\mathcal{N}_{\mathrm{out}}(u_1)$.
     \FOR{$j = 2$ \TO $\min(b_{\max}, k-|S_t|)$}
         \IF{$\delta_j / \max(\delta_1, 10^{-6}) \ge \tau_{\mathrm{conf}}$ \AND $\rho(u_j, \mathcal{A}) \le \tau_{\mathrm{ov}}$}
@@ -143,88 +130,64 @@ Coverage of $S\setminus\{s_i\}$ is unchanged: $L_i-P_{ij}$ unique sets are uncov
 \end{algorithmic}
 \end{algorithm}
 
-\section{Experimental Setup and Provenance}
-Models train inductively on synthetic graphs ($60$--$240$ nodes) via SmoothL1 + pairwise ranking loss, AdamW ($\mathrm{lr}=2\times 10^{-3}$), and cosine annealing (\TrainTimeGt\,s Full, \TrainTimeGlie\,s GLIE, \TrainTimeLite\,s Lite). CPU tests use \texttt{torch.set\_num\_threads(1)} reporting median [IQR] over up to $10$ runs with isolated subprocess OS RSS (\texttt{ru\_maxrss}); spreads use $10{,}000$ static WC / $2{,}000$ ablation shared worlds, Holm-Bonferroni $p_{\mathrm{Holm}}$, and Student-$t$ $95\%$ CIs from immutable run \PaperRunId{}.
+\section{Experimental Setup}
+Neural models train inductively on synthetic graphs ($60$--$240$ nodes) via SmoothL1 + pairwise ranking loss, AdamW ($\mathrm{lr}=2\times 10^{-3}$), and cosine annealing (\TrainTimeGt\,s Full, \TrainTimeGlie\,s GLIE, \TrainTimeLite\,s Lite). CPU tests use \texttt{torch.set\_num\_threads(1)} reporting median [IQR] and isolated subprocess OS RSS (\texttt{ru\_maxrss}); static spreads use $10{,}000$ paired worlds and RR benchmarks use $8$ threads with Student-$t$ $95\%$ CIs and Holm-Bonferroni $p_{\mathrm{Holm}}$ from immutable archive \PaperRunId{}. All datasets and SHA-256 checkpoints are hash-verified cleanly in \texttt{manifest.json}.
 
 \section{Results and Discussion}
-\subsection{Corrected $2\times 2$ Factorial Verdict (Memory vs.\ Fixed Block)}
-\input{tables/tab_factorial_2x2.tex}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.84\linewidth]{figures/factorial_2x2_verdict.pdf}
-\caption{Corrected $2\times 2$ verdict on retrospective final periods \& 2016 Ask Ubuntu tail. Left: Memory contrasts with $95\%$ CIs. Right: Block-4 speedups ($2.26\times$--$3.62\times$) and mean retention.}
-\label{fig:factorial}
-\end{figure}
-
-Table~\ref{tab:factorial_2x2} and Fig.~\ref{fig:factorial} expose two critical statistical realities concealed by unsplit summaries:
-\begin{enumerate}
-    \item \textbf{Per-Cell Contrasts \& Strong Memory-Block Interactions:} Temporal memory $H_{t-1}$ affects $b=1$ and $b=4$ differently: on High School ($4$ days), memory hurts $b=1$ ($-0.90$, $p_{\mathrm{Holm}}=0.314$) while helping $b=4$ ($+2.11$, $p_{\mathrm{Holm}}<0.001$, interaction $+3.01$); on retrospective \texttt{CollegeMsg} $W_5$, memory hurts $b=1$ sharply ($-13.23$) while lifting $b=4$ ($+3.67$, interaction $+16.91$); on retrospective \texttt{email-Eu-core} $W_5$, signs flip ($+2.26$ at $b=1$ vs.\ $-9.55$ at $b=4$). Exact $0.00$ changes appear on High School Day~$4\!\to\!5$ and Ask Ubuntu $2016$ tail. Fixed detached memory alone is thus unreliable without decay gating.
-    \item \textbf{Worst-Case Fixed-Block Spread Drops:} While mean $b=4$ retention ranges from $96.6\%$ to $103.9\%$ at $2.26\times$--$3.62\times$ dynamic speedup, per-window retention on \texttt{CollegeMsg} spans \textbf{$85.8\%$--$101.7\%$} ($W_2$ loses $-14.16\%$). This empirically exposed failure directly motivates adaptive block sizing below.
-\end{enumerate}
-
-\subsection{Adaptive Block Recovery, \texttt{GLIE-GT Hybrid}, \& \texttt{GLIE-GT-Lite}}
+\subsection{RQ1: Adaptive Block Recovery, Hybridization, \& Lite Compression}
 \input{tables/tab_adaptive_hybrid_lite.tex}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.84\linewidth]{figures/adaptive_hybrid_lite.pdf}
-\caption{Left: On bursty \texttt{CollegeMsg} $W_2$--$W_3$, adaptive overlap-aware sizing recovers spread lost by fixed $b\in\{4,8\}$. Right: Wall-time CPU speedups of Adaptive, Lite, and Hybrid decoders over \texttt{GLIE-GT (b=1)}.}
+\caption{Left: Adaptive overlap-aware sizing recovers spread lost by fixed $b\in\{4,8\}$ on \texttt{CollegeMsg} $W_2$--$W_3$. Right: Wall-time CPU speedups over \texttt{GLIE-GT (b=1)}.}
 \label{fig:adaptive_hl}
 \end{figure}
 
-Table~\ref{tab:adaptive_hybrid_lite} and Fig.~\ref{fig:adaptive_hl} verify our adaptive and hybrid decoding gains:
+Table~\ref{tab:adaptive_hybrid_lite} and Fig.~\ref{fig:adaptive_hl} (\appor{plus $2\times 2$ Table~\ref{tab:factorial_2x2} in Appendix~\ref{app:static_factorial}}{with full $2\times 2$ factorial in Supplementary Material~A}) verify:
 \begin{itemize}
-    \item \textbf{Adaptive Recovery:} When \texttt{CollegeMsg} $W_2$ causes fixed $b=4,8$ to drop to $84.8\%$ ($234.44$) / $77.7\%$ ($214.72$), \texttt{Adaptive} shrinks early blocks (\texttt{[2,1,1,2,1,\dots]}) restoring \textbf{$100.0\%$ parity} ($\mathbf{276.34}$ at $1.17\times$; $100.0\%$ on $W_3$/\texttt{email-Eu-core} $W_2$; $3.84\times$ on \texttt{CA-GrQc}, where $1$-hop overlap beats $2$-hop $99.7\%$ vs.\ $89.6\%$).
-    \item \textbf{\texttt{Hybrid} \& \texttt{GLIE-GT-Lite} (\GlieGtLiteParams{} params):} Staged neural filtering beats \texttt{Deg-100+CELF} ($1{,}091.63$/$285.73$) reaching $\mathbf{1{,}207.83}$ (\texttt{ego-Facebook}) and $\mathbf{359.87}$ (\texttt{CA-GrQc}); \texttt{Lite-Hybrid} hits $\mathbf{1{,}206.81}$ ($2.05$\,s), $5$-seed \texttt{Lite-Hybrid} holds $1{,}205.56\pm 3.11$ / $359.12\pm 2.02$, and \texttt{Lite (Adaptive)} speeds CPU $2.46\times$--$3.67\times$ ($98.2\%$--$100.8\%$ spread).
+    \item \textbf{Adaptive Recovery:} On \texttt{CollegeMsg} $W_2$, fixed $b=4,8$ collapse to $84.8\%$ ($234.44$) / $77.7\%$ ($214.72$), whereas \texttt{Adaptive} shrinks blocks restoring \textbf{$100.0\%$ parity} ($\mathbf{276.34}$ at $1.16\times$; $100.0\%$ on $W_3$/\texttt{email-Eu-core} $W_2$; $99.0\%$ at $2.83\times$ on \texttt{CA-GrQc}, where $1$-hop overlap beats $2$-hop $99.7\%$ vs.\ $89.6\%$).
+    \item \textbf{\texttt{Hybrid} \& \texttt{GLIE-GT-Lite}:} Neural shortlisting improves over \texttt{Deg-100+CELF} ($1{,}091.63$/$285.73$) reaching $1{,}207.83$ (\texttt{ego-Facebook}) and $359.87$ (\texttt{CA-GrQc}), while \texttt{Lite-Hybrid} cuts Peak RSS from $2{,}610$\,MB to $327$--$639$\,MB and \texttt{Lite (Adaptive)} runs $2.61\times$--$2.95\times$ faster ($98.6\%$--$100.6\%$ spread vs.\ $b=1$).
 \end{itemize}
 
-\subsection{Memory Decomposition \texttt{A--F}, History Depth, \& Controlled $5$-Seed Study}
-\input{tables/tab_memory_af_5seed.tex}
+\subsection{RQ2: Controlled $5\times 3$ Attribution vs.\ Unrestricted CELF}
+\input{tables/tab_learning_vs_structure_5x3.tex}
 
-Decomposing temporal features in Table~\ref{tab:memory_af_5seed}(a) clarifies why prior memory comparisons conflicted: raw previous degree (\texttt{B}) or unattenuated hidden states hurt during high-churn streams (\texttt{sx-mathoverflow} \texttt{B}: $-13.48$). Introducing the learned activity-decay gate (\textbf{\texttt{Config F}}) turns \texttt{sx-mathoverflow} positive (\textbf{$+8.14$}, from $-13.48$ in \texttt{B}) and improves \texttt{CollegeMsg} ($+1.94$) and \texttt{email-Eu-core} ($+1.06$), with $5$-seed \texttt{Config F} holding $236.29\pm 2.70$ on \texttt{CollegeMsg}. Keeping only recent $L_{\mathrm{hist}}=1$--$2$ windows avoids stale-edge dilution ($L=1$ achieves $195.6$ on \texttt{CollegeMsg} $W_5$ and $1{,}930.0$ on \texttt{sx-mathoverflow} $W_5$, whereas $L=2$ gives $244.0$ on \texttt{email-Eu-core}).
+Matching pure $300$-node single-ranker shortlists at exact $R=24{,}000$ RR sets against \textbf{Unrestricted $1{,}000$-MC CELF} (Table~\ref{tab:learning_structure_5x3}) isolates genuine weight effects cleanly:
+\begin{itemize}
+    \item \textbf{Unrestricted \texttt{CELF} Tops Dynamic/Static Spread; Pure \texttt{4Hop-RR} Matches It on \texttt{ego-Facebook}:} \texttt{C++ Unrest-CELF (1k)} leads \texttt{CollegeMsg-W2} ($324.62$, $0.10$\,s), \texttt{CA-GrQc WC} ($361.95$, $0.74$\,s), and \texttt{Const-0.10} ($466.65$, $1.74$\,s). On \texttt{ego-Facebook}, pure \texttt{4Hop-RR} reaches $\mathbf{1{,}207.23}$ ($0.22$\,s), exceeding \texttt{Unrest-CELF} ($1{,}206.64$, $2.47$\,s), \texttt{MultiSrc-RR} ($1{,}201.17$), and \texttt{Trained-GLIE-GT} ($1{,}200.05$).
+    \item \textbf{Exact \texttt{RandomInit-GT == 4Hop} Parity vs.\ Targeted Learned Lifts:} Across $5$ random initializations on WC, \texttt{RandomInit-GT} matches analytical \texttt{4Hop} with $\pm 0.00$ std ($323.18$, $357.21$/$347.86$, $1{,}190.00$). Note \texttt{AdaptiveBlock} retains \textbf{$97.38\%$--$100.0\%$} of sequential spread (specifically $97.38\%$ / $99.23\%$ on \texttt{CA-GrQc-WC}, $100.0\%$ elsewhere). Trained weights provide real targeted improvements: matching Python \texttt{Unrest-CELF} on \texttt{CollegeMsg-W2} ($324.49$, $14/15$ overlap, $10.5\times$ faster than Python \texttt{CELF} $7.04$\,s), lifting \texttt{CA-GrQc WC} \texttt{Candidate-RR} ($358.84$ vs.\ $354.42$), and aiding \texttt{Const-0.10} adaptive ranking ($459.67$ vs.\ $458.41$).
+\end{itemize}
 
-In Table~\ref{tab:memory_af_5seed}(b), repeating training across $5$ seeds under \textbf{strictly identical} synthetic splits shows tight multi-seed static MAE ($0.6658$--$0.6730$, cutting seed std from $0.0252$ to $0.0105$), while synthetic next-period MAE stays closely matched ($1.937$ vs.\ $1.995$).
+\subsection{RQ3: Temporal Recency, Rolling Calendars, \& Untouched Holdout}
+\input{tables/tab_temporal_recency_config_f.tex}
 
-In our controlled $5\times 3$ matrix\appor{ (Appendix~\ref{app:sweeps}, Table~\ref{tab:learning_structure_5x3})}{ (Supplementary Material~C)}, \textbf{Unrestricted $1{,}000$-MC \texttt{CELF}} tops all four benchmarks ($324.62$, $361.95$, $466.65$, $1{,}206.64$). Across pure $300$-node shortlists, \texttt{RandomInit-GT} reproduces \texttt{4Hop} with $0.00$ std across $5$ seeds on WC, while \texttt{AdaptiveBlock} retains \textbf{$97.38\%$--$100.0\%$} of sequential spread (specifically $97.38\%$/$99.23\%$ for \texttt{4Hop}/\texttt{Trained-GLIE-GT} on \texttt{CA-GrQc-WC}, and $100.0\%$ elsewhere). On \texttt{CollegeMsg-W2}, trained \texttt{GLIE-GT (Adapt)} matches unrestricted Python \texttt{CELF} ($324.49$, $14/15$ seed overlap) $10.6\times$ faster ($0.68$\,s vs.\ $7.17$\,s) and leads \texttt{CA-GrQc Const-0.10} ($459.67$ vs.\ \texttt{4Hop} $458.41$), whereas \texttt{MultiSource-RR} ($1198.22$) beats pure \texttt{4Hop-300} ($1192.71$) on \texttt{ego-Facebook}. Across $7$ recency controls and fixed consecutive rolling calendars (no trailing clamp; max span $30.0$\,d/$89.9$\,d/$365.0$\,d)\appor{ (Appendix~\ref{app:prospective}, Table~\ref{tab:temporal_rigor})}{ (Supplementary Material~B)}, \texttt{Config F} tops persistent \texttt{email-Eu-core} ($247.52$ vs.\ \texttt{Slid-RR} $244.39$), \texttt{GLIE-GT} leads $30$d/$90$d windows ($121.33$/$240.30$ vs.\ \texttt{IMM} $119.41$/$236.32$), and under genuine dormancy features ($46.0\%$ negative $c_{\mathrm{temp}}$), $3$-seed \texttt{LearnedConfigF} nudges \texttt{CollegeMsg} ($233.28$ vs.\ $232.91$ \texttt{Fixed}/\texttt{HandExp}), while \texttt{Recent-Deg} wins bursty \texttt{CollegeMsg}/\texttt{sx-mathoverflow}.
+Across $7$ training-free recency heuristics and strictly fixed consecutive calendar intervals (no trailing clamping; max span $30.0$\,d, $89.9$\,d, and $365.0$\,d over $5$ full periods, Table~\ref{tab:temporal_rigor}): \texttt{Config F} beats all $7$ recency controls on moderated \texttt{email-Eu-core} ($247.52$ vs.\ \texttt{Slid-RR} $244.39$), and \texttt{GLIE-GT (Adapt)} leads $30$d/$90$d rolling intervals ($121.33$/$240.30$ vs.\ \texttt{IMM} $119.41$/$236.32$), whereas \texttt{Recent-Deg} dominates high-churn \texttt{CollegeMsg} ($237.25$) and \texttt{sx-mathoverflow} ($1{,}920.27$). Under non-cumulative recent degree and inactivity dormancy age ($46.0\%$ negative $c_{\mathrm{temp}}$ vertices), \texttt{HandExpDecay} separates slightly from \texttt{FixedDecay1.0} ($250.67$ vs.\ $250.70$ on \texttt{email-Eu-core}), while $3$-seed \texttt{LearnedConfigF} holds $233.28\pm 0.82$ on \texttt{CollegeMsg}. In exploratory frozen tests\appor{ (Table~\ref{tab:unseen_frozen}, Appendix~\ref{app:static_factorial})}{ (Supplementary Material~A)} using chronological \texttt{wiki-talk-temporal} sorting, \textbf{H2--H4} pass while \textbf{H1} fails (\texttt{soc-sign-bitcoinotc} $1.44\times$, \texttt{wiki-talk} $1.57\times < 2\times$). In our \textbf{genuinely untouched Holdout V2} (protocol locked before download, Table~\ref{tab:exact_v2_holdout}(c)), \texttt{Adaptive V1} ($888.58 > \texttt{IMM }881.47$) and \texttt{GLIE-GT Hybrid} ($900.00$ vs.\ \texttt{CELF-Unrest} $901.94$) pass on \texttt{p2p-Gnutella09}, while \texttt{Degree} ($30.63$) edges \texttt{GLIE-GT} ($30.25$) on sparse \texttt{soc-sign-bitcoinalpha} (\textbf{H\_C} fails).
 
-\subsection{Exploratory Frozen Tests \& Untouched Holdout V2}
-\input{tables/tab_unseen_frozen.tex}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.79\linewidth]{figures/memory_af_and_unseen.pdf}
-\caption{Left: Memory \texttt{A--F} feature attribution across dynamic graphs. Right: Exploratory frozen generalization normalized to \texttt{C++ IMM} ($100\%$).}
-\label{fig:mem_unseen}
-\end{figure}
-
-In our exploratory frozen tests using chronological \texttt{wiki-talk-temporal} event sorting (Table~\ref{tab:unseen_frozen}, Fig.~\ref{fig:mem_unseen}), \textbf{H2}, \textbf{H3}, and \textbf{H4} pass while \textbf{H1} fails (`soc-sign-bitcoinotc` $1.45\times$ and `wiki-talk` $1.57\times < 2\times$). To resolve prior protocol deviations, our **genuinely untouched Holdout V2**\appor{ (Appendix~\ref{app:sweeps}, Table~\ref{tab:exact_v2_holdout})}{ (Supplementary Material~C)} froze SHA-256 checkpoints and $1{,}000$-world rules \emph{before} downloading \texttt{p2p-Gnutella09} ($8.1$K N) and \texttt{soc-sign-bitcoinalpha}: \texttt{Adaptive V1} hits $888.58$ ($0.009$\,s) vs.\ \texttt{IMM} $881.47$ (\textbf{H\_A PASS}), \texttt{GLIE-GT Hybrid} hits $900.00$ vs.\ \texttt{CELF-Unrest} $901.94$ (\textbf{H\_B PASS}), and \texttt{Degree} ($30.63$) edges \texttt{GLIE-GT} ($30.25$) on sparse \texttt{bitcoinalpha} (\textbf{H\_C FAIL}).
-
-\subsection{Matched Static, Cross-Regime, Million-Node RR, \& \texttt{Adaptive V1/V2}}
-\input{tables/tab_matched_static.tex}
-\input{tables/tab_cross_regime_paired.tex}
-\input{tables/tab_adaptive_rr_v1_v2.tex}
+\subsection{RQ4: Million-Node Scaling, Clipped vs.\ Unclipped WC, Exact Opt, \& Regime Guide}
+\input{tables/tab_opim_unclipped_wc.tex}
+\input{tables/tab_exact_v2_holdout.tex}
 \input{tables/tab_decision_matrix.tex}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.66\textwidth]{figures/large_network_rr_comparison.pdf}
-\caption{Matched $660$-run $8$-thread benchmark across five large graphs ($20$ runs on \texttt{YouTube}; $10$ elsewhere): spread delta vs.\ \texttt{IMM (8T)} (left) and total selection time incl.\ prep (right) contrasting training-free \textbf{\texttt{Adaptive V1/V2}} and \texttt{4Hop-RR} against \texttt{GLIE-GT-RR} and \texttt{IMM}.}
+\caption{Matched $660$-run $8$-thread clipped WC comparison across five massive graphs ($20$ runs on \texttt{YouTube}; $10$ elsewhere): spread delta vs.\ \texttt{IMM (8T)} (left) and latency incl.\ prep (right). Training-free \textbf{\texttt{Adaptive V1/V2}} and \texttt{4Hop-RR} vs.\ \texttt{GLIE-GT-RR} and \texttt{IMM}.}
 \label{fig:large_rr}
 \end{figure*}
 
-Tables~\ref{tab:matched_static}--\ref{tab:decision_matrix} and Fig.~\ref{fig:large_rr} \appor{(Appendix~\ref{app:sweeps} adds Pareto Fig.~\ref{fig:pareto}, cold/warm Table~\ref{tab:large_rr}, residual/recall/regime Table~\ref{tab:residual_regime}, and GPU Table~\ref{tab:external_gpu})}{(Supplementary Material~C adds full Pareto, cold/warm, residual/recall/regime, and Tesla T4 GPU tables)} show:
+Tables~\ref{tab:opim_unclipped}--\ref{tab:decision_matrix} and Fig.~\ref{fig:large_rr} (\appor{Appendices~\ref{app:static_factorial}--\ref{app:prospective}}{Supplementary Material~A--B} add full static, RSS, Pareto, GPU/DRL, and recall tables) establish:
 \begin{itemize}
-    \item \textbf{Peak RSS, Const-IC, \& T4 GPU Trade-Off:} PyTorch uses $1.81$--$2.61$\,GB on \texttt{Wiki-Vote}/\texttt{ego-Facebook}, vs.\ \texttt{GLIE-GT-Lite} ($1.28$--$1.79$\,GB) and \texttt{Lite-Hybrid} ($468$--$639$\,MB). \texttt{GLIE-GT (b=1)} beats \texttt{CELF} by $+42.30$ on \texttt{CA-GrQc} Const-IC ($\CaConstGtSpread$ vs.\ $\CaConstCelfSpread$) and $2$-stage \texttt{Lite-Hybrid} reaches $\mathbf{462.4}$ ($0.53$\,s). On Tesla T4\appor{ (Table~\ref{tab:external_gpu})}{}, \texttt{Lite (Adapt)} reflects a clear speed--quality trade-off on \texttt{Email-Enron} ($1.83$\,s vs.\ file-\texttt{IMM} $11.76$\,s at $-4.31\%$ spread vs.\ \texttt{IMM}/\texttt{Adaptive V2} $11{,}190.2$; historic `CELF` T4 runs shared `seed=42`, now separated in code), while $2$-vCPU \texttt{Adaptive V2} finishes \texttt{soc-Epinions1} in $\mathbf{0.79}$\,s ($5.2\times$ faster than T4 \texttt{Lite} $4.11$\,s).
-    \item \textbf{\texttt{4Hop-RR} Parity \& Unclamped Residual:} In symmetric $10$-seed cold/warm runs\appor{ (Table~\ref{tab:large_rr})}{}, \texttt{4Hop-RR} ties \texttt{GLIE-GT-RR} on $\mathbf{50/50}$ unswapped and $\mathbf{48/50}$ swapped runs ($40/40$ on four graphs; $8/10$ on \texttt{YouTube}, CI $[-1.72,+7.47]$; $6.98$\,s vs.\ $12.49$\,s). Unclamping readout via $\exp(\operatorname{clip}(\beta\tilde{z},-2.5,2.5))$ ($\beta\in\{1,3\}$) still gives exact $\Delta=0.0$ ($8$--$10/10$ ties on \texttt{MathOverflow}/\texttt{AskUbuntu}\appor{, Table~\ref{tab:residual_regime}(a)}{}), and $5$ trained seeds collapse identically ($9{,}930.52$). \texttt{WikiTalk} $+81.46$ vs.\ \texttt{IMM} (CI $[-6.36,+169.28]$) is parity.
-    \item \textbf{\texttt{Adaptive V1/V2}, \texttt{OPIM-C}, \texttt{Confidence-RR}, Exact $N=14$, \& Unclipped WC:} Across matched $8$-thread runs\appor{ (Tables~\ref{tab:adaptive_rr_v1_v2},~\ref{tab:opim_unclipped},~\ref{tab:multi_budget},~\ref{tab:exact_v2_holdout})}{ (Table~\ref{tab:adaptive_rr_v1_v2}; full regime/budget/exact tables in Supplementary Material~C)}, on clipped \texttt{YouTube} ($k=20$), \textbf{\texttt{V1}} achieves $2.37\times$ speedup ($7.49$\,s vs.\ \texttt{IMM} $17.73$\,s) at non-inferior spread within $0.5\%$ ($271{,}292.2$ vs.\ $271{,}212.4$, CI $[-286.4,+446.1]$) and tops \texttt{OPIM-C} ($269{,}610.8$ in $1.67$\,s), while two-bank \textbf{\texttt{Confidence-RR}} scores $270{,}316.2$ in $2.02$\,s. Exhaustive $N=14$ validation ($364$ subsets) shows $q_C=0.9901$, \texttt{V1} swaps lifting optimal ratio $0.9471\to 0.9868$, and $6/6$ bound coverage; \texttt{V2} component ablations verify \texttt{V2-Full-VerifiedSwap} leads all three tested streams ($9{,}929.36$, $42{,}555.24$, $11{,}977.52$) despite uniform $|C|=300$ selection at $k=20$. Conversely, under standard unclipped $1/d_{\mathrm{in}}$ WC, \texttt{IMM} accelerates to $0.144$\,s and \texttt{OPIM-C} to $0.042$\,s on \texttt{YouTube}, and at $k=200$, $1-q_C$ caps \texttt{V1-300} below \texttt{IMM} ($275.2$K vs.\ $283.4$K). Table~\ref{tab:decision_matrix} and a leave-one-out meta-rule ($8/8$ match) summarize regime selection.
+    \item \textbf{Clipped vs.\ Standard Unclipped WC (\texttt{YouTube} $1.13$M N):} Under clipped $[0.01,0.50]$ WC ($k=20$), \textbf{\texttt{Adaptive V1}} matches \texttt{IMM} spread within $0.5\%$ non-inferiority ($271{,}292.2$ vs.\ $271{,}212.4$, CI $[-286.4,+446.1]$) at $2.37\times$ lower latency ($7.49$\,s vs.\ $17.73$\,s), exceeding \texttt{OPIM-C} ($269{,}610.8$) and \texttt{DegreeDiscount} ($269{,}159.2$), while \texttt{Confidence-RR} scores $270{,}316.2$ ($2.02$\,s). Crucially, removing lower probability clipping (\textbf{Unclipped WC $1/d_{\mathrm{in}}$}) removes \texttt{IMM}'s high-degree cascade bottleneck: \texttt{IMM} drops to $0.144$\,s ($105{,}751.0$) and \texttt{OPIM-C} to $0.042$\,s on \texttt{YouTube} ($6.1\times$ faster than \texttt{V1}'s $0.885$\,s), while at $k=200$, $1-q_C$ shortlist saturation leaves \texttt{V1-300} below \texttt{IMM} ($275.2$K vs.\ $283.4$K).
+    \item \textbf{Exact $N=14$ Opt \& \texttt{V2} Component Ablations:} Exhaustive $N=14, k=3$ enumeration ($364$ subsets, $4{,}000$ worlds) verifies $q_C=0.9901$, \texttt{V1}/\texttt{Confidence-RR} hitting $0.9868$ ($99.66\%$ of $S_C^*$) with $6/6$ certified bound coverage and proper \texttt{certified=False} flagging on tight \texttt{cap=50}. On massive networks at $k=20$, isolated \texttt{V2} ablations confirm verified swaps yield clear gains (\texttt{MathOverflow}: $9{,}929.36$ vs.\ no-swap $9{,}904.49$; \texttt{AskUbuntu}: $42{,}555.24$; \texttt{Email-EuAll}: $11{,}977.52$), despite \texttt{Adaptive-Pool} selecting $|C|=300$ on all three.
+    \item \textbf{T4 GPU Speed--Quality Trade-Off:} On dense \texttt{Email-Enron} (\appor{Table~\ref{tab:external_gpu}}{Supplementary Material~B}), T4 GPU \texttt{Lite} finishes in $1.83$\,s ($6.4\times$ faster than file-\texttt{IMM} $11.76$\,s) at $-4.31\%$ lower spread ($10{,}687.7$ vs.\ $11{,}190.2$ \texttt{V2 CPU}); \texttt{V2} finishes \texttt{soc-Epinions1} in $0.79$\,s ($5.2\times$ faster than T4 \texttt{Lite} $4.10$\,s; historic T4 \texttt{CELF} runs shared \texttt{seed=42}, separated in code).
 \end{itemize}
 
 \section{Explicit Limitations}\label{sec:limitations}
-We note eight boundaries: (1) Offline training ($\TrainTimeGt$\,s/$\TrainTimeLite$\,s/$\TrainTimeLiteRr$\,s) has no break-even vs.\ \texttt{4Hop-RR}/\texttt{V1}/\texttt{IMM} on static CPU WC; (2) Candidate-restricted WC RR ties \texttt{4Hop-RR} ($50/50$ unswapped, $\Delta=0.0$ unclamped) and uses fixed-readout approximate marginal gradients ($r>0.999999$ vs.\ autograd); (3) \texttt{V2}'s $96$-trial MC check uses forward screening and stability stopping is heuristic (whereas \texttt{Confidence-RR} and \texttt{V1}'s refinement require no forward MC), unclipped $1/d_{\mathrm{in}}$ makes \texttt{IMM} $6.1\times$ faster than \texttt{V1}, and $|C|=300$ incurs $1-q_C$ loss for $k\ge 100$ on \texttt{YouTube} (whose $p=0.10$ full-RR overflows host RAM); (4) Simple recency beats \texttt{Config F} on bursty \texttt{CollegeMsg}/\texttt{sx-mathoverflow}; (5) \texttt{IMM} leads small CPU WC runs; \texttt{YouTube} RSS peaks at $3{,}578$\,MB; (6) Cascades use weighted SNAP topologies rather than real logs; (7) HS/AU factorials use $p=0.10$; (8) Group attributes exist only on \texttt{email-Eu-core} ($18$ depts $\ge 20$ users, $1{,}000$ shared worlds).
+We record six key boundaries: (1) Neural training ($\TrainTimeGt$\,s/$\TrainTimeLite$\,s/$\TrainTimeLiteRr$\,s) has no break-even vs.\ \texttt{4Hop-RR}/\texttt{V1}/\texttt{IMM} on static CPU WC; (2) Candidate-restricted WC RR ties \texttt{4Hop-RR} ($50/50$ unswapped, $\Delta=0.0$ unclamped) and uses approximate fixed-readout marginal gradients; (3) \texttt{V2}'s stability stop is heuristic and uses $96$-trial screening (\texttt{Confidence-RR} and \texttt{V1} swaps require zero forward MC), unclipped $1/d_{\mathrm{in}}$ cuts \texttt{IMM} $6.1\times$ faster than \texttt{V1}, and $|C|=300$ incurs $1-q_C$ loss at $k\ge 100$ on \texttt{YouTube} (whose $p=0.10$ full-RR overflows host RAM); (4) Simple recency beats \texttt{Config F} on bursty \texttt{CollegeMsg}/\texttt{sx-mathoverflow}; (5) All cascades use weighted SNAP topologies rather than real observed diffusion logs; (6) Group attributes appear only in one organizational graph.
 
 \section{Conclusion}
-Separating systems engineering, finite-hop priors, and weight learning yields a rigorous empirical answer to \emph{when learning helps IM}: \emph{trained weights recover unrestricted \texttt{CELF} quality at $10.6\times$ lower latency on clustered \texttt{CollegeMsg-W2} ($324.49$, $14/15$ seed overlap) and assist uniform \texttt{Const-0.10} ($459.67$) and persistent \texttt{email-Eu-core} (\texttt{Config F}: $247.52$), whereas candidate-restricted RR is governed by multi-source shortlisting and analytical $4$-hop propagation.} Under clipped WC on \texttt{YouTube}, training-free \textbf{\texttt{Adaptive V1}} delivers $2.37\times$ speedup ($7.49$\,s vs.\ $17.73$\,s) at non-inferior spread to \texttt{IMM} while outperforming \texttt{OPIM-C} and \texttt{DegreeDiscount}.
+Disentangling Graph Transformers from analytical priors and C++ systems optimizations resolves when learning helps influence maximization: \emph{trained neural weights offer selective accuracy/batching gains on clustered adaptive bursts (\texttt{CollegeMsg-W2} $324.49$), dense uniform cascades (\texttt{Const-0.10} $459.67$), persistent email streams (\texttt{Config F} $247.52$), and T4 GPU batching (\texttt{Email-Enron} $1.83$\,s, $-4.3\%$ spread), whereas classical solvers (\texttt{Unrestricted CELF}, \texttt{IMM}, \texttt{OPIM-C}) and training-free \texttt{4Hop-RR}/\texttt{Adaptive V1} govern static and unclipped WC scaling.}
 
 \ifwithappendix
 \FloatBarrier
@@ -235,50 +198,47 @@ Separating systems engineering, finite-hop priors, and weight learning yields a 
 \ifwithappendix
 \clearpage
 \appendices
-\section{Group-Fair Organizational Outreach Extension}\label{app:fairness}
-\input{tables/tab_fairness_extension.tex}
+\section{Static Benchmarks, Corrected $2\times 2$ Factorial, Memory \texttt{A--F}, \& Exploratory Frozen Tests}\label{app:static_factorial}
+\input{tables/tab_matched_static.tex}
+\input{tables/tab_matched_static_full.tex}
+\input{tables/tab_cross_regime_paired.tex}
+\input{tables/tab_factorial_2x2.tex}
+\input{tables/tab_memory_af_5seed.tex}
+\input{tables/tab_unseen_frozen.tex}
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.96\linewidth]{figures/fairness_extension.pdf}
-\caption{SNAP \texttt{email-Eu-core} fairness vs.\ total reach across 18 organizational departments ($\ge 20$ users, $k=20$, $1{,}000$ shared IC worlds).}
-\label{fig:fair}
+\includegraphics[width=0.92\linewidth]{figures/factorial_2x2_verdict.pdf}
+\caption{Corrected $2\times 2$ verdict on retrospective final periods \& 2016 Ask Ubuntu tail ($95\%$ CIs and block-4 speedups $2.23\times$--$3.57\times$).}
+\label{fig:factorial}
 \end{figure}
-Using ground-truth SNAP department attributes on \texttt{email-Eu-core} ($18$ departments $\ge 20$ users, $k=20$, Table~\ref{tab:fairness_ext} and Fig.~\ref{fig:fair}), unconstrained \texttt{GLIE-GT} reaches highest aggregate activations ($349.88$) with widest disparity ($0.0639$, least-served department $0.3207$). Greedily maximizing minimum group fraction (\texttt{Fair-Maximin}~\cite{saxena2026fair}) lifts least-served outreach to $0.3297$ and halves disparity ($0.0349$) at a cost of $14.82$ aggregate activations ($335.06$).
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/memory_af_and_unseen.pdf}
+\caption{Left: Memory \texttt{A--F} feature attribution across dynamic graphs. Right: Exploratory frozen generalization normalized to \texttt{C++ IMM} ($100\%$).}
+\label{fig:mem_unseen}
+\end{figure}
 
 \FloatBarrier
-\section{Causal Prospective Regimes, Recency Baselines, \& \texttt{Config F} Isolation}\label{app:prospective}
+\section{Prospective Streams, Multi-Budget Scaling, $660$-Run RR, T4 GPU, DRL, \& Diagnostics}\label{app:prospective}
 \input{tables/tab_prospective_a.tex}
 \input{tables/tab_prospective_b_telemetry.tex}
 \input{tables/tab_three_changes.tex}
-\input{tables/tab_temporal_recency_config_f.tex}
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.96\linewidth]{figures/prospective_dynamic_comparison.pdf}
-\caption{Prospective Regime A future spread across equal-event and equal-duration window partitions ($k=15$ per window).}
-\label{fig:prosp}
-\end{figure}
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.96\linewidth]{figures/dynamic_runtime_and_turnover.pdf}
-\caption{Prospective per-window selection runtime and post-decision seed inactivity across evolving SNAP streams.}
-\label{fig:dyn_inact}
-\end{figure}
-Tables~\ref{tab:prospective_main}--\ref{tab:three_changes} and Figs.~\ref{fig:prosp}--\ref{fig:dyn_inact} detail causal Regimes A and B across equal-event and equal-duration splits alongside historical next-period and cross-community marginal-gain training runs prior to the controlled 5-seed protocol in Table~\ref{tab:memory_af_5seed}.
-
-\section{Parameter Sweeps, $5\times 3$ Attribution, \texttt{OPIM-C}/Unclipped, Exact Opt, \& T4 GPU}\label{app:sweeps}
-\input{tables/tab_learning_vs_structure_5x3.tex}
-\input{tables/tab_exact_v2_holdout.tex}
-\input{tables/tab_opim_unclipped_wc.tex}
 \input{tables/tab_multi_budget_rigor.tex}
+\input{tables/tab_adaptive_rr_v1_v2.tex}
 \input{tables/tab_large_network_rr.tex}
 \input{tables/tab_residual_and_regime.tex}
-\input{tables/tab_matched_static_full.tex}
 \input{tables/tab_external_and_gpu.tex}
 \input{tables/tab_sweeps_rss.tex}
 \input{tables/tab_multi_ckpt.tex}
 \input{tables/tab_budget_block.tex}
 \input{tables/tab_diagnostics_hop_block.tex}
 \input{tables/tab_causal_bridge_winloss.tex}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/prospective_dynamic_comparison.pdf}
+\caption{Prospective Regime A future spread across equal-event and equal-duration window partitions ($k=15$ per window).}
+\label{fig:prosp}
+\end{figure}
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.78\textwidth]{figures/pareto_latency_vs_spread.pdf}
@@ -287,11 +247,10 @@ Tables~\ref{tab:prospective_main}--\ref{tab:three_changes} and Figs.~\ref{fig:pr
 \end{figure*}
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.96\linewidth]{figures/hop_cutoff_comparison.pdf}
+\includegraphics[width=0.92\linewidth]{figures/hop_cutoff_comparison.pdf}
 \caption{Left: Real IC activations occurring strictly past hop $4$. Right: GLIE-GT block latency vs.\ retention.}
 \label{fig:hop_block}
 \end{figure}
-Tables~\ref{tab:large_rr}--\ref{tab:external_gpu} and Figs.~\ref{fig:pareto}--\ref{fig:hop_block} complete our cold/warm Random-Init parity audit, unclamped residual, $20/20$ \texttt{IMM} seed recall, cross-regime, GPU/DRL, and bridge-attention diagnostic suite: on \texttt{CA-GrQc}, \texttt{GLIE-GT Hybrid} reaches $1{,}005.2$ at $k=100$ ($1.36$\,s), $L=4$ optimizes reach ($348.92$) over $L\in\{2,6,8\}$, $3$-seed training variance ($0.42$--$1.42$ std) stays below MC sampling noise, and true \texttt{nx.bridges} cut-edges receive higher Transformer attention ($2.820$ vs.\ $1.464$ on \texttt{CA-GrQc}).
 \fi
 
 \end{document}

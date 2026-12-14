@@ -10,13 +10,13 @@
 \toprule
 \multicolumn{8}{l}{\textit{(a) Exhaustive Exact Optimal Validation ($6$ Diverse $14$-Node Graphs, $k=3$, $4{,}000$ Worlds; mean $q_C=0.9901$, \texttt{OPIM}/\texttt{Conf-RR} Coverage $6/6$/$6/6$)} } \\
 Metric & & \texttt{IMM} & \texttt{OPIM-C} & \texttt{CELF (1k)} & \texttt{GLIE-GT} & \texttt{V1-NoSwap ($|C|=6$)} & \texttt{Adaptive-V1 ($|C|=6$)} \\
-\multicolumn{2}{l}{Mean Ratio $\sigma(S)/\sigma(S^*)$} & 1.0000 & 1.0000 & 1.0000 & 1.0000 & 0.9471 & \textbf{0.9868} \\
+\multicolumn{2}{l}{Mean Ratio $\sigma(S)/\sigma(S^*)$} & 1.0000 & 1.0000 & 1.0000 & 1.0000 & 0.9868 & \textbf{0.9868} \\
 \midrule
 \multicolumn{8}{l}{\textit{(b) Isolated \texttt{Adaptive V2} Component Ablation ($k=20$, $5$ Seeds, $8$ Threads, $500$ Shared Worlds)}} \\
 Network & Metric & \texttt{Fixed-100} & \texttt{Fixed-300} & \texttt{Fixed-600} & \texttt{AdpPool+Stop (NoSwap)} & \texttt{V2-FixedRR22k+Swap} & \texttt{V2-Full-VerifiedSwap} \\
-\texttt{MathOverflow} & Spread (s) & 9,902.64 (0.114s) & 9,903.04 (0.145s) & 9,899.32 (0.166s) & 9,904.49 (0.259s) & 9,922.83 (0.301s) & \textbf{9,929.36 (0.279s)} \\
-\texttt{AskUbuntu} & Spread (s) & 42,504.43 (0.230s) & 42,483.72 (0.264s) & 42,535.92 (0.288s) & 42,549.93 (0.296s) & 42,540.97 (0.331s) & \textbf{42,555.24 (0.346s)} \\
-\texttt{Email-EuAll} & Spread (s) & 11,942.40 (0.092s) & 11,949.02 (0.092s) & 11,949.02 (0.092s) & 11,972.25 (0.094s) & \textbf{11,977.52 (0.103s)} & \textbf{11,977.52 (0.106s)} \\
+\texttt{MathOverflow} & Spread (s) & 9,902.64 (0.117s) & 9,903.04 (0.143s) & 9,899.32 (0.166s) & 9,904.49 (0.273s) & 9,922.83 (0.322s) & \textbf{9,929.36 (0.294s)} \\
+\texttt{AskUbuntu} & Spread (s) & 42,504.43 (0.266s) & 42,483.72 (0.295s) & 42,535.92 (0.337s) & 42,549.93 (0.369s) & 42,540.97 (0.386s) & \textbf{42,555.24 (0.372s)} \\
+\texttt{Email-EuAll} & Spread (s) & 11,942.40 (0.094s) & 11,949.02 (0.091s) & 11,949.02 (0.090s) & 11,972.25 (0.093s) & \textbf{11,977.52 (0.100s)} & \textbf{11,977.52 (0.104s)} \\
 \midrule
 \multicolumn{8}{l}{\textit{(c) Genuinely Untouched Pre-Registered Holdout V2 (\texttt{p2p-Gnutella09} $8.1$K N, $k=20$ \& \texttt{soc-sign-bitcoinalpha} $k=15$; $1{,}000$ Worlds)}} \\
 \texttt{Gnutella09} & Spread (s) & \texttt{DD}: 772.51 & \texttt{IMM}: 881.47 (0.011s) & \texttt{OPIM-C}: 854.92 & \texttt{V1}: 888.58 (0.009s) & \texttt{Hybrid}: \textbf{900.00} (0.95s) & \texttt{CELF-Unrest}: 901.94 (0.96s) \\

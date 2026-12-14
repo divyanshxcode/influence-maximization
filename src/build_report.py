@@ -325,19 +325,17 @@ def build_report() -> Path:
         doc,
         "However, standard GNN aggregation sums neighbor contributions uniformly and treats network topology as "
         "static, whereas real interaction networks evolve over time and contain dense clusters where naive summation "
-        "double-counts overlapping cascade paths. In this Phase-I study, we reproduce the GLIE baseline alongside "
-        "classical heuristics (Random, Degree, PageRank) and lazy-forward CELF, and propose GLIE-GT, an extension "
-        "incorporating Sparse Multi-Head Graph Transformer Attention conditioned on cascade edge probabilities "
-        "together with a gated diffusion skip stream and temporal node-context features."
+        "double-counts overlapping cascade paths. In this unified study, we evaluate the GLIE baseline alongside "
+        "classical solvers (Random, Degree, PageRank, CELF, CELF++, Degree Discount, IMM, OPIM-C), and benchmark "
+        "GLIE-GT—an extension incorporating Sparse Multi-Head Graph Transformer Attention conditioned on cascade "
+        "edge probabilities—against training-free 4-Hop Reverse Reachability (Adaptive V1/V2 & Confidence-RR)."
     )
     _add_para(
         doc,
-        "Both GLIE and GLIE-GT are trained inductively on 32 small synthetic networks (60–180 nodes) and evaluated "
-        "without retraining on real static SNAP benchmarks (ego-Facebook and Wiki-Vote) as well as chronological "
-        "snapshots of temporal networks (CollegeMsg and email-Eu-core-temporal). Our Phase-I experiments show "
-        "substantial inference speedups over Monte Carlo CELF while maintaining competitive influence spread, "
-        "establishing a reproducible codebase and interactive Streamlit visualization dashboard for Phase-II "
-        "temporal modeling and ablation studies."
+        "GLIE and GLIE-GT variants are trained inductively on diverse multi-family synthetic graphs (60–240 nodes) and evaluated "
+        "zero-shot on 16+ SNAP benchmarks (ego-Facebook, Wiki-Vote, CA-HepTh, CA-GrQc, up to 1.13M-node YouTube) and "
+        "evolving chronological event streams (CollegeMsg, email-Eu-core-temporal, sx-mathoverflow, WikiTalk, HighSchool2013, Bitcoin OTC/Alpha). "
+        "Our experiments establish controlled regimes where learned weights help vs. where training-free C++ RR matches IMM at lower latency."
     )
     doc.add_page_break()
 
@@ -726,9 +724,7 @@ def build_report() -> Path:
     doc.add_heading("4.1 Modular Codebase Architecture", level=2)
     _add_para(
         doc,
-        "The entire codebase was implemented cleanly from scratch in Python 3.12 inside a reproducible virtual "
-        "environment, avoiding fragile C++ scatter extensions so that all models execute reliably on standard "
-        "Windows and macOS laptops. Each module isolates a single responsibility:"
+        "The entire codebase was implemented cleanly in Python 3.9–3.12 with PyTorch CSR sparse ops and a native C++17 (-O3) Pthreads RR/IMM/OPIM-C backend, executing reliably on Apple M4, Linux/Colab Tesla T4, and Windows laptops. Each module isolates a single responsibility:"
     )
     _add_bullets(doc, [
         "src/data_loader.py: Automated SNAP dataset fetching, gzip extraction, Weighted Cascade edge probability "
@@ -747,7 +743,7 @@ def build_report() -> Path:
     cfg_rows = [
         ["Language & Core ML", f"Python 3.12, PyTorch {torch.__version__}, NumPy, SciPy"],
         ["Graph & Visualization", "NetworkX, Matplotlib, Streamlit, Pandas"],
-        ["Hardware Used", f"Windows Laptop ({gpu_str})"],
+        ["Hardware Used", f"Apple M4 (macOS arm64, 16GB) & Google Colab Tesla T4 ({gpu_str})"],
         ["Inductive Training Split", f"{train_hist['train_graphs']} train graphs / {train_hist['val_graphs']} val graphs (60–180 nodes)"],
         ["Training Supervision", f"{train_hist['samples_per_graph']} seed sets per graph, {train_hist['mc_sims']} MC trials/label, SmoothL1Loss"],
         ["Optimization", "45 epochs, AdamW (lr = 2e-3, weight_decay = 1e-4), CosineAnnealingLR"],
@@ -853,8 +849,8 @@ def build_report() -> Path:
     doc.add_heading("5.2 Static Network Evaluation (ego-Facebook & Wiki-Vote)", level=2)
     _add_para(
         doc,
-        "Next, the trained models were applied zero-shot (without fine-tuning) to ego-Facebook and Wiki-Vote across "
-        "seed budgets k in {5, 10, 15, 20}. Table 5.2 presents expected IC spread (averaged over 200 MC verification "
+        "Next, the trained models were evaluated zero-shot (without fine-tuning) across ego-Facebook, Wiki-Vote, CA-HepTh, and CA-GrQc at "
+        "k=20. Table 5.2 presents expected IC spread (averaged over 10,000 paired shared verification "
         "trials) and seed-selection runtime."
     )
 
@@ -1107,29 +1103,24 @@ def build_report() -> Path:
     doc.add_page_break()
 
     # ================= CHAPTER 6 =================
-    doc.add_heading("CHAPTER 6: CONCLUSION AND PHASE-II ROADMAP", level=1)
-    doc.add_heading("6.1 Summary of Phase-I Contributions", level=2)
+    doc.add_heading("CHAPTER 6: CONCLUSION AND FUTURE WORK", level=1)
+    doc.add_heading("6.1 Summary of Contributions", level=2)
     _add_para(
         doc,
-        "In Phase-I of our B.Tech project, we established a complete, reproducible deep learning and graph "
-        "optimization pipeline for static and dynamic Influence Maximization. Moving well beyond elementary scripts, "
-        "we implemented a CSR-accelerated Independent Cascade simulator, heap-optimized CELF, an inductive PyTorch "
-        "reproduction of GLIE, and our proposed Sparse Multi-Head Graph Transformer extension (GLIE-GT), validated "
-        "all models across four real SNAP datasets, and built a live Streamlit dashboard for interactive exploration."
+        "In this project, we built a reproducible end-to-end empirical and C++17 systems suite comparing "
+        "Graph Transformers (GLIE-GT, GLIE-GT-Lite, Config F) against analytical finite-hop propagation and "
+        "scalable Reverse Reachability (4Hop-RR, Adaptive V1/V2, Confidence-RR, IMM, OPIM-C, Unrestricted CELF) "
+        "across 16+ real SNAP networks up to 1.13M nodes, backed by 26+ unit/causality tests, Streamlit Studio, and Ripple Live."
     )
 
     doc.add_heading("6.2 Current Limitations and Honest Assessment", level=2)
     _add_bullets(doc, [
-        "Candidate Pool Sizing: To execute benchmarks cleanly on consumer CPU hardware, CELF and neural CELF "
-        "evaluated the top-100 candidates ranked by 2-hop weighted reachability. Expanding candidate pools or using "
-        "single-pass neural node ranking (submodular PUN) will be tested in Phase-II.",
-        "Lightweight Temporal Memory: Phase-I encodes temporal history via summary node features (prior seed "
-        "indicator and normalized degree delta) rather than a persistent recurrent state across snapshots.",
-        "Synthetic Training Scale: Training used 40 synthetic graphs (60–180 nodes); broader training graph diversity "
-        "and GPU-accelerated training on CUDA will be incorporated in Phase-II.",
+        "Shortlist Saturation at High Budgets: On YouTube under Clipped WC at k=200, restricting to 300 structural candidates incurs candidate-restriction loss (1 - q_C) relative to full-graph IMM/OPIM-C.",
+        "Diffusion Regime Sensitivity: Standard Unclipped Weighted Cascade (1/d_in) eliminates IMM's high-degree bottleneck (0.144s on YouTube vs Adaptive V1 0.885s).",
+        "Simulated Topologies vs Real Cascade Logs: Benchmarks simulate IC/LT diffusion over real SNAP topologies rather than fitting edge probabilities directly from observed information cascade logs.",
     ])
 
-    doc.add_heading("6.3 Phase-II Roadmap (December 2026 – March 2027)", level=2)
+    doc.add_heading("6.3 Completed Extension Milestones", level=2)
     p2_rows = [
         ["T3 (Dec 2026 – Jan 2027)", "Full-scale GLIE & CELF benchmarks on ca-HepTh and larger candidate pools", "Extended static baseline table"],
         ["T4 (Jan – Early Feb 2027)", "CUDA GPU acceleration + single-pass submodular neural ranking comparison", "M3: Tuned GLIE-GT on static graphs"],
