@@ -86,7 +86,7 @@ def main() -> None:
     print("\n=== Recommended Regime Decision Matrix ===")
     print("  1. Clustered / Bursty Streams (CollegeMsg W2)  -> GLIE-GT (Adaptive Block, b_t in 1..8) [84.8% -> 100.0%]")
     print("  2. Temporal Streams w/ Churn (sx-mathoverflow) -> GLIE-GT (Config F Learned Decay)     [-13.48 -> +8.14]")
-    print("  3. GPU Batch Inference (Email-Enron, T4)       -> GLIE-GT-Lite (Adaptive)              [1.61s vs IMM 11.28s]")
+    print("  3. GPU Batch Inference (Email-Enron, T4)       -> GLIE-GT-Lite (Adaptive)              [1.83s vs IMM 11.76s; V2 0.79s on Epinions]")
     print("  4. Million-Node CPU Graphs (YouTube 1.13M)     -> Adaptive Structural-RR V1 / 4Hop-RR  [8.13s, #1 YouTube]")
 
     print("\n=== 4. Prospective Dynamic Smoke: CollegeMsg (equal_events, mc=100x3) ===")

@@ -1,0 +1,298 @@
+{
+  "budget_sweep_CA_GrQc": {
+    "k=5": {
+      "Degree": {
+        "reach": 110.09,
+        "time_sec": 0.0113
+      },
+      "CELF (FW)": {
+        "reach": 127.78,
+        "time_sec": 0.3149
+      },
+      "IMM (C++)": {
+        "reach": 127.78,
+        "time_sec": 0.0451
+      },
+      "GLIE-GT (b=1)": {
+        "reach": 126.52,
+        "time_sec": 1.7161
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 126.14,
+        "time_sec": 1.0529
+      },
+      "GLIE-GT-Lite": {
+        "reach": 126.14,
+        "time_sec": 0.2183
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 127.78,
+        "time_sec": 0.3061
+      },
+      "GLIE-GT-Lite (Hybrid)": {
+        "reach": 126.52,
+        "time_sec": 0.5246
+      }
+    },
+    "k=10": {
+      "Degree": {
+        "reach": 206.98,
+        "time_sec": 0.0117
+      },
+      "CELF (FW)": {
+        "reach": 211.78,
+        "time_sec": 0.3441
+      },
+      "IMM (C++)": {
+        "reach": 212.51,
+        "time_sec": 0.0438
+      },
+      "GLIE-GT (b=1)": {
+        "reach": 214.06,
+        "time_sec": 3.3263
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 205.82,
+        "time_sec": 0.7448
+      },
+      "GLIE-GT-Lite": {
+        "reach": 201.63,
+        "time_sec": 0.2875
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 211.78,
+        "time_sec": 0.3332
+      },
+      "GLIE-GT-Lite (Hybrid)": {
+        "reach": 215.0,
+        "time_sec": 0.5644
+      }
+    },
+    "k=20": {
+      "Degree": {
+        "reach": 347.71,
+        "time_sec": 0.0118
+      },
+      "CELF (FW)": {
+        "reach": 353.13,
+        "time_sec": 0.4088
+      },
+      "IMM (C++)": {
+        "reach": 359.45,
+        "time_sec": 0.0423
+      },
+      "GLIE-GT (b=1)": {
+        "reach": 358.67,
+        "time_sec": 6.6163
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 351.29,
+        "time_sec": 1.7284
+      },
+      "GLIE-GT-Lite": {
+        "reach": 353.74,
+        "time_sec": 0.733
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 353.24,
+        "time_sec": 0.3758
+      },
+      "GLIE-GT-Lite (Hybrid)": {
+        "reach": 357.73,
+        "time_sec": 0.6397
+      }
+    },
+    "k=50": {
+      "Degree": {
+        "reach": 650.34,
+        "time_sec": 0.0115
+      },
+      "CELF (FW)": {
+        "reach": 672.75,
+        "time_sec": 0.6463
+      },
+      "IMM (C++)": {
+        "reach": 664.25,
+        "time_sec": 0.0427
+      },
+      "GLIE-GT (b=1)": {
+        "reach": 604.81,
+        "time_sec": 16.3731
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 607.46,
+        "time_sec": 4.0074
+      },
+      "GLIE-GT-Lite": {
+        "reach": 634.01,
+        "time_sec": 1.0861
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 666.75,
+        "time_sec": 0.5655
+      },
+      "GLIE-GT-Lite (Hybrid)": {
+        "reach": 672.05,
+        "time_sec": 0.9372
+      }
+    },
+    "k=100": {
+      "Degree": {
+        "reach": 966.52,
+        "time_sec": 0.0118
+      },
+      "CELF (FW)": {
+        "reach": 1007.34,
+        "time_sec": 0.8986
+      },
+      "IMM (C++)": {
+        "reach": 1000.82,
+        "time_sec": 0.0415
+      },
+      "GLIE-GT (b=1)": {
+        "reach": 925.56,
+        "time_sec": 32.7345
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 923.92,
+        "time_sec": 7.9404
+      },
+      "GLIE-GT-Lite": {
+        "reach": 936.65,
+        "time_sec": 2.0363
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 986.15,
+        "time_sec": 0.7438
+      },
+      "GLIE-GT-Lite (Hybrid)": {
+        "reach": 1005.23,
+        "time_sec": 1.3639
+      }
+    }
+  },
+  "prob_sweep_CA_GrQc_k20": {
+    "p=0.01": {
+      "Degree": {
+        "reach": 30.86,
+        "time_sec": 0.0109
+      },
+      "CELF (FW)": {
+        "reach": 32.98,
+        "time_sec": 0.264
+      },
+      "IMM (C++)": {
+        "reach": 26.49,
+        "time_sec": 0.027
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 32.62,
+        "time_sec": 6.6254
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 32.13,
+        "time_sec": 0.3058
+      },
+      "GLIE-GT-Lite (Hybrid)": {
+        "reach": 31.75,
+        "time_sec": 0.3917
+      }
+    },
+    "p=0.05": {
+      "Degree": {
+        "reach": 106.29,
+        "time_sec": 0.0112
+      },
+      "CELF (FW)": {
+        "reach": 187.25,
+        "time_sec": 0.3451
+      },
+      "IMM (C++)": {
+        "reach": 184.73,
+        "time_sec": 0.0404
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 186.73,
+        "time_sec": 5.024
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 186.68,
+        "time_sec": 0.3768
+      },
+      "GLIE-GT-Lite (Hybrid)": {
+        "reach": 188.84,
+        "time_sec": 0.4978
+      }
+    },
+    "p=0.10": {
+      "Degree": {
+        "reach": 262.46,
+        "time_sec": 0.011
+      },
+      "CELF (FW)": {
+        "reach": 416.96,
+        "time_sec": 0.4436
+      },
+      "IMM (C++)": {
+        "reach": 462.53,
+        "time_sec": 0.0865
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 459.72,
+        "time_sec": 4.6959
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 463.74,
+        "time_sec": 0.4766
+      },
+      "GLIE-GT-Lite (Hybrid)": {
+        "reach": 462.4,
+        "time_sec": 0.5295
+      }
+    },
+    "p=0.20": {
+      "Degree": {
+        "reach": 1168.58,
+        "time_sec": 0.0109
+      },
+      "CELF (FW)": {
+        "reach": 1238.5,
+        "time_sec": 1.1186
+      },
+      "IMM (C++)": {
+        "reach": 1333.06,
+        "time_sec": 0.3928
+      },
+      "GLIE-GT (Adaptive)": {
+        "reach": 1307.47,
+        "time_sec": 5.6694
+      },
+      "GLIE-GT Hybrid": {
+        "reach": 1308.21,
+        "time_sec": 0.9181
+      },
+      "GLIE-GT-Lite (Hybrid)": {
+        "reach": 1307.34,
+        "time_sec": 1.1822
+      }
+    }
+  },
+  "gate_hop_sweep_CA_GrQc": {
+    "hops=2": {
+      "reach": 330.31,
+      "time_sec": 1.3692
+    },
+    "hops=4": {
+      "reach": 348.92,
+      "time_sec": 1.7659
+    },
+    "hops=6": {
+      "reach": 316.28,
+      "time_sec": 1.3917
+    },
+    "hops=8": {
+      "reach": 300.33,
+      "time_sec": 1.7281
+    }
+  }
+}

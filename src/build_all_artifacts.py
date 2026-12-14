@@ -329,7 +329,7 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     (TABLES_DIR / "tab_matched_static.tex").write_text(
         _stamp(_build_static_table(
             m_order_main,
-            r"Matched Single-Thread Apple M4 CPU Headline Benchmarks ($k=20$, 10,000 Shared Live-Edge Worlds per Graph) with Paired $\Delta$ vs.\ Fixed-World CELF ($\pm$ SE), Median Runtime [IQR], and Isolated Subprocess OS Peak RSS (\texttt{ru\_maxrss}). Full 15-method breakdown in Appendix~\ref{app:sweeps}.",
+            r"Matched Single-Thread Apple M4 CPU Headline Benchmarks ($k=20$, 10,000 Shared Live-Edge Worlds per Graph) with Paired $\Delta$ vs.\ Fixed-World CELF ($\pm$ SE), Median Runtime [IQR], and Isolated Subprocess OS Peak RSS (\texttt{ru\_maxrss}). Full 15-method breakdown in \appor{Appendix~\ref{app:sweeps}}{Supplementary Material~C}.",
             "tab:matched_static",
         )),
         encoding="utf-8",
@@ -883,12 +883,12 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     lines_tg = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Same-VM Google Colab Tesla T4 GPU vs.\ CPU Solvers ($k=20$, Peak VRAM MB) and External PyG DRL Baselines.}",
+        r"\caption{Same-VM Google Colab Tesla T4 GPU vs.\ $2$-vCPU Solvers ($k=20$, Peak VRAM MB) and External PyG DRL Baselines.}",
         r"\label{tab:external_gpu}",
-        r"\setlength{\tabcolsep}{3.0pt}",
+        r"\setlength{\tabcolsep}{2.8pt}",
         r"\footnotesize",
         r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{lccccc}",
+        r"\begin{tabular}{lccccccc}",
         r"\toprule",
     ]
     tg_pre = data.get("touplegdd_pre")
@@ -896,20 +896,24 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     gpu_v2 = data.get("gpu_v2")
     if gpu_v2 and "static_wc_k20" in gpu_v2:
         lines_tg.extend([
-            r"\multicolumn{6}{l}{\textit{(a) Same-VM Tesla T4 GPU vs.\ Matched Linux CPU Solvers ($k=20$, Median Latency / Peak GPU VRAM)}} \\",
-            r"Dataset & \texttt{IMM (C++ -O3)} & \texttt{CELF (FW)} & \texttt{GLIE-GT (Adapt)} & \texttt{Lite (Adapt, VRAM)} & \texttt{Lite-Hybrid (VRAM)} \\",
+            r"\multicolumn{8}{l}{\textit{(a) Same-VM Tesla T4 GPU vs.\ Matched $2$-vCPU Linux Solvers ($k=20$, Median Latency / Peak GPU VRAM)}} \\",
+            r"Dataset & \texttt{IMM (C++ -O3)} & \texttt{IMM-CSR (2T)} & \texttt{Adaptive V1 (2T)} & \texttt{Adaptive V2 (2T)} & \texttt{GLIE-GT (Adapt)} & \texttt{Lite (Adapt, VRAM)} & \texttt{Lite-Hybrid (VRAM)} \\",
             r"\midrule",
         ])
         for ds_g, blk_g in gpu_v2["static_wc_k20"].items():
             mm = blk_g["methods"]
             im_g = mm.get("IMM (C++ -O3)", {})
-            ce_g = mm.get("CELF (FW)", {})
+            ic_g = mm.get("IMM-CSR", {})
+            v1_g = mm.get("Adaptive V1", {})
+            v2_g = mm.get("Adaptive V2", {})
             ad_g = mm.get("GLIE-GT (Adapt)", {})
             la_g = mm.get("GLIE-GT-Lite (Adapt)", {})
             lh_g = mm.get("GLIE-GT-Lite (Hybrid)", {})
             lines_tg.append(
                 f"\\texttt{{{_tex_escape(ds_g)}}} & {im_g.get('spread',0):.1f} ({im_g.get('median_sec',0):.2f}s) & "
-                f"{ce_g.get('spread',0):.1f} ({ce_g.get('median_sec',0):.2f}s) & "
+                f"{ic_g.get('spread',0):.1f} ({ic_g.get('median_sec',0):.2f}s) & "
+                f"{v1_g.get('spread',0):.1f} ({v1_g.get('median_sec',0):.2f}s) & "
+                f"{v2_g.get('spread',0):.1f} ({v2_g.get('median_sec',0):.2f}s) & "
                 f"{ad_g.get('spread',0):.1f} ({ad_g.get('median_sec',0):.2f}s) & "
                 f"{la_g.get('spread',0):.1f} ({la_g.get('median_sec',0):.2f}s, {la_g.get('cuda_peak_mb',0):.0f}M) & "
                 f"{lh_g.get('spread',0):.1f} ({lh_g.get('median_sec',0):.2f}s, {lh_g.get('cuda_peak_mb',0):.0f}M) \\\\"
@@ -917,8 +921,8 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     if tg_pre and tg_ft:
         lines_tg.extend([
             r"\midrule",
-            r"\multicolumn{6}{l}{\textit{(b) External PyG DRL Baselines ($k=20$, Mean Spread)}} \\",
-            r"Graph & \texttt{S2V-DQN (5-seed)} & \texttt{ToupleGDD} & \texttt{ToupleGDD-FT} & \texttt{GLIE-GT-Lite (Hybrid)} & \\",
+            r"\multicolumn{8}{l}{\textit{(b) External PyG DRL Baselines ($k=20$, Mean Spread)}} \\",
+            r"Graph & \texttt{S2V-DQN (5-seed)} & \texttt{ToupleGDD} & \texttt{ToupleGDD-FT} & \texttt{GLIE-GT-Lite (Hybrid)} & & & \\",
             r"\midrule",
         ])
         for ds_e in ("ego-Facebook", "Wiki-Vote", "CA-HepTh", "CA-GrQc"):
@@ -928,7 +932,7 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
             ours_v = matched["static_paired_10k"][ds_e]["methods"].get(
                 "GLIE-GT-Lite (Hybrid)", matched["static_paired_10k"][ds_e]["methods"]["GLIE-GT Hybrid"]
             )["mean_10k"]
-            lines_tg.append(f"\\texttt{{{_tex_escape(ds_e)}}} & {s2v:.2f} & {tgp:.2f} & {tgf:.2f} & \\textbf{{{ours_v:.2f}}} & \\\\")
+            lines_tg.append(f"\\texttt{{{_tex_escape(ds_e)}}} & {s2v:.2f} & {tgp:.2f} & {tgf:.2f} & \\textbf{{{ours_v:.2f}}} & & & \\\\")
     lines_tg.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
     (TABLES_DIR / "tab_external_and_gpu.tex").write_text(_stamp(lines_tg), encoding="utf-8")
 
@@ -1122,7 +1126,7 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         r"\midrule",
         r"Bursty Dynamic Streams & \texttt{GLIE-GT (Adapt)} & \texttt{CollegeMsg} $W_2$ $84.8\%\to\mathbf{100\%}$ \\",
         r"High-Churn Temporal & \texttt{GLIE-GT (Cfg F)} & \texttt{sx-math} $-13.48\to\mathbf{+8.14}$ \\",
-        r"GPU Batch (Tesla T4) & \texttt{Lite (Adapt)} & \texttt{Enron} $\mathbf{1.61}$\,s ($7.0\times$ vs.\ CPU \texttt{IMM}) \\",
+        r"GPU Batch (Tesla T4) & \texttt{Lite (Adapt)} & \texttt{Enron} $\mathbf{1.83}$\,s ($6.4\times$ vs.\ CPU \texttt{IMM}; \texttt{V2} $0.79$\,s on \texttt{Epinions}) \\",
         r"Massive CPU ($1.13\text{M}$ N) & \texttt{Adaptive V1} & \texttt{YouTube} $\mathbf{271{,}249.7}$ in $\mathbf{8.13}$\,s ($2.41\times$) \\",
         r"Const-IC Large Graphs & \texttt{Adaptive V1/V2} & Beats \texttt{IMM} ($3.2\times$--$5.0\times$ faster) \\",
         r"\bottomrule",

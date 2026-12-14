@@ -8,12 +8,17 @@ from __future__ import annotations
 
 import gc
 import json
+import os
+import platform
 import statistics
+import subprocess
 import time
 from pathlib import Path
 from typing import Dict, List
 
+import numpy as np
 import torch
+from scipy.sparse import csr_matrix
 
 from src.baselines import celf_seeds, degree_seeds, imm_cpp_seeds
 from src.data_loader import load_static_graph
@@ -26,7 +31,47 @@ from src.models import (
     glie_gt_lite_adaptive_hybrid_select,
     neural_adaptive_select,
 )
+from src.rr_native import (
+    adaptive_structural_rr_v1_seeds,
+    adaptive_structural_rr_v2_seeds,
+    imm_csr_seeds,
+)
 from src.run_manifest import CKPT_DIR, RESULTS_DIR
+
+
+def _ensure_host_cpp_binaries() -> None:
+    """Compile host C++ binaries if running on a different OS (e.g., macOS bundle -> Linux Colab)."""
+    cpp_dir = Path(__file__).resolve().parent / "cpp_imm"
+    imm_src = cpp_dir / "imm_solver.cpp"
+    imm_bin = cpp_dir / "imm_solver"
+    rr_so = cpp_dir / "rr_solver.so"
+    if platform.system() == "Linux":
+        if rr_so.exists():
+            with open(rr_so, "rb") as fh:
+                if fh.read(4) != b"\x7fELF":
+                    rr_so.unlink(missing_ok=True)
+        if imm_bin.exists():
+            with open(imm_bin, "rb") as fh:
+                if fh.read(4) != b"\x7fELF":
+                    imm_bin.unlink(missing_ok=True)
+    if imm_src.exists() and not imm_bin.exists():
+        subprocess.check_call(["g++", "-O3", "-std=c++17", "-pthread", str(imm_src), "-o", str(imm_bin)])
+
+
+def _nx_to_csr(G):
+    n = G.number_of_nodes()
+    edges = list(G.edges(data=True))
+    if not edges:
+        fwd = csr_matrix((n, n), dtype=np.float32)
+        return fwd, fwd.T.tocsr()
+    rows = np.fromiter((int(u) for u, _, _ in edges), dtype=np.int32, count=len(edges))
+    cols = np.fromiter((int(v) for _, v, _ in edges), dtype=np.int32, count=len(edges))
+    vals = np.fromiter((float(d.get("weight", 0.1)) for _, _, d in edges), dtype=np.float32, count=len(edges))
+    fwd = csr_matrix((vals, (rows, cols)), shape=(n, n), dtype=np.float32)
+    fwd.sort_indices()
+    rev = fwd.T.tocsr()
+    rev.sort_indices()
+    return fwd, rev
 
 
 def _gpu_time_and_mem(fn, reps: int = 5):
@@ -51,9 +96,12 @@ def _gpu_time_and_mem(fn, reps: int = 5):
 
 
 def main() -> None:
+    _ensure_host_cpp_binaries()
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     gpu_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU-Only"
-    print(f"[colab-gpu] Device={dev} ({gpu_name}), torch={torch.__version__}", flush=True)
+    cpu_count = int(os.cpu_count() or 1)
+    cpu_threads = min(8, max(1, cpu_count))
+    print(f"[colab-gpu] Device={dev} ({gpu_name}), vCPUs={cpu_count}, threads={cpu_threads}, torch={torch.__version__}", flush=True)
 
     glie = GLIEEstimator(in_dim=6, hidden_dim=64, num_layers=3).to(dev)
     glie.load_state_dict(torch.load(CKPT_DIR / "glie.pt", map_location=dev, weights_only=True))
@@ -76,13 +124,17 @@ def main() -> None:
     out_p.parent.mkdir(parents=True, exist_ok=True)
     results: Dict[str, Dict] = {
         "device": gpu_name,
+        "cpu_count": cpu_count,
+        "cpu_threads": cpu_threads,
         "torch_version": torch.__version__,
+        "platform": platform.platform(),
         "static_wc_k20": {},
     }
 
     for ds_name in ("ego-Facebook", "Wiki-Vote", "CA-HepTh", "CA-GrQc", "Email-Enron", "soc-Epinions1"):
         print(f"\n[colab-gpu] Benchmarking {ds_name} ...", flush=True)
         G = load_static_graph(ds_name)
+        fwd_csr, rev_csr = _nx_to_csr(G)
         ic = FastICGraph(G)
         k = 20
         is_large = G.number_of_nodes() > 20000
@@ -95,6 +147,9 @@ def main() -> None:
         for label, fn, r_cnt in [
             ("Degree", lambda: degree_seeds(G, k), 5),
             ("IMM (C++ -O3)", lambda: imm_cpp_seeds(G, k, eps=0.25, seed=42, max_rr=80000), 5),
+            ("IMM-CSR", lambda: imm_csr_seeds(rev_csr, k, eps=0.25, seed=42, max_rr=80000, num_threads=cpu_threads), 5),
+            ("Adaptive V1", lambda: adaptive_structural_rr_v1_seeds(fwd_csr, rev_csr=rev_csr, k=k, seed=42, num_threads=cpu_threads), 5),
+            ("Adaptive V2", lambda: adaptive_structural_rr_v2_seeds(fwd_csr, rev_csr=rev_csr, k=k, seed=42, num_threads=cpu_threads), 5),
             ("CELF (FW)", lambda: celf_seeds(G, k, mc_sims=60 if is_huge else (80 if is_large else 150), seed=42, candidate_limit=250), 2 if is_huge else 3),
             ("GLIE (Adapt)", lambda: neural_adaptive_select(glie, G, k, top_m_verify=m_gt, device=dev), reps_nn),
             ("GLIE-GT (b=1)", lambda: neural_adaptive_select(glie_gt, G, k, top_m_verify=m_gt, block_size=1, device=dev), 2 if is_large else 3),

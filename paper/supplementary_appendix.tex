@@ -1,0 +1,100 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{placeins}
+\usepackage{hyperref}
+
+\input{generated_tables.tex}
+
+\newif\ifanonymous
+\anonymousfalse
+\newcommand{\appor}[2]{#1}
+\ifanonymous
+\hypersetup{pdfauthor={Anonymous Authors},pdftitle={Supplementary Material: Does Learning Improve Influence Maximization?}}
+\else
+\hypersetup{pdfauthor={Divyansh Singh, Garvit Gandhi, Kartikey Jindal, Sanjay Kumar},pdftitle={Supplementary Material: Does Learning Improve Influence Maximization?}}
+\fi
+
+\begin{document}
+
+\title{Supplementary Material: Does Learning Improve Influence Maximization?}
+
+\ifanonymous
+\author{\IEEEauthorblockN{Anonymous Authors}\IEEEauthorblockA{Supplementary Appendix --- Double-Blind Review}}
+\else
+\author{
+\IEEEauthorblockN{Divyansh Singh, Garvit Gandhi, Kartikey Jindal, and Sanjay Kumar}
+\IEEEauthorblockA{\textit{Delhi Technological University (DTU)}, New Delhi, India \\
+Supplementary Material (\PaperRunId)}
+}
+\fi
+
+\maketitle
+
+\noindent This supplementary document provides Appendices~A--C accompanying the 8-page conference manuscript \emph{``Does Learning Improve Influence Maximization? An Empirical Study of Neural Ranking and Scalable Reverse Reachability.''}
+
+\appendices
+\section{Group-Fair Organizational Outreach Extension}\label{app:fairness}
+\input{tables/tab_fairness_extension.tex}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/fairness_extension.pdf}
+\caption{SNAP \texttt{email-Eu-core} fairness vs.\ total reach across 18 organizational departments ($\ge 20$ users, $k=20$, $500$ shared IC worlds).}
+\label{fig:fair}
+\end{figure}
+Using ground-truth SNAP department attributes on \texttt{email-Eu-core} ($18$ departments $\ge 20$ users, $k=20$, Table~\ref{tab:fairness_ext} and Fig.~\ref{fig:fair}), unconstrained \texttt{GLIE-GT} reaches highest aggregate activations ($349.88$) with widest disparity ($0.0639$, least-served department $0.3207$). Greedily maximizing minimum group fraction (\texttt{Fair-Maximin}~\cite{saxena2026fair}) lifts least-served outreach to $0.3297$ and halves disparity ($0.0349$) at a cost of $14.82$ aggregate activations ($335.06$).
+
+\FloatBarrier
+\section{Causal Prospective Regimes \& Historical Objective Ablation}\label{app:prospective}
+\input{tables/tab_prospective_a.tex}
+\input{tables/tab_prospective_b_telemetry.tex}
+\input{tables/tab_three_changes.tex}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/prospective_dynamic_comparison.pdf}
+\caption{Prospective Regime A future spread across equal-event and equal-duration window partitions ($k=15$ per window).}
+\label{fig:prosp}
+\end{figure}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/dynamic_runtime_and_turnover.pdf}
+\caption{Prospective per-window selection runtime and post-decision seed inactivity across evolving SNAP streams.}
+\label{fig:dyn_inact}
+\end{figure}
+Tables~\ref{tab:prospective_main}--\ref{tab:three_changes} and Figs.~\ref{fig:prosp}--\ref{fig:dyn_inact} detail causal Regimes A and B across equal-event and equal-duration splits alongside historical next-period and cross-community marginal-gain training runs prior to the controlled 5-seed protocol (\texttt{Config F}).
+
+\section{Parameter Sweeps, Cold/Warm Parity, Residual Check, External DRL, \& Tesla T4 GPU Scaling}\label{app:sweeps}
+\input{tables/tab_large_network_rr.tex}
+\input{tables/tab_residual_and_regime.tex}
+\input{tables/tab_matched_static_full.tex}
+\input{tables/tab_external_and_gpu.tex}
+\input{tables/tab_sweeps_rss.tex}
+\input{tables/tab_multi_ckpt.tex}
+\input{tables/tab_budget_block.tex}
+\input{tables/tab_diagnostics_hop_block.tex}
+\input{tables/tab_causal_bridge_winloss.tex}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/pareto_latency_vs_spread.pdf}
+\caption{Matched single-thread Apple M4 CPU Pareto frontier ($10{,}000$-world verified spread vs.\ selection time, $k=20$).}
+\label{fig:pareto}
+\end{figure*}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/hop_cutoff_comparison.pdf}
+\caption{Left: Real IC activations occurring strictly past hop $4$. Right: GLIE-GT block latency vs.\ retention.}
+\label{fig:hop_block}
+\end{figure}
+Tables~\ref{tab:large_rr}--\ref{tab:external_gpu} and Figs.~\ref{fig:pareto}--\ref{fig:hop_block} complete our cold/warm Random-Init parity audit, unclamped residual, $20/20$ \texttt{IMM} seed recall, cross-regime, GPU/DRL, and bridge-attention diagnostic suite: on \texttt{CA-GrQc}, \texttt{GLIE-GT Hybrid} reaches $1{,}005.2$ at $k=100$ ($1.36$\,s), $L=4$ optimizes reach ($348.92$) over $L\in\{2,6,8\}$, $3$-seed training variance ($0.42$--$1.42$ std) stays below MC sampling noise, and true \texttt{nx.bridges} cut-edges receive higher Transformer attention ($2.820$ vs.\ $1.464$ on \texttt{CA-GrQc}).
+
+\FloatBarrier
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,198 @@
+{
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51
+  ],
+  "networks": {
+    "AskUbuntu": {
+      "imm_seed_recall_out_of_20": {
+        "300": 20.0,
+        "600": 20.0,
+        "1000": 20.0,
+        "2000": 20.0
+      },
+      "imm_seed_recall_min_max": {
+        "300": [
+          20,
+          20
+        ],
+        "600": [
+          20,
+          20
+        ],
+        "1000": [
+          20,
+          20
+        ],
+        "2000": [
+          20,
+          20
+        ]
+      },
+      "methods": {
+        "IMM-8T": {
+          "spread_mean": 42577.09,
+          "median_time_sec": 0.3573,
+          "diff_vs_imm": 0.0,
+          "ci95_vs_imm": [
+            0.0,
+            0.0
+          ]
+        },
+        "V1-300": {
+          "spread_mean": 42451.87,
+          "median_time_sec": 0.2542,
+          "diff_vs_imm": -125.22,
+          "ci95_vs_imm": [
+            -206.86,
+            -43.58
+          ]
+        },
+        "V2-22K": {
+          "spread_mean": 42501.31,
+          "median_time_sec": 0.3223,
+          "diff_vs_imm": -75.78,
+          "ci95_vs_imm": [
+            -136.64,
+            -14.93
+          ]
+        },
+        "V2-40K": {
+          "spread_mean": 42501.31,
+          "median_time_sec": 0.3283,
+          "diff_vs_imm": -75.78,
+          "ci95_vs_imm": [
+            -136.64,
+            -14.93
+          ]
+        },
+        "V1-Pool600": {
+          "spread_mean": 42508.87,
+          "median_time_sec": 0.1706,
+          "diff_vs_imm": -68.22,
+          "ci95_vs_imm": [
+            -114.28,
+            -22.16
+          ]
+        },
+        "V1-Pool1000": {
+          "spread_mean": 42508.39,
+          "median_time_sec": 0.1844,
+          "diff_vs_imm": -68.7,
+          "ci95_vs_imm": [
+            -111.53,
+            -25.87
+          ]
+        },
+        "V1-Pool2000-80K": {
+          "spread_mean": 42529.59,
+          "median_time_sec": 0.2094,
+          "diff_vs_imm": -47.5,
+          "ci95_vs_imm": [
+            -78.39,
+            -16.61
+          ]
+        }
+      }
+    },
+    "Email-EuAll": {
+      "imm_seed_recall_out_of_20": {
+        "300": 20.0,
+        "600": 20.0,
+        "1000": 20.0,
+        "2000": 20.0
+      },
+      "imm_seed_recall_min_max": {
+        "300": [
+          20,
+          20
+        ],
+        "600": [
+          20,
+          20
+        ],
+        "1000": [
+          20,
+          20
+        ],
+        "2000": [
+          20,
+          20
+        ]
+      },
+      "methods": {
+        "IMM-8T": {
+          "spread_mean": 12133.98,
+          "median_time_sec": 0.1222,
+          "diff_vs_imm": 0.0,
+          "ci95_vs_imm": [
+            0.0,
+            0.0
+          ]
+        },
+        "V1-300": {
+          "spread_mean": 12081.94,
+          "median_time_sec": 0.1119,
+          "diff_vs_imm": -52.04,
+          "ci95_vs_imm": [
+            -108.54,
+            4.46
+          ]
+        },
+        "V2-22K": {
+          "spread_mean": 11957.67,
+          "median_time_sec": 0.1042,
+          "diff_vs_imm": -176.31,
+          "ci95_vs_imm": [
+            -254.09,
+            -98.54
+          ]
+        },
+        "V2-40K": {
+          "spread_mean": 12070.36,
+          "median_time_sec": 0.1263,
+          "diff_vs_imm": -63.62,
+          "ci95_vs_imm": [
+            -108.7,
+            -18.55
+          ]
+        },
+        "V1-Pool600": {
+          "spread_mean": 12081.94,
+          "median_time_sec": 0.051,
+          "diff_vs_imm": -52.04,
+          "ci95_vs_imm": [
+            -108.54,
+            4.46
+          ]
+        },
+        "V1-Pool1000": {
+          "spread_mean": 12081.94,
+          "median_time_sec": 0.0535,
+          "diff_vs_imm": -52.04,
+          "ci95_vs_imm": [
+            -108.54,
+            4.46
+          ]
+        },
+        "V1-Pool2000-80K": {
+          "spread_mean": 12149.54,
+          "median_time_sec": 0.1024,
+          "diff_vs_imm": 15.56,
+          "ci95_vs_imm": [
+            -7.41,
+            38.52
+          ]
+        }
+      }
+    }
+  }
+}

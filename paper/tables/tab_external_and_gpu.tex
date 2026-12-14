@@ -1,30 +1,30 @@
-% Run-ID: 20261214_111257Z_master_conference_revision
+% Run-ID: 20261214_131800Z_master_conference_revision
 \begin{table*}[t]
 \centering
-\caption{Same-VM Google Colab Tesla T4 GPU vs.\ CPU Solvers ($k=20$, Peak VRAM MB) and External PyG DRL Baselines.}
+\caption{Same-VM Google Colab Tesla T4 GPU vs.\ $2$-vCPU Solvers ($k=20$, Peak VRAM MB) and External PyG DRL Baselines.}
 \label{tab:external_gpu}
-\setlength{\tabcolsep}{3.0pt}
+\setlength{\tabcolsep}{2.8pt}
 \footnotesize
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lccccc}
+\begin{tabular}{lccccccc}
 \toprule
-\multicolumn{6}{l}{\textit{(a) Same-VM Tesla T4 GPU vs.\ Matched Linux CPU Solvers ($k=20$, Median Latency / Peak GPU VRAM)}} \\
-Dataset & \texttt{IMM (C++ -O3)} & \texttt{CELF (FW)} & \texttt{GLIE-GT (Adapt)} & \texttt{Lite (Adapt, VRAM)} & \texttt{Lite-Hybrid (VRAM)} \\
+\multicolumn{8}{l}{\textit{(a) Same-VM Tesla T4 GPU vs.\ Matched $2$-vCPU Linux Solvers ($k=20$, Median Latency / Peak GPU VRAM)}} \\
+Dataset & \texttt{IMM (C++ -O3)} & \texttt{IMM-CSR (2T)} & \texttt{Adaptive V1 (2T)} & \texttt{Adaptive V2 (2T)} & \texttt{GLIE-GT (Adapt)} & \texttt{Lite (Adapt, VRAM)} & \texttt{Lite-Hybrid (VRAM)} \\
 \midrule
-\texttt{ego-Facebook} & 1201.3 (1.30s) & 1209.3 (10.09s) & 1187.1 (2.99s) & 1195.5 (1.23s, 823M) & 1212.0 (8.13s, 258M) \\
-\texttt{Wiki-Vote} & 455.1 (0.24s) & 456.9 (6.93s) & 457.0 (2.81s) & 457.0 (1.11s, 580M) & 445.7 (5.04s, 176M) \\
-\texttt{CA-HepTh} & 489.9 (0.18s) & 489.0 (9.96s) & 464.1 (0.74s) & 478.9 (0.30s, 423M) & 490.1 (9.04s, 121M) \\
-\texttt{CA-GrQc} & 361.8 (0.14s) & 357.2 (6.22s) & 348.3 (0.37s) & 339.1 (0.18s, 239M) & 356.8 (5.83s, 76M) \\
-\texttt{Email-Enron} & 11169.0 (11.28s) & 11209.4 (33.68s) & 10665.0 (2.62s) & 10687.7 (1.61s, 2232M) & 11172.8 (21.83s, 623M) \\
-\texttt{soc-Epinions1} & 8706.6 (7.03s) & 8730.6 (44.74s) & 8504.9 (7.00s) & 8531.4 (3.89s, 3560M) & 8703.0 (33.72s, 950M) \\
+\texttt{ego-Facebook} & 1201.3 (1.23s) & 1202.0 (0.51s) & 1200.7 (0.52s) & 1206.7 (0.68s) & 1187.1 (2.71s) & 1195.5 (1.18s, 823M) & 1212.0 (8.03s, 261M) \\
+\texttt{Wiki-Vote} & 455.1 (0.24s) & 455.7 (0.07s) & 450.8 (0.05s) & 450.9 (0.03s) & 457.0 (2.67s) & 457.0 (1.14s, 581M) & 445.7 (6.38s, 180M) \\
+\texttt{CA-HepTh} & 489.9 (0.19s) & 492.5 (0.08s) & 486.6 (0.06s) & 480.9 (0.04s) & 464.1 (0.74s) & 478.9 (0.31s, 423M) & 490.1 (9.68s, 121M) \\
+\texttt{CA-GrQc} & 361.8 (0.14s) & 357.5 (0.08s) & 356.8 (0.05s) & 358.8 (0.07s) & 348.3 (0.48s) & 339.1 (0.19s, 239M) & 356.8 (5.46s, 76M) \\
+\texttt{Email-Enron} & 11169.0 (11.76s) & 11162.2 (6.52s) & 11170.7 (2.76s) & 11190.2 (4.10s) & 10665.0 (2.84s) & 10687.7 (1.83s, 2233M) & 11172.8 (22.57s, 629M) \\
+\texttt{soc-Epinions1} & 8706.6 (7.27s) & 8719.6 (2.99s) & 8684.5 (1.78s) & 8689.3 (0.79s) & 8504.9 (6.49s) & 8531.4 (4.10s, 3562M) & 8696.4 (26.31s, 956M) \\
 \midrule
-\multicolumn{6}{l}{\textit{(b) External PyG DRL Baselines ($k=20$, Mean Spread)}} \\
-Graph & \texttt{S2V-DQN (5-seed)} & \texttt{ToupleGDD} & \texttt{ToupleGDD-FT} & \texttt{GLIE-GT-Lite (Hybrid)} & \\
+\multicolumn{8}{l}{\textit{(b) External PyG DRL Baselines ($k=20$, Mean Spread)}} \\
+Graph & \texttt{S2V-DQN (5-seed)} & \texttt{ToupleGDD} & \texttt{ToupleGDD-FT} & \texttt{GLIE-GT-Lite (Hybrid)} & & & \\
 \midrule
-\texttt{ego-Facebook} & 1155.36 & 1167.44 & 1183.48 & \textbf{1206.81} & \\
-\texttt{Wiki-Vote} & 126.37 & 450.86 & 444.01 & \textbf{444.06} & \\
-\texttt{CA-HepTh} & 483.73 & 397.93 & 409.95 & \textbf{489.08} & \\
-\texttt{CA-GrQc} & 309.42 & 341.44 & 346.85 & \textbf{359.04} & \\
+\texttt{ego-Facebook} & 1155.36 & 1167.44 & 1183.48 & \textbf{1206.81} & & & \\
+\texttt{Wiki-Vote} & 126.37 & 450.86 & 444.01 & \textbf{444.06} & & & \\
+\texttt{CA-HepTh} & 483.73 & 397.93 & 409.95 & \textbf{489.08} & & & \\
+\texttt{CA-GrQc} & 309.42 & 341.44 & 346.85 & \textbf{359.04} & & & \\
 \bottomrule
 \end{tabular}}
 \end{table*}
