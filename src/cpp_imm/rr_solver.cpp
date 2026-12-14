@@ -1013,6 +1013,42 @@ int32_t opim_c_csr_solve(
     return rr1.count() + rr2.count();
 }
 
+static void paired_bank2_discordant(
+    const CandidateRRStore& bank,
+    const std::vector<int32_t>& pos,
+    const std::vector<int32_t>& init_seeds,
+    const std::vector<int32_t>& ref_seeds,
+    int32_t& out_c2_before,
+    int32_t& out_c2_after,
+    int32_t& out_n10,
+    int32_t& out_n01
+) {
+    int32_t c = static_cast<int32_t>(bank.cand_to_rr.size());
+    std::vector<uint8_t> in_init(static_cast<size_t>(c), 0), in_ref(static_cast<size_t>(c), 0);
+    for (int32_t u : init_seeds) if (pos[u] >= 0) in_init[pos[u]] = 1;
+    for (int32_t u : ref_seeds) if (pos[u] >= 0) in_ref[pos[u]] = 1;
+
+    std::vector<uint8_t> hit_init(static_cast<size_t>(bank.R), 0), hit_ref(static_cast<size_t>(bank.R), 0);
+    for (int32_t idx = 0; idx < c; ++idx) {
+        if (!in_init[idx] && !in_ref[idx]) continue;
+        for (int32_t rr : bank.cand_to_rr[idx]) {
+            if (in_init[idx]) hit_init[rr] = 1;
+            if (in_ref[idx]) hit_ref[rr] = 1;
+        }
+    }
+    int32_t cb = 0, ca = 0, n10 = 0, n01 = 0;
+    for (int32_t rr = 0; rr < bank.R; ++rr) {
+        cb += hit_init[rr];
+        ca += hit_ref[rr];
+        if (hit_init[rr] && !hit_ref[rr]) ++n10;
+        if (!hit_init[rr] && hit_ref[rr]) ++n01;
+    }
+    out_c2_before = cb;
+    out_c2_after = ca;
+    out_n10 = n10;
+    out_n01 = n01;
+}
+
 int32_t confidence_rr_solve(
     int32_t n,
     const int64_t* rev_off,
@@ -1047,7 +1083,8 @@ int32_t confidence_rr_solve(
     uint64_t seed2 = seed ^ 0xA5A5A5A59E3779B9ULL;
 
     int32_t swaps_accepted = 0, c2_before = 0, c2_after = 0;
-    double last_sl = 0.0, last_su = 0.0;
+    double last_sl = 0.0, last_su = 0.0, last_swap_z = 0.0;
+    bool certified = false;
     std::vector<int32_t> final_seeds;
 
     while (true) {
@@ -1062,11 +1099,15 @@ int32_t confidence_rr_solve(
         int32_t rstats[3] = {0, 0, 0};
         refine(bank1, pool, pos, cur_ref, 2, 2, rstats);
 
-        c2_before = count_cand_store_hits(bank2, pos, cur_init);
-        c2_after = count_cand_store_hits(bank2, pos, cur_ref);
-        bool keep_swap = (rstats[2] > 0) && (c2_after >= c2_before);
+        int32_t n10 = 0, n01 = 0;
+        paired_bank2_discordant(bank2, pos, cur_init, cur_ref, c2_before, c2_after, n10, n01);
+        int32_t disc = n10 + n01;
+        double swap_z = (disc > 0) ? (static_cast<double>(n01 - n10) / std::sqrt(static_cast<double>(disc))) : 0.0;
+        // Statistically significant paired McNemar / normal z > 1.645 test on independent bank2
+        bool keep_swap = (rstats[2] > 0) && (swap_z > 1.645);
         final_seeds = keep_swap ? cur_ref : cur_init;
-        if (keep_swap) swaps_accepted = rstats[2];
+        swaps_accepted = keep_swap ? rstats[2] : 0;
+        last_swap_z = swap_z;
         int32_t c2_chosen = keep_swap ? c2_after : c2_before;
 
         double f_l = std::sqrt(static_cast<double>(c2_chosen) + 2.0 * a1 / 9.0) - std::sqrt(a1 / 2.0);
@@ -1076,7 +1117,12 @@ int32_t confidence_rr_solve(
         last_sl = sigma_l;
         last_su = sigma_u;
         double ratio = sigma_u > 0.0 ? (sigma_l / sigma_u) : 0.0;
-        if (ratio >= target || cur_r >= cap_per_bank) {
+        if (ratio >= target) {
+            certified = true;
+            break;
+        }
+        if (cur_r >= cap_per_bank) {
+            certified = false;
             break;
         }
         cur_r = std::min<int32_t>(cap_per_bank, cur_r * 2);
@@ -1094,6 +1140,8 @@ int32_t confidence_rr_solve(
         out_bounds[0] = last_sl;
         out_bounds[1] = last_su;
         out_bounds[2] = last_su > 0.0 ? (last_sl / last_su) : 0.0;
+        out_bounds[3] = certified ? 1.0 : 0.0;
+        out_bounds[4] = last_swap_z;
     }
     return bank1.R + bank2.R;
 }

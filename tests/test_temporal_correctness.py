@@ -620,4 +620,40 @@ class TemporalCorrectnessTests(unittest.TestCase):
         self.assertEqual(min(ts_kept), 1000)
         self.assertEqual(max(ts_kept), 1009)
 
+    def test_confidence_rr_certified_flag_and_genuine_dormancy_ctemp(self) -> None:
+        """
+        Regression test (Review §4 & 3.4):
+          1) Under tiny RR cap on disconnected graph, Confidence-RR & OPIM-C explicitly return
+             certified=False and stopped_by='cap_reached'.
+          2) Passing non-cumulative recent_out_deg + dormancy_age makes formerly active
+             dormant nodes produce strictly negative c_temp values.
+        """
+        from src.models import graph_to_tensor_data
+        from src.rr_native import build_fwd_rev_csr, confidence_adaptive_rr_seeds, opim_c_csr_seeds
+
+        g = nx.DiGraph()
+        g.add_nodes_from(range(30))
+        for i in range(0, 28, 2):
+            g.add_edge(i, i + 1, weight=0.15)
+        fwd, rev = build_fwd_rev_csr(g)
+
+        _, _, cf_i = confidence_adaptive_rr_seeds(fwd, rev, 6, eps=0.05, seed=42, cap_per_bank=20, num_threads=2)
+        _, _, op_i = opim_c_csr_seeds(rev, 6, eps=0.05, seed=42, max_rr_per_bank=20, num_threads=2)
+        self.assertIn("certified", cf_i)
+        self.assertIn("stopped_by", cf_i)
+        self.assertIn("swap_confidence", cf_i)
+        self.assertFalse(cf_i["certified"])
+        self.assertEqual(cf_i["stopped_by"], "cap_reached")
+        self.assertFalse(op_i["certified"])
+        self.assertEqual(op_i["stopped_by"], "cap_reached")
+
+        prev_deg = np.full(30, 5.0, dtype=np.float32)
+        recent_deg = np.zeros(30, dtype=np.float32)
+        dorm_months = np.full(30, 3.0, dtype=np.float32)
+        gd = graph_to_tensor_data(
+            g, prev_out_deg=prev_deg, memory_mode="prev_deg_only", recent_out_deg=recent_deg, dormancy_age=dorm_months
+        )
+        self.assertTrue(bool((gd.static_feats[:, 4] < -0.5).all()))
+
+
 

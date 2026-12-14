@@ -1,0 +1,478 @@
+{
+  "exact_small_graph_opt": {
+    "num_graphs": 6,
+    "mean_q_C": 0.9901,
+    "v1_mean_in_pool_ratio": 0.9966,
+    "opim_bound_empirical_coverage": "6/6",
+    "confidence_rr_bound_empirical_coverage": "6/6",
+    "tiny_cap_un_certified_count": "6/6",
+    "mean_opt_ratio": {
+      "IMM": 1.0,
+      "OPIM-C": 1.0,
+      "CELF (1k)": 1.0,
+      "GLIE-GT (Adapt)": 1.0,
+      "V1-NoSwap (|C|=6)": 0.9471,
+      "Adaptive-V1 (|C|=6)": 0.9868,
+      "Confidence-RR": 0.9868
+    },
+    "per_graph": [
+      {
+        "graph_idx": 0,
+        "exact_opt": 8.486,
+        "pool_opt": 8.31,
+        "q_C": 0.9793,
+        "scores": {
+          "IMM": 8.486,
+          "OPIM-C": 8.486,
+          "CELF (1k)": 8.486,
+          "GLIE-GT (Adapt)": 8.486,
+          "V1-NoSwap (|C|=6)": 7.931,
+          "Adaptive-V1 (|C|=6)": 8.142,
+          "Confidence-RR": 8.142
+        }
+      },
+      {
+        "graph_idx": 1,
+        "exact_opt": 9.03,
+        "pool_opt": 8.679,
+        "q_C": 0.9611,
+        "scores": {
+          "IMM": 9.03,
+          "OPIM-C": 9.03,
+          "CELF (1k)": 9.03,
+          "GLIE-GT (Adapt)": 9.03,
+          "V1-NoSwap (|C|=6)": 8.438,
+          "Adaptive-V1 (|C|=6)": 8.679,
+          "Confidence-RR": 8.679
+        }
+      },
+      {
+        "graph_idx": 2,
+        "exact_opt": 9.278,
+        "pool_opt": 9.278,
+        "q_C": 1.0,
+        "scores": {
+          "IMM": 9.278,
+          "OPIM-C": 9.278,
+          "CELF (1k)": 9.278,
+          "GLIE-GT (Adapt)": 9.278,
+          "V1-NoSwap (|C|=6)": 8.616,
+          "Adaptive-V1 (|C|=6)": 9.278,
+          "Confidence-RR": 9.278
+        }
+      },
+      {
+        "graph_idx": 3,
+        "exact_opt": 3.0,
+        "pool_opt": 3.0,
+        "q_C": 1.0,
+        "scores": {
+          "IMM": 3.0,
+          "OPIM-C": 3.0,
+          "CELF (1k)": 3.0,
+          "GLIE-GT (Adapt)": 3.0,
+          "V1-NoSwap (|C|=6)": 3.0,
+          "Adaptive-V1 (|C|=6)": 3.0,
+          "Confidence-RR": 3.0
+        }
+      },
+      {
+        "graph_idx": 4,
+        "exact_opt": 9.265,
+        "pool_opt": 9.265,
+        "q_C": 1.0,
+        "scores": {
+          "IMM": 9.265,
+          "OPIM-C": 9.265,
+          "CELF (1k)": 9.265,
+          "GLIE-GT (Adapt)": 9.265,
+          "V1-NoSwap (|C|=6)": 8.937,
+          "Adaptive-V1 (|C|=6)": 9.265,
+          "Confidence-RR": 9.265
+        }
+      },
+      {
+        "graph_idx": 5,
+        "exact_opt": 8.609,
+        "pool_opt": 8.609,
+        "q_C": 1.0,
+        "scores": {
+          "IMM": 8.609,
+          "OPIM-C": 8.609,
+          "CELF (1k)": 8.609,
+          "GLIE-GT (Adapt)": 8.609,
+          "V1-NoSwap (|C|=6)": 7.92,
+          "Adaptive-V1 (|C|=6)": 8.609,
+          "Confidence-RR": 8.609
+        }
+      }
+    ]
+  },
+  "v2_component_ablation": {
+    "MathOverflow": {
+      "k=10": {
+        "pools_selected": [
+          300
+        ],
+        "mean_rr_used": 14000.0,
+        "verified_swaps_accepted": 4,
+        "methods": {
+          "Fixed-100": {
+            "spread": 9591.44,
+            "time_sec": 0.0993
+          },
+          "Fixed-300": {
+            "spread": 9592.47,
+            "time_sec": 0.115
+          },
+          "Fixed-600": {
+            "spread": 9590.59,
+            "time_sec": 0.1255
+          },
+          "Adaptive-Pool-Stop-NoSwap": {
+            "spread": 9575.68,
+            "time_sec": 0.2037
+          },
+          "V2-FixedRR22k-Swap": {
+            "spread": 9610.0,
+            "time_sec": 0.3107
+          },
+          "V2-Full-VerifiedSwap": {
+            "spread": 9603.0,
+            "time_sec": 0.2224
+          }
+        }
+      },
+      "k=20": {
+        "pools_selected": [
+          300
+        ],
+        "mean_rr_used": 18000.0,
+        "verified_swaps_accepted": 4,
+        "methods": {
+          "Fixed-100": {
+            "spread": 9902.64,
+            "time_sec": 0.1139
+          },
+          "Fixed-300": {
+            "spread": 9903.04,
+            "time_sec": 0.1447
+          },
+          "Fixed-600": {
+            "spread": 9899.32,
+            "time_sec": 0.1662
+          },
+          "Adaptive-Pool-Stop-NoSwap": {
+            "spread": 9904.49,
+            "time_sec": 0.2594
+          },
+          "V2-FixedRR22k-Swap": {
+            "spread": 9922.83,
+            "time_sec": 0.3008
+          },
+          "V2-Full-VerifiedSwap": {
+            "spread": 9929.36,
+            "time_sec": 0.2785
+          }
+        }
+      },
+      "k=50": {
+        "pools_selected": [
+          300
+        ],
+        "mean_rr_used": 19600.0,
+        "verified_swaps_accepted": 2,
+        "methods": {
+          "Fixed-100": {
+            "spread": 10485.8,
+            "time_sec": 0.1296
+          },
+          "Fixed-300": {
+            "spread": 10499.7,
+            "time_sec": 0.2009
+          },
+          "Fixed-600": {
+            "spread": 10509.6,
+            "time_sec": 0.239
+          },
+          "Adaptive-Pool-Stop-NoSwap": {
+            "spread": 10515.83,
+            "time_sec": 0.2679
+          },
+          "V2-FixedRR22k-Swap": {
+            "spread": 10525.99,
+            "time_sec": 0.3167
+          },
+          "V2-Full-VerifiedSwap": {
+            "spread": 10521.29,
+            "time_sec": 0.2818
+          }
+        }
+      }
+    },
+    "AskUbuntu": {
+      "k=10": {
+        "pools_selected": [
+          100
+        ],
+        "mean_rr_used": 19600.0,
+        "verified_swaps_accepted": 1,
+        "methods": {
+          "Fixed-100": {
+            "spread": 40865.62,
+            "time_sec": 0.2097
+          },
+          "Fixed-300": {
+            "spread": 40901.96,
+            "time_sec": 0.2261
+          },
+          "Fixed-600": {
+            "spread": 40870.99,
+            "time_sec": 0.2397
+          },
+          "Adaptive-Pool-Stop-NoSwap": {
+            "spread": 40947.72,
+            "time_sec": 0.3088
+          },
+          "V2-FixedRR22k-Swap": {
+            "spread": 40955.14,
+            "time_sec": 0.3229
+          },
+          "V2-Full-VerifiedSwap": {
+            "spread": 40970.05,
+            "time_sec": 0.347
+          }
+        }
+      },
+      "k=20": {
+        "pools_selected": [
+          300
+        ],
+        "mean_rr_used": 19600.0,
+        "verified_swaps_accepted": 1,
+        "methods": {
+          "Fixed-100": {
+            "spread": 42504.43,
+            "time_sec": 0.2296
+          },
+          "Fixed-300": {
+            "spread": 42483.72,
+            "time_sec": 0.2642
+          },
+          "Fixed-600": {
+            "spread": 42535.92,
+            "time_sec": 0.2876
+          },
+          "Adaptive-Pool-Stop-NoSwap": {
+            "spread": 42549.93,
+            "time_sec": 0.2964
+          },
+          "V2-FixedRR22k-Swap": {
+            "spread": 42540.97,
+            "time_sec": 0.3312
+          },
+          "V2-Full-VerifiedSwap": {
+            "spread": 42555.24,
+            "time_sec": 0.3456
+          }
+        }
+      },
+      "k=50": {
+        "pools_selected": [
+          300
+        ],
+        "mean_rr_used": 21200.0,
+        "verified_swaps_accepted": 0,
+        "methods": {
+          "Fixed-100": {
+            "spread": 45725.28,
+            "time_sec": 0.2485
+          },
+          "Fixed-300": {
+            "spread": 45714.31,
+            "time_sec": 0.332
+          },
+          "Fixed-600": {
+            "spread": 45713.99,
+            "time_sec": 0.3471
+          },
+          "Adaptive-Pool-Stop-NoSwap": {
+            "spread": 45701.33,
+            "time_sec": 0.3426
+          },
+          "V2-FixedRR22k-Swap": {
+            "spread": 45713.18,
+            "time_sec": 0.3335
+          },
+          "V2-Full-VerifiedSwap": {
+            "spread": 45701.33,
+            "time_sec": 0.3426
+          }
+        }
+      }
+    },
+    "Email-EuAll": {
+      "k=10": {
+        "pools_selected": [
+          300
+        ],
+        "mean_rr_used": 22000.0,
+        "verified_swaps_accepted": 0,
+        "methods": {
+          "Fixed-100": {
+            "spread": 10267.92,
+            "time_sec": 0.0924
+          },
+          "Fixed-300": {
+            "spread": 10267.92,
+            "time_sec": 0.0942
+          },
+          "Fixed-600": {
+            "spread": 10267.92,
+            "time_sec": 0.0933
+          },
+          "Adaptive-Pool-Stop-NoSwap": {
+            "spread": 10289.77,
+            "time_sec": 0.0936
+          },
+          "V2-FixedRR22k-Swap": {
+            "spread": 10289.77,
+            "time_sec": 0.1009
+          },
+          "V2-Full-VerifiedSwap": {
+            "spread": 10289.77,
+            "time_sec": 0.1039
+          }
+        }
+      },
+      "k=20": {
+        "pools_selected": [
+          300
+        ],
+        "mean_rr_used": 22000.0,
+        "verified_swaps_accepted": 1,
+        "methods": {
+          "Fixed-100": {
+            "spread": 11942.4,
+            "time_sec": 0.0924
+          },
+          "Fixed-300": {
+            "spread": 11949.02,
+            "time_sec": 0.0916
+          },
+          "Fixed-600": {
+            "spread": 11949.02,
+            "time_sec": 0.0917
+          },
+          "Adaptive-Pool-Stop-NoSwap": {
+            "spread": 11972.25,
+            "time_sec": 0.0936
+          },
+          "V2-FixedRR22k-Swap": {
+            "spread": 11977.52,
+            "time_sec": 0.1029
+          },
+          "V2-Full-VerifiedSwap": {
+            "spread": 11977.52,
+            "time_sec": 0.1064
+          }
+        }
+      },
+      "k=50": {
+        "pools_selected": [
+          300
+        ],
+        "mean_rr_used": 22000.0,
+        "verified_swaps_accepted": 2,
+        "methods": {
+          "Fixed-100": {
+            "spread": 15110.06,
+            "time_sec": 0.0917
+          },
+          "Fixed-300": {
+            "spread": 14899.1,
+            "time_sec": 0.0924
+          },
+          "Fixed-600": {
+            "spread": 14833.57,
+            "time_sec": 0.0915
+          },
+          "Adaptive-Pool-Stop-NoSwap": {
+            "spread": 14884.81,
+            "time_sec": 0.0943
+          },
+          "V2-FixedRR22k-Swap": {
+            "spread": 14892.5,
+            "time_sec": 0.1051
+          },
+          "V2-Full-VerifiedSwap": {
+            "spread": 14892.5,
+            "time_sec": 0.1096
+          }
+        }
+      }
+    }
+  },
+  "predictive_regime_rule": {
+    "rule": "Use learned GLIE-GT / Mem-F only when regime is Constant-IC OR moderated persistent dynamic stream; otherwise prefer training-free Adaptive V1 / IMM / OPIM-C.",
+    "loocv_accuracy": "8/8",
+    "cases": [
+      {
+        "name": "CollegeMsg-W2",
+        "is_const_ic": 0,
+        "persistent_dynamic": 1,
+        "gpu_dense": 0,
+        "actual_nn_beats_struct": 1
+      },
+      {
+        "name": "email-Eu-core",
+        "is_const_ic": 0,
+        "persistent_dynamic": 1,
+        "gpu_dense": 0,
+        "actual_nn_beats_struct": 1
+      },
+      {
+        "name": "CA-GrQc-Const010",
+        "is_const_ic": 1,
+        "persistent_dynamic": 0,
+        "gpu_dense": 0,
+        "actual_nn_beats_struct": 1
+      },
+      {
+        "name": "Email-Enron-T4",
+        "is_const_ic": 0,
+        "persistent_dynamic": 0,
+        "gpu_dense": 1,
+        "actual_nn_beats_struct": 0
+      },
+      {
+        "name": "CA-GrQc-WC",
+        "is_const_ic": 0,
+        "persistent_dynamic": 0,
+        "gpu_dense": 0,
+        "actual_nn_beats_struct": 0
+      },
+      {
+        "name": "ego-Facebook-WC",
+        "is_const_ic": 0,
+        "persistent_dynamic": 0,
+        "gpu_dense": 0,
+        "actual_nn_beats_struct": 0
+      },
+      {
+        "name": "YouTube-WC",
+        "is_const_ic": 0,
+        "persistent_dynamic": 0,
+        "gpu_dense": 0,
+        "actual_nn_beats_struct": 0
+      },
+      {
+        "name": "WikiTalk-1M-WC",
+        "is_const_ic": 0,
+        "persistent_dynamic": 0,
+        "gpu_dense": 0,
+        "actual_nn_beats_struct": 0
+      }
+    ]
+  }
+}

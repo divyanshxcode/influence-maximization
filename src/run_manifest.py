@@ -178,6 +178,9 @@ def write_run_manifest(
     artifacts: Optional[Iterable[str]] = None,
     artifact_provenance: Optional[Dict[str, Any]] = None,
 ) -> Path:
+    out_path = run_dir / "manifest.json"
+    art_list = list(artifacts or [])
+    art_hashes = {name: sha256_file(run_dir / name) for name in art_list if (run_dir / name).is_file()}
     manifest = {
         "run_id": run_dir.name,
         "tag": tag,
@@ -188,9 +191,9 @@ def write_run_manifest(
         "checkpoints": collect_checkpoint_inventory(),
         "datasets": collect_dataset_inventory(datasets),
         "config": config or {},
-        "artifacts": list(artifacts or []),
+        "artifacts": art_list,
+        "artifact_hashes": art_hashes,
         "artifact_provenance": artifact_provenance or {},
     }
-    out_path = run_dir / "manifest.json"
     out_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return out_path

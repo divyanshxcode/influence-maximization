@@ -1,0 +1,19 @@
+{
+  "title": "Genuinely Untouched Holdout Protocol V2 (Frozen Before Downloading Datasets)",
+  "timestamp_utc": "2026-12-14T16:41:00.792467+00:00",
+  "frozen_checkpoint_sha256": {
+    "glie_gt.pt": "c1b47497836b0a4253b635126516ec21accd649eb0f4cab600d38317bd6b4c37",
+    "glie_gt_lite.pt": "cc1d381226c1c41724ecc71c1827236b6546e23381dc4e78af42238c813d36ef"
+  },
+  "eval_seed": 9801,
+  "paired_mc_trials": 1000,
+  "edge_clipping": [
+    0.01,
+    0.5
+  ],
+  "pass_fail_criteria": {
+    "H_hold_A": "Adaptive V1 achieves >= 99.0% of IMM spread on p2p-Gnutella09 (WC k=20).",
+    "H_hold_B": "GLIE-GT Hybrid achieves >= 99.0% of Unrestricted CELF spread on p2p-Gnutella09 at lower runtime.",
+    "H_hold_C": "Trained GLIE-GT outperforms Degree on temporal signed soc-sign-bitcoinalpha (k=15)."
+  }
+}

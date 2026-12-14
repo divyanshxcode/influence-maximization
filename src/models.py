@@ -103,6 +103,8 @@ def compute_node_structural_features(
     prev_seed_mask: Optional[np.ndarray] = None,
     prev_out_deg: Optional[np.ndarray] = None,
     memory_mode: str = "all",
+    recent_out_deg: Optional[np.ndarray] = None,
+    dormancy_age: Optional[np.ndarray] = None,
 ) -> np.ndarray:
     """
     Compute 5 scale-invariant structural + temporal features (excluding seed bit):
@@ -111,6 +113,8 @@ def compute_node_structural_features(
       2: log-scaled in-degree
       3: log-scaled 2-hop weighted reachability
       4: temporal context (`all`, `prev_seeds_only`, `prev_deg_only`, `none`)
+         combining prior selection bit, non-cumulative recent-activity shifts,
+         and optional inactivity/dormancy age.
     """
     n = G.number_of_nodes()
     out_w = np.zeros(n, dtype=np.float32)
@@ -134,8 +138,11 @@ def compute_node_structural_features(
     if memory_mode in ("all", "prev_seeds_only") and prev_seed_mask is not None and len(prev_seed_mask) == n:
         temporal_feat += 0.5 * prev_seed_mask.astype(np.float32)
     if memory_mode in ("all", "prev_deg_only") and prev_out_deg is not None and len(prev_out_deg) == n:
-        delta = np.tanh((out_d - prev_out_deg) / (np.maximum(1.0, prev_out_deg)))
+        cur_act = recent_out_deg if (recent_out_deg is not None and len(recent_out_deg) == n) else out_d
+        delta = np.tanh((cur_act - prev_out_deg) / (np.maximum(1.0, prev_out_deg)))
         temporal_feat += 0.5 * delta.astype(np.float32)
+    if memory_mode in ("all", "prev_deg_only") and dormancy_age is not None and len(dormancy_age) == n:
+        temporal_feat -= 0.5 * np.tanh(np.maximum(0.0, dormancy_age.astype(np.float32)))
 
     feats = np.stack(
         [
@@ -157,6 +164,8 @@ def graph_to_tensor_data(
     prev_node_state: Optional[torch.Tensor] = None,
     device: torch.device | str = "cpu",
     memory_mode: str = "all",
+    recent_out_deg: Optional[np.ndarray] = None,
+    dormancy_age: Optional[np.ndarray] = None,
 ) -> GraphTensorData:
     """Convert a contiguous NetworkX DiGraph into GraphTensorData."""
     n = G.number_of_nodes()
@@ -174,7 +183,14 @@ def graph_to_tensor_data(
         dst_list = [0]
         prob_list = [0.0]
 
-    static_np = compute_node_structural_features(G, prev_seed_mask, prev_out_deg, memory_mode=memory_mode)
+    static_np = compute_node_structural_features(
+        G,
+        prev_seed_mask,
+        prev_out_deg,
+        memory_mode=memory_mode,
+        recent_out_deg=recent_out_deg,
+        dormancy_age=dormancy_age,
+    )
     # Candidate pool ordered by log-scaled 2-hop weighted reachability + weighted out-deg
     score = 0.65 * static_np[:, 3] + 0.35 * static_np[:, 0]
     candidate_pool = np.argsort(-score).tolist()
@@ -219,7 +235,7 @@ def _sparse_weighted_agg(
     return _scatter_add(msg, dst, N)
 
 
-def _compute_union_upper_bound(
+def _compute_finite_hop_surrogate(
     src: torch.Tensor,
     dst: torch.Tensor,
     edge_prob: torch.Tensor,
@@ -227,9 +243,9 @@ def _compute_union_upper_bound(
     hops: int = 4,
 ) -> torch.Tensor:
     """
-    L-hop soft reachability gate u^(L) in [0, 1].
-    Guarantees exact zero activation on nodes unreachable within `hops` steps
-    from `seed_masks`, preventing size-dependent bias blow-up on large graphs.
+    Finite-hop analytical propagation surrogate u^(L) in [0, 1].
+    Guarantees exact zero support beyond `hops` directed steps from `seed_masks`,
+    treating parallel path events independently within L hops.
     """
     B, N = seed_masks.shape
     # Preserve exact identity gradient at boundary 0.0/1.0 across PyTorch versions
@@ -244,6 +260,9 @@ def _compute_union_upper_bound(
         new_act = 1.0 - torch.exp(agg_log)
         u = 1.0 - (1.0 - u) * (1.0 - new_act)
     return u
+
+
+_compute_union_upper_bound = _compute_finite_hop_surrogate  # backwards-compatible alias
 
 
 def _edge_softmax(logits: torch.Tensor, dst: torch.Tensor, num_nodes: int) -> torch.Tensor:
@@ -392,7 +411,7 @@ class GLIEEstimator(nn.Module):
             agg = _sparse_weighted_agg(h, data.src, data.dst, data.edge_prob, sparse_adj=sparse_adj)
             h = F.relu(layer(torch.cat([h, agg], dim=-1)))
 
-        u_bound = _compute_union_upper_bound(data.src, data.dst, data.edge_prob, seed_masks, hops=4)
+        u_bound = _compute_finite_hop_surrogate(data.src, data.dst, data.edge_prob, seed_masks, hops=4)
         node_discount = 1.05 * torch.sigmoid(self.node_readout(torch.cat([h0, h], dim=-1))).squeeze(-1)
         non_seed_contrib = u_bound * node_discount * (1.0 - seed_masks)
         seed_count = seed_masks.sum(dim=1)
@@ -568,7 +587,7 @@ class GLIEGraphTransformer(nn.Module):
     ) -> Tuple[torch.Tensor, torch.Tensor]:
         h0, h, last_attn = self._encode_layers(data, seed_masks, cached_layer_edges=cached_layer_edges)
         if getattr(self, "use_finite_hop_gate", True):
-            u_bound = _compute_union_upper_bound(data.src, data.dst, data.edge_prob, seed_masks, hops=self.gate_hops)
+            u_bound = _compute_finite_hop_surrogate(data.src, data.dst, data.edge_prob, seed_masks, hops=self.gate_hops)
         else:
             u_bound = 1.0 - seed_masks
         node_discount = 1.05 * torch.sigmoid(self.node_readout(torch.cat([h0, h], dim=-1))).squeeze(-1)
@@ -1953,114 +1972,6 @@ def adaptive_structural_rr_v1_select(
     return seeds, float(sel_sec), info
 
 
-def structural_decoder_select(
-    G: nx.DiGraph,
-    k: int,
-    scorer: str = "four_hop",
-    top_m_verify: int = 8,
-    block_size: int = 1,
-    adaptive_block: bool = False,
-    overlap_threshold: float = 0.25,
-    confidence_ratio: float = 0.85,
-    max_block_size: int = 8,
-    eligible_nodes: Optional[List[int]] = None,
-) -> Tuple[List[int], float, Dict[str, object]]:
-    """
-    Training-free analytical L-hop surrogate (`degree`: L=1, `two_hop`: L=2, `four_hop`: L=4)
-    run through the EXACT same top-M marginal verification + overlap-aware adaptive
-    block decoder as `neural_adaptive_select(..., adaptive_block=True)` for controlled
-    5x3 Learning-vs-Structure attribution.
-    """
-    from src.rr_native import build_fwd_rev_csr
-
-    hops_map = {"degree": 1, "two_hop": 2, "four_hop": 4}
-    if scorer not in hops_map:
-        raise ValueError(f"Unknown scorer '{scorer}'; use one of {tuple(hops_map)}")
-    hops = hops_map[scorer]
-    t0 = time.perf_counter()
-    data = graph_to_tensor_data(G, device="cpu")
-    nbr_weights = data.get_out_neighbor_weights()
-    fwd_csr, _ = build_fwd_rev_csr(G)
-    n = data.num_nodes
-    allowed_set = set(range(n)) if eligible_nodes is None else {int(u) for u in eligible_nodes if 0 <= int(u) < n}
-    k_eff = min(max(0, int(k)), len(allowed_set))
-    if n == 0 or k_eff == 0:
-        return [], 0.0, {"block_sizes_history": [], "mean_block_size": 0.0}
-
-    def _eval_batch(masks: torch.Tensor) -> np.ndarray:
-        with torch.no_grad():
-            u_b = _compute_union_upper_bound(data.src, data.dst, data.edge_prob, masks, hops=hops)
-            val = masks.sum(dim=1) + (u_b * (1.0 - masks)).sum(dim=1)
-        return val.numpy()
-
-    t_sel0 = time.perf_counter()
-    seeds: List[int] = []
-    chosen_set: set[int] = set()
-    global_aud: set[int] = set()
-    disallowed = set(range(n)) - allowed_set
-    base_mask = torch.zeros((1, n), dtype=torch.float32)
-    block_sizes_history: List[int] = []
-
-    while len(seeds) < k_eff:
-        current_val = float(_eval_batch(base_mask)[0])
-        grad = four_hop_marginal_rank(fwd_csr, seeds=seeds, hops=hops)
-        for s in chosen_set | disallowed:
-            grad[s] = -np.inf
-
-        rem_budget = k_eff - len(seeds)
-        rem_nodes = len(allowed_set) - len(chosen_set)
-        pick_b = min(max_block_size if adaptive_block else max(1, block_size), rem_budget, rem_nodes)
-        m_eff = min(max(top_m_verify, pick_b), rem_nodes)
-        top_cands = np.argpartition(-grad, kth=m_eff - 1)[:m_eff].tolist()
-
-        if m_eff == 1:
-            picked = [int(top_cands[0])]
-        else:
-            batch_masks = base_mask.repeat(m_eff, 1)
-            for row, u in enumerate(top_cands):
-                batch_masks[row, int(u)] = 1.0
-            preds = _eval_batch(batch_masks)
-            pen_scores = preds - current_val
-            if adaptive_block:
-                order = np.argsort(-pen_scores)
-                first_idx = int(order[0])
-                first_u = int(top_cands[first_idx])
-                first_gain = max(1e-6, float(pen_scores[first_idx]))
-                picked = [first_u]
-                block_aud = set(global_aud) | {first_u} | set(nbr_weights[first_u][0].tolist())
-                for oidx in order[1:]:
-                    if len(picked) >= pick_b:
-                        break
-                    cand_u = int(top_cands[int(oidx)])
-                    cand_gain = max(0.0, float(pen_scores[int(oidx)]))
-                    ov_ratio, _ = _candidate_audience_overlap(nbr_weights, cand_u, block_aud, overlap_hops=1)
-                    if (cand_gain / first_gain) >= confidence_ratio and ov_ratio <= overlap_threshold:
-                        picked.append(cand_u)
-                        block_aud.add(cand_u)
-                        block_aud.update(nbr_weights[cand_u][0].tolist())
-                    else:
-                        break
-            else:
-                order = np.argsort(-pen_scores)[:pick_b]
-                picked = [int(top_cands[int(idx)]) for idx in order]
-
-        block_sizes_history.append(len(picked))
-        for u in picked:
-            seeds.append(u)
-            chosen_set.add(u)
-            base_mask[0, u] = 1.0
-            global_aud.add(u)
-            global_aud.update(nbr_weights[u][0].tolist())
-
-    sel_sec = time.perf_counter() - t_sel0
-    return seeds, time.perf_counter() - t0, {
-        "block_sizes_history": block_sizes_history,
-        "mean_block_size": round(float(np.mean(block_sizes_history)), 2) if block_sizes_history else 1.0,
-        "selection_sec": float(sel_sec),
-    }
-
-
-
 def adaptive_structural_rr_v2_select(
     G: Optional[nx.DiGraph] = None,
     fwd_csr=None,
@@ -2137,7 +2048,7 @@ def structural_decoder_select(
 
     def _eval_batch(masks: torch.Tensor) -> np.ndarray:
         with torch.no_grad():
-            u_b = _compute_union_upper_bound(data.src, data.dst, data.edge_prob, masks, hops=hops)
+            u_b = _compute_finite_hop_surrogate(data.src, data.dst, data.edge_prob, masks, hops=hops)
             val = masks.sum(dim=1) + (u_b * (1.0 - masks)).sum(dim=1)
         return val.numpy()
 

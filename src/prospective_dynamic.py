@@ -107,15 +107,22 @@ def load_prefix_and_future_splits(
     decisions: List[Dict] = []
     cum_events: List[Tuple[int, int]] = []
     known_gids: Set[int] = set()
+    last_active_ts: Dict[int, int] = {}
 
     for pos in range(len(non_empty_indices) - 1):
         w_cur = non_empty_indices[pos]
         w_next = non_empty_indices[pos + 1]
+        cur_win_edges: Set[Tuple[int, int]] = set()
+        recent_out_map: Dict[int, int] = {}
         for i in bins[w_cur]:
-            u, v, _ = events[int(i)]
+            u, v, ts_ev = events[int(i)]
             cum_events.append((u, v))
             known_gids.add(u)
             known_gids.add(v)
+            last_active_ts[u] = max(last_active_ts.get(u, int(ts_ev)), int(ts_ev))
+            if (u, v) not in cur_win_edges:
+                cur_win_edges.add((u, v))
+                recent_out_map[u] = recent_out_map.get(u, 0) + 1
 
         t_cut = int(timestamps[bins[w_cur][-1]])
         # Observed prefix graph (contiguous relabeled, with `global_id` stored)
@@ -157,6 +164,11 @@ def load_prefix_and_future_splits(
                 "g_to_loc": g_to_loc,
                 "loc_to_g": {loc: gid for gid, loc in g_to_loc.items()},
                 "eligible_global_ids": sorted_known,
+                "recent_window_deg": {gid: float(recent_out_map.get(gid, 0)) for gid in sorted_known},
+                "dormancy_age": {
+                    gid: float(max(0, t_cut - last_active_ts.get(gid, t_cut))) / 86400.0
+                    for gid in sorted_known
+                },
                 "future_window_graph": G_next,
                 "future_window_active_senders": next_out_active,
                 "future_events": [e for e in events if e[2] > t_cut],

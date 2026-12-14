@@ -301,6 +301,7 @@ def structural_shortlist(
     k: int = 20,
     eligible: Optional[Sequence[int]] = None,
     adaptive_pool: bool = False,
+    pool_size: Optional[int] = None,
 ) -> Tuple[List[int], float]:
     """
     Build unique structural candidate pool over allowed nodes:
@@ -342,7 +343,8 @@ def structural_shortlist(
             (csr_reverse_pagerank(rev_csr), size),
         ]
     else:
-        size = min(count, max(300, k))
+        target_fixed = max(k, int(pool_size)) if pool_size is not None else max(300, k)
+        size = min(count, target_fixed)
         q1 = size // 2
         q2 = size // 4
         q3 = size - q1 - q2
@@ -386,10 +388,12 @@ def adaptive_structural_rr_v1_seeds(
     fixed_rr: int = 0,
     rounds: int = 2,
     min_gain: int = 2,
+    adaptive_pool: bool = False,
+    pool_size: Optional[int] = None,
 ) -> Tuple[List[int], float, Dict[str, object]]:
     """
-    Adaptive Structural-RR V1: zero-neural 150/75/75 shortlist + parallel C++ CSR RR sampling
-    with instant in-memory `refine.hpp` 1-for-1 RR-coverage swap refinement (zero extra MC sims).
+    Adaptive Structural-RR V1: zero-neural shortlist + parallel C++ CSR RR sampling
+    with instant in-memory `refine.hpp` 1-for-1 RR-coverage swap refinement.
     """
     if k <= 0 or min_gain < 1 or rounds < 0 or num_threads < 1 or fixed_rr < 0:
         raise ValueError("Invalid budget, min_gain, rounds, threads, or sample count")
@@ -398,7 +402,9 @@ def adaptive_structural_rr_v1_seeds(
         rev_csr = fwd_csr.T.tocsr().astype(np.float32)
         rev_csr.sort_indices()
     t_prep0 = time.perf_counter()
-    pool, _ = structural_shortlist(fwd_csr, rev_csr, k=k, eligible=eligible, adaptive_pool=False)
+    pool, _ = structural_shortlist(
+        fwd_csr, rev_csr, k=k, eligible=eligible, adaptive_pool=adaptive_pool, pool_size=pool_size
+    )
     prep_sec = time.perf_counter() - t_prep0
     cand_arr = np.ascontiguousarray(pool, dtype=np.int32)
     k_eff = min(k, len(cand_arr))
@@ -524,11 +530,17 @@ def adaptive_structural_rr_v2_seeds(
         accepted = bool(verif_lower > 0.0)
     verif_sec = time.perf_counter() - t_ver0
     chosen = (after if accepted else before).tolist()
+    is_stable = bool(trace_list[-1][-1] >= 2)
     return chosen, time.perf_counter() - t0, {
         "pool": int(len(cand_arr)),
+        "candidate_pool_size": int(len(cand_arr)),
         "ratio": float(ratio),
         "rr_sets": int(trace_list[-1][0]),
-        "stable": bool(trace_list[-1][-1] >= 2),
+        "rr_samples_used": int(trace_list[-1][0]),
+        "stable": is_stable,
+        "certified": False,
+        "stopped_by": "stability_converged" if is_stable else "cap_reached",
+        "swap_confidence": float(verif_lower) if verif_lower is not None else 0.0,
         "history": trace_list,
         "initial_seeds": before.tolist(),
         "proposal_seeds": after.tolist(),
@@ -579,13 +591,20 @@ def opim_c_csr_seeds(
     )
     elapsed = time.perf_counter() - t0
     sl, su = float(bounds[2]), float(bounds[3])
+    ratio_val = (sl / su) if su > 0 else 0.0
+    target_val = (1.0 - float(np.exp(-1.0))) - float(eps)
+    cert = bool(ratio_val >= target_val)
     return [int(x) for x in out_arr.tolist() if int(x) >= 0], elapsed, {
         "rr_sets": int(rr_total),
+        "rr_samples_used": int(rr_total),
         "rr_bank1": int(bounds[0]),
         "rr_bank2": int(bounds[1]),
         "sigma_lower": sl,
         "sigma_upper": su,
-        "approx_ratio": (sl / su) if su > 0 else 0.0,
+        "approx_ratio": ratio_val,
+        "target_ratio": target_val,
+        "certified": cert,
+        "stopped_by": "certified" if cert else "cap_reached",
     }
 
 
@@ -599,11 +618,12 @@ def confidence_adaptive_rr_seeds(
     cap_per_bank: int = 40000,
     num_threads: int = 8,
     adaptive_pool: bool = True,
+    pool_size: Optional[int] = None,
 ) -> Tuple[List[int], float, Dict[str, object]]:
     """
-    Zero-MC Confidence-Aware Adaptive Structural-RR: uses two disjoint C++ candidate-restricted
+    Confidence-Aware Adaptive Structural-RR: uses two disjoint C++ candidate-restricted
     RR stores (`bank1` for greedy + `refine.hpp` swaps, `bank2` for independent swap verification
-    and OPIM-style Chernoff confidence stopping) without any forward Monte Carlo passes.
+    and OPIM-style Chernoff confidence stopping) without additional forward Monte Carlo sweeps.
     """
     t0 = time.perf_counter()
     if k <= 0 or fwd_csr.shape[0] <= 0:
@@ -612,7 +632,9 @@ def confidence_adaptive_rr_seeds(
         rev_csr = fwd_csr.T.tocsr().astype(np.float32)
         rev_csr.sort_indices()
     t_prep0 = time.perf_counter()
-    pool, ratio = structural_shortlist(fwd_csr, rev_csr, k=k, eligible=eligible, adaptive_pool=adaptive_pool)
+    pool, ratio = structural_shortlist(
+        fwd_csr, rev_csr, k=k, eligible=eligible, adaptive_pool=adaptive_pool, pool_size=pool_size
+    )
     prep_sec = time.perf_counter() - t_prep0
     k_eff = min(k, len(pool))
     if k_eff <= 0:
@@ -622,7 +644,7 @@ def confidence_adaptive_rr_seeds(
     cand_arr = np.ascontiguousarray(pool, dtype=np.int32)
     out_arr = np.full(k_eff, -1, dtype=np.int32)
     stats = np.zeros(5, dtype=np.int32)
-    bounds = np.zeros(3, dtype=np.float64)
+    bounds = np.zeros(5, dtype=np.float64)
     indptr, indices, data = _csr_ptrs(rev_csr)
 
     t_rr0 = time.perf_counter()
@@ -645,10 +667,13 @@ def confidence_adaptive_rr_seeds(
     rr_sec = time.perf_counter() - t_rr0
     if rr_total <= 0:
         raise RuntimeError("confidence_rr_solve failed")
+    cert = bool(bounds[3] >= 0.5)
     return [int(x) for x in out_arr.tolist() if int(x) >= 0], time.perf_counter() - t0, {
         "pool": int(len(cand_arr)),
+        "candidate_pool_size": int(len(cand_arr)),
         "pool_ratio": float(ratio),
         "rr_sets": int(rr_total),
+        "rr_samples_used": int(rr_total),
         "rr_bank1": int(stats[0]),
         "rr_bank2": int(stats[1]),
         "c2_before": int(stats[2]),
@@ -657,6 +682,9 @@ def confidence_adaptive_rr_seeds(
         "sigma_lower": float(bounds[0]),
         "sigma_upper": float(bounds[1]),
         "approx_ratio": float(bounds[2]),
+        "certified": cert,
+        "stopped_by": "certified" if cert else "cap_reached",
+        "swap_confidence": float(bounds[4]),
         "prep_sec": float(prep_sec),
         "rr_sec": float(rr_sec),
     }

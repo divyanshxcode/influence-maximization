@@ -1,0 +1,98 @@
+{
+  "protocol": {
+    "title": "Genuinely Untouched Holdout Protocol V2 (Frozen Before Downloading Datasets)",
+    "timestamp_utc": "2026-12-14T16:41:00.792467+00:00",
+    "frozen_checkpoint_sha256": {
+      "glie_gt.pt": "c1b47497836b0a4253b635126516ec21accd649eb0f4cab600d38317bd6b4c37",
+      "glie_gt_lite.pt": "cc1d381226c1c41724ecc71c1827236b6546e23381dc4e78af42238c813d36ef"
+    },
+    "eval_seed": 9801,
+    "paired_mc_trials": 1000,
+    "edge_clipping": [
+      0.01,
+      0.5
+    ],
+    "pass_fail_criteria": {
+      "H_hold_A": "Adaptive V1 achieves >= 99.0% of IMM spread on p2p-Gnutella09 (WC k=20).",
+      "H_hold_B": "GLIE-GT Hybrid achieves >= 99.0% of Unrestricted CELF spread on p2p-Gnutella09 at lower runtime.",
+      "H_hold_C": "Trained GLIE-GT outperforms Degree on temporal signed soc-sign-bitcoinalpha (k=15)."
+    }
+  },
+  "p2p-Gnutella09": {
+    "num_nodes": 8114,
+    "num_edges": 26013,
+    "methods": {
+      "Degree": {
+        "spread": 772.51,
+        "se": 4.42,
+        "time_sec": 0.0125
+      },
+      "DegreeDiscount": {
+        "spread": 772.51,
+        "se": 4.42,
+        "time_sec": 0.0028
+      },
+      "IMM": {
+        "spread": 881.47,
+        "se": 5.1,
+        "time_sec": 0.0105
+      },
+      "OPIM-C": {
+        "spread": 854.92,
+        "se": 4.94,
+        "time_sec": 0.0066
+      },
+      "CELF-Unrest": {
+        "spread": 901.94,
+        "se": 4.87,
+        "time_sec": 0.9555
+      },
+      "Adaptive-V1": {
+        "spread": 888.58,
+        "se": 4.98,
+        "time_sec": 0.0087
+      },
+      "GLIE-GT (Seq)": {
+        "spread": 891.59,
+        "se": 5.0,
+        "time_sec": 7.9485
+      },
+      "GLIE-GT (Adapt)": {
+        "spread": 860.45,
+        "se": 4.78,
+        "time_sec": 2.5652
+      },
+      "GLIE-GT Hybrid": {
+        "spread": 900.0,
+        "se": 4.91,
+        "time_sec": 0.9516
+      }
+    }
+  },
+  "soc-sign-bitcoinalpha": {
+    "num_nodes": 3683,
+    "methods": {
+      "Degree": {
+        "spread": 30.63,
+        "time_sec": 0.0045
+      },
+      "IMM": {
+        "spread": 28.36,
+        "time_sec": 0.0057
+      },
+      "Adaptive-V1": {
+        "spread": 28.36,
+        "time_sec": 0.0072
+      },
+      "GLIE-GT (Adapt)": {
+        "spread": 30.25,
+        "time_sec": 1.3758
+      }
+    }
+  },
+  "outcomes": {
+    "H_hold_A": true,
+    "H_hold_B": true,
+    "H_hold_C": false
+  }
+}

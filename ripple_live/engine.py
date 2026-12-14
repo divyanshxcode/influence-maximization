@@ -3,7 +3,7 @@ from pathlib import Path
 ROOT=Path(os.environ.get('RIPPLE_PACKAGE',Path(__file__).resolve().parents[1]/'BTP_Phase1_Package')).resolve()
 sys.path.insert(0,str(ROOT))
 import networkx as nx,numpy as np,torch
-from src.models import GLIEGraphTransformer,neural_adaptive_select
+from src.models import GLIEGraphTransformer, neural_adaptive_select, adaptive_structural_rr_v1_select, adaptive_structural_rr_v2_select, confidence_adaptive_rr_select
 from src.baselines import degree_seeds,random_seeds,pagerank_seeds,celf_seeds,imm_seeds
 from src.data_loader import assign_weighted_cascade_probs,assign_constant_cascade_probs
 from src.ic_simulator import FastICGraph
@@ -26,9 +26,11 @@ def load(i):
         a=np.loadtxt(str(p)+'.txt',delimiter=',')
         a=a[a[:,2]>0][:,[0,1,3]].astype(np.int64)
     elif i==11:
-        from collections import deque
-        with open(str(p)+'.txt') as f:
-            a=np.loadtxt(list(deque(f,maxlen=250000)),dtype=np.int64)
+        from src.data_loader import load_wiki_talk_tail_stream
+        _, ev_tail, _ = load_wiki_talk_tail_stream(num_snapshots=5, max_events=250_000)
+        a = np.asarray(ev_tail, dtype=np.int64)
+        a = a[a[:,0]!=a[:,1]]
+        return a[np.argsort(a[:,2], kind='stable')]
     else:
         a=np.loadtxt(str(p)+'.txt',dtype=np.int64)
     a=a[a[:,0]!=a[:,1]]
@@ -62,6 +64,9 @@ def run(cfg,send=lambda **kw:None):
     prep=clock()-started
     methods={
     'GLIE-GT':lambda:neural_adaptive_select(model,g,k,block_size=b,top_m_verify=8),
+    'Adaptive-V1':lambda:adaptive_structural_rr_v1_select(G=g,k=k,seed=42,num_threads=4),
+    'Adaptive-V2':lambda:adaptive_structural_rr_v2_select(G=g,k=k,seed=42,num_threads=4),
+    'Confidence-RR':lambda:confidence_adaptive_rr_select(G=g,k=k,seed=42,num_threads=4),
     'CELF':lambda:celf_seeds(g,k,mc_sims=100,seed=42,candidate_limit=300),
     'IMM':lambda:imm_seeds(g,k,max_rr=10000),
     'Degree':lambda:degree_seeds(g,k),

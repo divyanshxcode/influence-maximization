@@ -43,32 +43,38 @@
   "rolling_calendar": {
     "CollegeMsg": {
       "calendar_days": 30,
-      "steps_evaluated": 4,
+      "full_buckets_total": 6,
+      "steps_evaluated": 5,
+      "max_bucket_days": 30.0,
       "means": {
-        "Degree": 148.04,
-        "IMM": 146.11,
-        "GLIE-GT (Adapt)": 148.68,
-        "Adaptive-V1": 146.93
+        "Degree": 120.6,
+        "IMM": 119.41,
+        "GLIE-GT (Adapt)": 121.33,
+        "Adaptive-V1": 120.11
       }
     },
     "email-Eu-core-temporal": {
       "calendar_days": 90,
-      "steps_evaluated": 4,
+      "full_buckets_total": 8,
+      "steps_evaluated": 5,
+      "max_bucket_days": 89.92,
       "means": {
-        "Degree": 246.41,
-        "IMM": 245.08,
-        "GLIE-GT (Adapt)": 248.74,
-        "Adaptive-V1": 246.39
+        "Degree": 238.19,
+        "IMM": 236.32,
+        "GLIE-GT (Adapt)": 240.3,
+        "Adaptive-V1": 238.24
       }
     },
     "sx-mathoverflow": {
       "calendar_days": 365,
-      "steps_evaluated": 4,
+      "full_buckets_total": 6,
+      "steps_evaluated": 5,
+      "max_bucket_days": 365.0,
       "means": {
-        "Degree": 1862.8,
-        "IMM": 1755.34,
-        "GLIE-GT (Adapt)": 1829.97,
-        "Adaptive-V1": 1701.66
+        "Degree": 1463.36,
+        "IMM": 1322.74,
+        "GLIE-GT (Adapt)": 1434.6,
+        "Adaptive-V1": 1248.65
       }
     }
   },
@@ -82,8 +88,39 @@
       "std": 1.14
     },
     "LearnedConfigF": {
-      "mean": 233.63,
-      "std": 1.24
+      "mean": 233.28,
+      "std": 0.82
     }
-  }
+  },
+  "config_f_3seed_by_dataset": {
+    "CollegeMsg": {
+      "FixedDecay1.0": {
+        "mean": 232.91,
+        "std": 1.14
+      },
+      "HandExpDecay": {
+        "mean": 232.91,
+        "std": 1.14
+      },
+      "LearnedConfigF": {
+        "mean": 233.28,
+        "std": 0.82
+      }
+    },
+    "email-Eu-core-temporal": {
+      "FixedDecay1.0": {
+        "mean": 250.7,
+        "std": 0.07
+      },
+      "HandExpDecay": {
+        "mean": 250.67,
+        "std": 0.07
+      },
+      "LearnedConfigF": {
+        "mean": 250.51,
+        "std": 0.45
+      }
+    }
+  },
+  "mean_negative_ctemp_fraction": 0.4601
 }

@@ -151,6 +151,7 @@ def main() -> None:
             ("Adaptive V1", lambda: adaptive_structural_rr_v1_seeds(fwd_csr, rev_csr=rev_csr, k=k, seed=42, num_threads=cpu_threads), 5),
             ("Adaptive V2", lambda: adaptive_structural_rr_v2_seeds(fwd_csr, rev_csr=rev_csr, k=k, seed=42, num_threads=cpu_threads), 5),
             ("CELF (FW)", lambda: celf_seeds(G, k, mc_sims=60 if is_huge else (80 if is_large else 150), seed=42, candidate_limit=250), 2 if is_huge else 3),
+            ("CELF (Strong)", lambda: celf_seeds(G, k, mc_sims=200 if is_huge else (300 if is_large else 500), seed=43, candidate_limit=None if not is_huge else 1000), 1 if is_huge else 2),
             ("GLIE (Adapt)", lambda: neural_adaptive_select(glie, G, k, top_m_verify=m_gt, device=dev), reps_nn),
             ("GLIE-GT (b=1)", lambda: neural_adaptive_select(glie_gt, G, k, top_m_verify=m_gt, block_size=1, device=dev), 2 if is_large else 3),
             ("GLIE-GT (b=4)", lambda: neural_adaptive_select(glie_gt, G, k, top_m_verify=m_gt, block_size=4, device=dev), reps_nn),
@@ -169,7 +170,8 @@ def main() -> None:
                 torch.cuda.empty_cache()
 
         mnames = list(seeds_map.keys())
-        sp_vals = paired_spreads(ic, [seeds_map[m] for m in mnames], trials=200 if is_large else 1000, seed=42)
+        # Strictly independent evaluation random stream (never reuse selection seed=42!)
+        sp_vals = paired_spreads(ic, [seeds_map[m] for m in mnames], trials=200 if is_large else 1000, seed=9100)
         for m, sp in zip(mnames, sp_vals):
             entry[m]["spread"] = round(float(sp), 2)
             print(f"  [{ds_name:14s}] {m:22s}: {entry[m]['spread']:8.2f} | {entry[m]['median_sec']:6.3f}s | gpu={entry[m]['cuda_peak_mb']:6.1f}MB", flush=True)

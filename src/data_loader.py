@@ -24,7 +24,9 @@ SNAP_URLS: Dict[str, str] = {
     "soc-Epinions1": "https://snap.stanford.edu/data/soc-Epinions1.txt.gz",
     "email-Eu-core-department-labels": "https://snap.stanford.edu/data/email-Eu-core-department-labels.txt.gz",
     "p2p-Gnutella08": "https://snap.stanford.edu/data/p2p-Gnutella08.txt.gz",
+    "p2p-Gnutella09": "https://snap.stanford.edu/data/p2p-Gnutella09.txt.gz",
     "soc-sign-bitcoinotc": "https://snap.stanford.edu/data/soc-sign-bitcoinotc.csv.gz",
+    "soc-sign-bitcoinalpha": "https://snap.stanford.edu/data/soc-sign-bitcoinalpha.csv.gz",
     "wiki-talk-temporal": "https://snap.stanford.edu/data/wiki-talk-temporal.txt.gz",
 }
 
@@ -311,14 +313,14 @@ def load_temporal_edge_stream(
     return len(node_map), events, bounds
 
 
-def load_bitcoin_otc_stream(num_snapshots: int = 5) -> Tuple[int, List[Tuple[int, int, int, float]], List[Tuple[int, int]]]:
+def load_bitcoin_otc_stream(num_snapshots: int = 5, dataset_name: str = "soc-sign-bitcoinotc") -> Tuple[int, List[Tuple[int, int, int, float]], List[Tuple[int, int]]]:
     """
-    Pre-registered Bitcoin OTC signed-trust diffusion loader:
+    Signed-trust diffusion loader (`soc-sign-bitcoinotc` / `soc-sign-bitcoinalpha`):
       - Negative ratings (r <= 0) signify distrust/blocked propagation and are excluded.
       - Positive ratings (r in [1, 10]) map chronologically to edges with trust factor r / 10.0.
       - Returns (num_global_nodes, sorted_positive_events[(u, v, ts_int, rating_frac)], window_bounds).
     """
-    txt_path = download_snap_dataset("soc-sign-bitcoinotc")
+    txt_path = download_snap_dataset(dataset_name)
     raw_events: List[Tuple[int, int, int, float]] = []
     all_nodes = set()
     with open(txt_path, "r", encoding="utf-8", errors="ignore") as f:
