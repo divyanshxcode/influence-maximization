@@ -111,10 +111,15 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     yt_c_m = umb_m["wc_clipped"]["YouTube"]["methods"]
     yt_u_m = umb_m["wc_unclipped"]["YouTube"]["methods"]
     yt_speed_imm = yt_c_m["IMM-8T"]["time_median_sec"] / max(yt_c_m["Adaptive-V1"]["time_median_sec"], 1e-9)
-    ev_ex = data["exact_v2_ablations"]["exact_small_graph_opt"]
-    ext_m = data.get("external_real_cascade") or {}
-    mmr_d = ext_m.get("cagrqc_const010_diagnostic", {})
-    mmr_ci = mmr_d.get("diversity_intervention_ci", {})
+    ex = data["exact_v2_ablations"]["exact_small_graph_opt"]
+    ext_m = data["external_real_cascade"]
+    if ext_m is None:
+        raise FileNotFoundError(f"Missing required immutable artifact: {run_dir / 'external_and_real_cascade.json'}")
+    mmr_d = ext_m["cagrqc_const010_diagnostic"]
+    mmr_ci = mmr_d["diversity_intervention_ci"]
+    yt_off_arms = ext_m["official_opim"]["datasets"]["YouTube (wc_clipped)"]["arms"]
+    v1_4k = yt_off_arms["Adaptive-V1 (8T, cap=4k)"]
+    v1_40k = yt_off_arms["Adaptive-V1 (8T, cap=40k)"]
 
     def _stamp(lines_list: List[str]) -> str:
         return "\n".join([f"% Run-ID: {run_dir.name}"] + lines_list) + "\n"
@@ -164,11 +169,18 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         rf"\newcommand{{\YtUnclippedVoneSec}}{{{yt_u_m['Adaptive-V1']['time_median_sec']:.3f}}}",
         rf"\newcommand{{\YtUnclippedImmSec}}{{{yt_u_m['IMM-8T']['time_median_sec']:.3f}}}",
         rf"\newcommand{{\YtUnclippedOpimSec}}{{{yt_u_m['OPIM-C-8T']['time_median_sec']:.3f}}}",
-        rf"\newcommand{{\ExactMeanQc}}{{{ev_ex['mean_q_C']:.4f}}}",
-        rf"\newcommand{{\ExactOptVone}}{{{ev_ex['mean_opt_ratio']['Adaptive-V1']:.4f}}}",
-        rf"\newcommand{{\CaConstRawSpread}}{{{mmr_d.get('Trained-GLIE-GT (Raw-300)', {}).get('spread_2000w', 0.0):.2f}}}",
-        rf"\newcommand{{\CaConstMmRSpread}}{{{mmr_d.get('Trained-GLIE-GT (MMR-Diverse-300)', {}).get('spread_2000w', 0.0):.2f}}}",
-        rf"\newcommand{{\CaConstMmRLift}}{{{mmr_ci.get('mean_diff', 0.0):.2f}}}",
+        rf"\newcommand{{\ExactMeanQc}}{{{ex['mean_q_C']:.4f}}}",
+        rf"\newcommand{{\ExactMinQc}}{{{ex['min_q_C']:.4f}}}",
+        rf"\newcommand{{\ExactOptVone}}{{{ex['mean_opt_ratio']['Adaptive-V1']:.4f}}}",
+        rf"\newcommand{{\YtVoneFourKSpread}}{{{v1_4k['spread_mean']:,.1f}}}",
+        rf"\newcommand{{\YtVoneFourKSec}}{{{v1_4k['time_median_sec']:.2f}}}",
+        rf"\newcommand{{\YtVoneFourKSpeedVsForty}}{{{v1_40k['time_median_sec']/max(v1_4k['time_median_sec'], 1e-6):.2f}}}",
+        rf"\newcommand{{\CaConstRawSpread}}{{{mmr_d['Trained-GLIE-GT (Raw-300)']['spread_2000w']:.2f}}}",
+        rf"\newcommand{{\CaConstMmRSpread}}{{{mmr_d['Trained-GLIE-GT (MMR-Diverse-300)']['spread_2000w']:.2f}}}",
+        rf"\newcommand{{\CaConstMmRLift}}{{{mmr_ci['mean_diff']:.2f}}}",
+        rf"\newcommand{{\TwoHopMmrSpread}}{{{mmr_d['TwoHop (MMR-Diverse-300)']['spread_2000w']:.2f}}}",
+        rf"\newcommand{{\FourHopMmrSpread}}{{{mmr_d['FourHop (MMR-Diverse-300)']['spread_2000w']:.2f}}}",
+        rf"\newcommand{{\RandTwelveSpread}}{{{mmr_d['Trained-GLIE-GT (Rand300-from-1200)']['spread_2000w']:.2f}}}",
         rf"\newcommand{{\TrainTimeGt}}{{{(tmeta['offline_times'].get('GLIE-GT') or 0.0):.1f}}}",
         rf"\newcommand{{\TrainTimeGlie}}{{{(tmeta['offline_times'].get('GLIE') or 0.0):.1f}}}",
         rf"\newcommand{{\TrainTimeLite}}{{{(tmeta['offline_times'].get('GLIE-GT-Lite') or 0.0):.1f}}}",
@@ -364,7 +376,7 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     (TABLES_DIR / "tab_matched_static.tex").write_text(
         _stamp(_build_static_table(
             m_order_main,
-            r"Matched Single-Thread Apple M4 CPU Headline Benchmarks ($k=20$, 10,000 Shared Live-Edge Worlds per Graph) with Paired $\Delta$ vs.\ Fixed-World CELF ($\pm$ SE), Median Runtime [IQR], and Isolated Subprocess OS Peak RSS (\texttt{ru\_maxrss}). Full 15-method breakdown in \appor{Appendix~\ref{app:static_factorial}}{Supplementary Material~A}.",
+            r"Matched Single-Thread Apple M4 CPU Headline Benchmarks ($k=20$, 10,000 Shared Live-Edge Worlds per Graph) with Paired $\Delta$ vs.\ Fixed-World CELF ($\pm$ SE), Median Runtime [IQR], and Process-Wide OS Peak RSS (\texttt{ru\_maxrss}). Full 15-method breakdown in \appor{Appendix~\ref{app:static_factorial}}{Supplementary Material~A}.",
             "tab:matched_static",
         )),
         encoding="utf-8",
@@ -1287,7 +1299,7 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         lines_op = [
             r"\begin{table*}[t]",
             r"\centering",
-            r"\caption{Classical \texttt{OPIM-C} (\texttt{SIGMOD'18}), \texttt{Degree Discount} (\texttt{KDD'09}), Zero-MC \texttt{Confidence-RR}, \& \texttt{Adaptive V1} Across Clipped WC, Standard Unclipped WC ($1/d_{\mathrm{in}}$), and Multi-Seed \texttt{Const-IC} ($p=0.10$, $k=20$, $8$ Threads, Chronological \texttt{WikiTalk}).}",
+            r"\caption{Classical \texttt{OPIM-C} (\texttt{SIGMOD'18}), \texttt{Degree Discount} (\texttt{KDD'09}), Zero-MC \texttt{Confidence-RR} ($3$-Bank $\mathrm{cap\_per\_bank}=40$K, $\le 120$K Total), \& \texttt{Adaptive V1} Across Clipped WC, Unclipped WC ($1/d_{\mathrm{in}}$), and \texttt{Const-IC} ($p=0.10, k=20, 8$T).}",
             r"\label{tab:opim_unclipped}",
             r"\setlength{\tabcolsep}{2.8pt}",
             r"\footnotesize",
@@ -1429,20 +1441,21 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     v2a = ev2["v2_component_ablation"]
     g9 = uhv2["p2p-Gnutella09"]["methods"]
     al = uhv2["soc-sign-bitcoinalpha"]["methods"]
-    op_cov = ex.get("opim_bound_exact_coverage", ex.get("opim_bound_empirical_coverage", "6/6"))
-    cf_cov = ex.get("confidence_rr_pool_bound_exact_coverage", ex.get("confidence_rr_bound_empirical_coverage", "6/6"))
-    tiny_unc = ex.get("tiny_cap_un_certified_count", "6/6")
+    op_cov = ex["opim_bound_exact_coverage"]
+    cf_cov = ex["confidence_rr_pool_bound_exact_coverage"]
+    cf_glob = ex["confidence_rr_global_bound_exact_coverage"]
+    tiny_unc = ex["tiny_cap_un_certified_count"]
     lines_ev = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Exact $2^{|E|}$ Live-Edge Optimality ($6$ Topologies, $0$ MC Error), Unified $2\times 2\times 2$ \texttt{Adaptive V2} Factorial ($k=20$, $5$ Seeds), and Untouched Pre-Registered Holdout V2 ($5$-Rep Median \& IQR).}",
+        r"\caption{Exact $2^{|E|}$ Live-Edge Optimality (Nontrivial $q_C < 1$ Included, $0$ MC Error), Unified $2\times 2\times 2$ \texttt{Adaptive V2} Factorial ($k=20$, $5$ Seeds), and Holdout V2 ($5$-Rep Median \& IQR).}",
         r"\label{tab:exact_v2_holdout}",
         r"\setlength{\tabcolsep}{2.5pt}",
         r"\footnotesize",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{llcccccc}",
         r"\toprule",
-        rf"\multicolumn{{8}}{{l}}{{\textit{{(a) Exact $2^{{|E|}}$ Enumeration ($6$ Diverse Topologies, $k=2$, $0$ MC Error; mean $q_C={ex['mean_q_C']:.4f}$, \texttt{{OPIM}}/\texttt{{Conf-RR}} Pool Bound ${op_cov}$/${cf_cov}$, tiny-cap uncertified ${tiny_unc}$)}} }} \\",
+        rf"\multicolumn{{8}}{{l}}{{\textit{{(a) Exact $2^{{|E|}}$ Enumeration ({ex['num_graphs']} Topologies incl.\ $q_C<1$, $k=2$; $q_C \in [{ex['min_q_C']:.4f}, {ex['max_q_C']:.4f}]$, mean ${ex['mean_q_C']:.4f}$; Pool Bound ${cf_cov}$ vs.\ Global ${cf_glob}$; \texttt{{OPIM}} ${op_cov}$; cap=50 uncert.\ ${tiny_unc}$)}} }} \\",
         r"Metric & & \texttt{IMM} & \texttt{OPIM-C} & \texttt{CELF (1k)} & \texttt{GLIE-GT} & \texttt{V1-NoSwap} & \texttt{Adaptive-V1} \\",
         rf"\multicolumn{{2}}{{l}}{{Exact Mean Ratio $\sigma(S)/\sigma(S^*)$}} & {ex['mean_opt_ratio']['IMM']:.4f} & {ex['mean_opt_ratio']['OPIM-C']:.4f} & {ex['mean_opt_ratio']['CELF (1k)']:.4f} & {ex['mean_opt_ratio']['GLIE-GT (Adapt)']:.4f} & {ex['mean_opt_ratio']['V1-NoSwap']:.4f} & \textbf{{{ex['mean_opt_ratio']['Adaptive-V1']:.4f}}} \\",
         r"\midrule",
@@ -1483,115 +1496,129 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     ])
     (TABLES_DIR / "tab_exact_v2_holdout.tex").write_text(_stamp(lines_ev), encoding="utf-8")
 
-    # 23. Official OPIM-C Pareto Curve, Multi-Split Higgs Replay, 3-Seed DeepWalk, & CA-GrQc MMR
-    ext_rc = data.get("external_real_cascade")
-    if ext_rc:
-        op_d = ext_rc.get("official_opim", {}).get("datasets", {})
-        hg_d = ext_rc.get("higgs_real_cascades", {})
-        dw_d = ext_rc.get("touplegdd_deepwalk", {}).get("datasets", {})
-        diag_d = ext_rc.get("cagrqc_const010_diagnostic", {})
-        lines_er = [
-            r"\begin{table*}[t]",
-            r"\centering",
-            r"\caption{Upstream \texttt{tangj90/OPIM} Pareto Sweep, $5$-Split \texttt{SNAP Higgs} Temporal Reachability Replay, $3$-Seed \texttt{DeepWalkNeg}, \& \texttt{CA-GrQc} Diversity Intervention.}",
-            r"\label{tab:official_opim_higgs}",
-            r"\setlength{\tabcolsep}{2.5pt}",
-            r"\footnotesize",
-            r"\resizebox{\textwidth}{!}{%",
-            r"\begin{tabular}{llccccc}",
-            r"\toprule",
-            r"\multicolumn{7}{l}{\textit{(a) Upstream \texttt{OPIM-C} (\texttt{tangj90/OPIM}, $1$T) vs.\ Local \texttt{OPIM-C} \& \texttt{Adaptive V1} Pareto Trade-Off ($k=20$, Weighted Export, $1{,}000$ Worlds)}} \\",
-            r"Dataset & Mode & \texttt{Official OPIM (1T, .35)} & \texttt{Official OPIM (1T, .15)} & \texttt{Local OPIM (8T, .15)} & \texttt{V1 (1T, 40k)} & \texttt{V1 (8T, 40k)} \\",
-            r"\midrule",
+    # 23. Official OPIM-C Pareto Curve (with V1 4K), Multi-Split Higgs Replay, Matched 3-Seed DeepWalk, & Diversity Controls
+    ext_rc = data["external_real_cascade"]
+    op_d = ext_rc["official_opim"]["datasets"]
+    hg_d = ext_rc["higgs_real_cascades"]
+    dw_d = ext_rc["touplegdd_deepwalk"]["datasets"]
+    diag_d = ext_rc["cagrqc_const010_diagnostic"]
+    lines_er = [
+        r"\begin{table*}[t]",
+        r"\centering",
+        r"\caption{Upstream \texttt{tangj90/OPIM} Pareto Sweep (incl.\ \texttt{V1 4K}), $5$-Split \texttt{SNAP Higgs} Replay, Matched $3$-Seed \texttt{DeepWalkNeg}, \& Candidate Diversity Recovery.}",
+        r"\label{tab:official_opim_higgs}",
+        r"\setlength{\tabcolsep}{2.5pt}",
+        r"\footnotesize",
+        r"\resizebox{\textwidth}{!}{%",
+        r"\begin{tabular}{llccccc}",
+        r"\toprule",
+        r"\multicolumn{7}{l}{\textit{(a) Upstream \texttt{OPIM-C} (\texttt{tangj90/OPIM}, $1$T) vs.\ Local \texttt{OPIM-C} \& \texttt{Adaptive V1} ($4$K vs.\ $40$K Cap, $8$T) Pareto Trade-Off ($k=20$, Weighted Export, $1{,}000$ Worlds)}} \\",
+        r"Dataset & Mode & \texttt{Official OPIM (1T, .35)} & \texttt{Official OPIM (1T, .15)} & \texttt{Local OPIM (8T, .15)} & \texttt{V1 (8T, 4k)} & \texttt{V1 (8T, 40k)} \\",
+        r"\midrule",
+    ]
+    for key, lbl in [
+        ("CA-GrQc (wc_clipped)", (r"\texttt{CA-GrQc}", "Clip WC")),
+        ("ego-Facebook (wc_clipped)", (r"\texttt{ego-Facebook}", "Clip WC")),
+        ("AskUbuntu (wc_clipped)", (r"\texttt{AskUbuntu}", "Clip WC")),
+        ("YouTube (wc_clipped)", (r"\texttt{YouTube}", "Clip WC")),
+        ("YouTube (wc_unclipped)", (r"\texttt{YouTube}", r"Unclip $1/d_{\mathrm{in}}$")),
+    ]:
+        r = op_d[key]["arms"]
+        m_list = [
+            "Official-OPIM-C (1T, eps=0.35)",
+            "Official-OPIM-C (1T, eps=0.15)",
+            "Local-OPIM-C (8T, eps=0.15)",
+            "Adaptive-V1 (8T, cap=4k)",
+            "Adaptive-V1 (8T, cap=40k)",
         ]
-        for key, lbl in [
-            ("CA-GrQc (wc_clipped)", (r"\texttt{CA-GrQc}", "Clip WC")),
-            ("ego-Facebook (wc_clipped)", (r"\texttt{ego-Facebook}", "Clip WC")),
-            ("AskUbuntu (wc_clipped)", (r"\texttt{AskUbuntu}", "Clip WC")),
-            ("YouTube (wc_clipped)", (r"\texttt{YouTube}", "Clip WC")),
-            ("YouTube (wc_unclipped)", (r"\texttt{YouTube}", r"Unclip $1/d_{\mathrm{in}}$")),
-        ]:
-            if key not in op_d:
-                continue
-            r = op_d[key]["arms"]
-            m_list = [
-                "Official-OPIM-C (1T, eps=0.35)",
-                "Official-OPIM-C (1T, eps=0.15)",
-                "Local-OPIM-C (8T, eps=0.15)",
-                "Adaptive-V1 (1T, cap=40k)",
-                "Adaptive-V1 (8T, cap=40k)",
-            ]
-            best_s = max(r[m]["spread_mean"] for m in m_list)
-            cells = []
-            for m in m_list:
-                sp, tm = r[m]["spread_mean"], r[m]["time_median_sec"]
-                txt = f"{sp:,.1f} ({tm:.3f}s)" if tm < 1.0 else f"{sp:,.1f} ({tm:.2f}s)"
-                cells.append(rf"\textbf{{{txt}}}" if abs(sp - best_s) < 1e-4 else txt)
-            lines_er.append(f"{lbl[0]} & {lbl[1]} & " + " & ".join(cells) + r" \\")
-        hg_splits = hg_d.get("splits", {})
-        if "60%" in hg_splits:
-            hm = hg_splits["60%"]["methods"]
-            h_rows = [
-                ("Degree (Prefix)", r"\texttt{Degree (Prefix)}"),
-                ("DegreeDiscount", r"\texttt{DegreeDiscount}"),
-                ("Recent-Event-Deg (Tail20%)", r"\texttt{Recent-Event-Deg}"),
-                ("IMM-8T", r"\texttt{IMM (8T)}"),
-                ("Adaptive-V1 (8T)", r"\texttt{Adaptive V1 (8T)}"),
-                ("4Hop-RR (8T)", r"\texttt{4Hop-RR (8T)}"),
-                ("GLIE-GT-RR (8T)", r"\texttt{GLIE-GT-RR (8T)}"),
-                ("GLIE-GT-Lite (Adapt)", r"\texttt{GLIE-GT-Lite}"),
-                ("GLIE-GT (Adapt)", r"\texttt{GLIE-GT (Adapt)}"),
-            ]
-            best_obs = max(hm[k]["replay_total_reach"] for k, _ in h_rows)
-            max_nd = max(hm[k]["non_direct_reach"] for k, _ in h_rows)
-            lines_er.extend([
-                r"\midrule",
-                r"\multicolumn{7}{l}{\textit{(b) \texttt{SNAP Higgs Twitter} Temporal Reachability Replay ($60\%$ Prefix $\to$ Held-Out RT; Multiplicity Weight $1-0.85^c$; $5$-Split Winners Reported Below)}} \\",
-                r"Policy & Sel / Prep+Sel (s) & Replay Reach & Downstream & Non-Direct & Fut.\ Wtd.\ IC ($\pm$ SE) & Role / Verdict \\",
-            ])
-            for mk, mlbl in h_rows:
-                mv = hm[mk]
-                obs = mv["replay_total_reach"]
-                nd = mv["non_direct_reach"]
-                obs_s = rf"\textbf{{{obs:,d}}}" if obs == best_obs else f"{obs:,d}"
-                nd_s = rf"\textbf{{{nd:,d}}}" if nd == max_nd else f"{nd:,d}"
-                if obs == best_obs:
-                    vrd = "Top $60\%$ replay/IC"
-                elif nd == max_nd:
-                    vrd = "Max non-direct"
-                elif "Recent-Event" in mk:
-                    vrd = "Wins $50\%$ \& $70\%$"
-                elif "Lite" in mk:
-                    vrd = "Wins $40\%$ split"
-                elif "Adaptive" in mk or "IMM" in mk or "-RR" in mk:
-                    vrd = "Fast RR parity"
-                else:
-                    vrd = "Prefix baseline"
-                lines_er.append(
-                    rf"\multicolumn{{1}}{{l}}{{{mlbl}}} & {mv['sel_time_sec']:.2f} / {mv['prep_plus_sel_sec']:.2f} & {obs_s} & +{mv['replay_downstream']:,d} & {nd_s} & {mv['future_weighted_ic']:,.1f}$\pm${mv['future_weighted_se']:.2f} & {vrd} \\"
-                )
-            lines_er.append(
-                r"\multicolumn{7}{l}{\textit{Multi-split \texttt{Higgs} replay winners ($40\% \dots 80\%$):} $40\%$: \texttt{GLIE-GT-Lite} ($25{,}826$); $50\%$: \texttt{Recent-Event-Deg} ($20{,}243$); $60\%$: \texttt{DegreeDiscount} ($14{,}376$); $70\%$: \texttt{Recent-Event-Deg} ($8{,}221$); $80\%$: \texttt{Degree} ($4{,}998$).} \\"
-            )
-        if dw_d and "CA-GrQc" in dw_d:
-            lines_er.extend([
-                r"\midrule",
-                r"\multicolumn{7}{l}{\textit{(c) \texttt{ToupleGDD} (\texttt{Tripling}, $k=20$, $1{,}000$ Worlds): \texttt{num\_epochs=0} Init vs.\ $3$-Seed \texttt{DeepWalkNeg} ($10$ Ep., $\{42,123,999\}$)}} \\",
-                r"Dataset & Metric & \texttt{CA-GrQc} & \texttt{CA-HepTh} & \texttt{Wiki-Vote} & \texttt{ego-Facebook} & Takeaway \\",
-                rf"\texttt{{ep=0}} / \texttt{{DW-3seed}} & Mean & {dw_d['CA-GrQc']['num_epochs_0']['spread']:.1f} / {dw_d['CA-GrQc']['deepwalk_10ep_3seed']['spread_mean']:.1f} & {dw_d['CA-HepTh']['num_epochs_0']['spread']:.1f} / {dw_d['CA-HepTh']['deepwalk_10ep_3seed']['spread_mean']:.1f} & {dw_d['Wiki-Vote']['num_epochs_0']['spread']:.1f} / {dw_d['Wiki-Vote']['deepwalk_10ep_3seed']['spread_mean']:.1f} & {dw_d['ego-Facebook']['num_epochs_0']['spread']:.1f} / {dw_d['ego-Facebook']['deepwalk_10ep_3seed']['spread_mean']:.1f} & $\Delta \in [+0.10, +3.22]$ (+36--113s DW) \\",
-            ])
-        if diag_d and "Trained-GLIE-GT (MMR-Diverse-300)" in diag_d:
-            r_raw = diag_d["Trained-GLIE-GT (Raw-300)"]
-            r_mmr = diag_d["Trained-GLIE-GT (MMR-Diverse-300)"]
-            ci_m = diag_d["diversity_intervention_ci"]
-            lines_er.extend([
-                r"\midrule",
-                r"\multicolumn{7}{l}{\textit{(d) Exact Shortlist Causal Intervention on \texttt{CA-GrQc Const-0.10} ($2{,}000$ Shared Worlds): Core-Packed Raw-300 vs.\ MMR-Diverse-300 (\texttt{Candidate-RR})}} \\",
-                rf"\texttt{{Raw-300}} $\to$ \texttt{{MMR-300}} & Recall ($/20$) & Pool Edges & $1$-Hop Union & \texttt{{Raw}} Spread & \texttt{{MMR}} Spread & Paired $\Delta$ ($95\%$ CI) \\",
-                rf"\texttt{{Trained-GLIE-GT}} & {r_raw['celf_recall_in_300_pool']} $\to$ \textbf{{{r_mmr['celf_recall_in_300_pool']}}} & {r_raw['pool_subgraph_edges']:,d} $\to$ {r_mmr['pool_subgraph_edges']:,d} & {r_raw['one_hop_union']} $\to$ \textbf{{{r_mmr['one_hop_union']}}} & {r_raw['spread_2000w']:.2f} & \textbf{{{r_mmr['spread_2000w']:.2f}}} & \textbf{{{ci_m['mean_diff']:+.2f}}} [{ci_m['ci95_low']:+.2f}, {ci_m['ci95_high']:+.2f}] \\",
-            ])
-        lines_er.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
-        (TABLES_DIR / "tab_official_opim_higgs_dw.tex").write_text(_stamp(lines_er), encoding="utf-8")
+        best_s = max(r[m]["spread_mean"] for m in m_list)
+        cells = []
+        for m in m_list:
+            sp, tm = r[m]["spread_mean"], r[m]["time_median_sec"]
+            txt = f"{sp:,.1f} ({tm:.3f}s)" if tm < 1.0 else f"{sp:,.1f} ({tm:.2f}s)"
+            cells.append(rf"\textbf{{{txt}}}" if abs(sp - best_s) < 1e-4 else txt)
+        lines_er.append(f"{lbl[0]} & {lbl[1]} & " + " & ".join(cells) + r" \\")
+    hg_splits = hg_d["splits"]
+    hm = hg_splits["60%"]["methods"]
+    h_rows = [
+        ("Degree (Prefix)", r"\texttt{Degree (Prefix)}"),
+        ("DegreeDiscount", r"\texttt{DegreeDiscount}"),
+        ("Recent-Event-Deg (Tail20%)", r"\texttt{Recent-Event-Deg}"),
+        ("IMM-8T", r"\texttt{IMM (8T)}"),
+        ("Adaptive-V1 (8T)", r"\texttt{Adaptive V1 (8T)}"),
+        ("4Hop-RR (8T)", r"\texttt{4Hop-RR (8T)}"),
+        ("GLIE-GT-RR (8T)", r"\texttt{GLIE-GT-RR (8T)}"),
+        ("GLIE-GT-Lite (Adapt)", r"\texttt{GLIE-GT-Lite}"),
+        ("GLIE-GT (Adapt)", r"\texttt{GLIE-GT (Adapt)}"),
+    ]
+    best_obs = max(hm[k]["replay_total_reach"] for k, _ in h_rows)
+    max_nd = max(hm[k]["non_direct_reach"] for k, _ in h_rows)
+    lines_er.extend([
+        r"\midrule",
+        r"\multicolumn{7}{l}{\textit{(b) \texttt{SNAP Higgs Twitter} Temporal Reachability Replay ($60\%$ Prefix $\to$ Held-Out RT; Weight $1-0.85^c$; $5$-Split Winners Below; Non-Independent Overlapping Cuts)}} \\",
+        r"Policy & Sel / Prep+Sel (s) & Replay Reach & Downstream & Non-Direct & Fut.\ Wtd.\ IC ($\pm$ SE) & Role / Verdict \\",
+    ])
+    for mk, mlbl in h_rows:
+        mv = hm[mk]
+        obs = mv["replay_total_reach"]
+        nd = mv["non_direct_reach"]
+        obs_s = rf"\textbf{{{obs:,d}}}" if obs == best_obs else f"{obs:,d}"
+        nd_s = rf"\textbf{{{nd:,d}}}" if nd == max_nd else f"{nd:,d}"
+        if obs == best_obs:
+            vrd = "Top $60\%$ replay/IC"
+        elif nd == max_nd:
+            vrd = "Max non-direct"
+        elif "Recent-Event" in mk:
+            vrd = "Wins $50\%$ \& $70\%$"
+        elif "Lite" in mk:
+            vrd = "Wins $40\%$ split"
+        elif "Adaptive" in mk or "IMM" in mk or "-RR" in mk:
+            vrd = "Fast RR parity"
+        else:
+            vrd = "Prefix baseline"
+        lines_er.append(
+            rf"\multicolumn{{1}}{{l}}{{{mlbl}}} & {mv['sel_time_sec']:.2f} / {mv['prep_plus_sel_sec']:.2f} & {obs_s} & +{mv['replay_downstream']:,d} & {nd_s} & {mv['future_weighted_ic']:,.1f}$\pm${mv['future_weighted_se']:.2f} & {vrd} \\"
+        )
+    split_win_parts = []
+    for sp_k in ("40%", "50%", "60%", "70%", "80%"):
+        w_name, w_val = max(hg_splits[sp_k]["methods"].items(), key=lambda kv: kv[1]["replay_total_reach"])
+        split_win_parts.append(f"${sp_k.replace('%', '')}\\%$: \\texttt{{{w_name.split(' (')[0]}}} ({w_val['replay_total_reach']:,d})")
+    split_win = "; ".join(split_win_parts)
+    lines_er.append(rf"\multicolumn{{7}}{{l}}{{\textit{{Multi-split \texttt{{Higgs}} replay winners ($40\% \dots 80\%$):}} {split_win}.}} \\")
+    dw_deltas = [dw_d[d_k]["deepwalk_10ep_3seed"]["ci_vs_ep0"]["mean_diff"] for d_k in ("CA-GrQc", "CA-HepTh", "Wiki-Vote", "ego-Facebook")]
+    lines_er.extend([
+        r"\midrule",
+        r"\multicolumn{7}{l}{\textit{(c) \texttt{ToupleGDD} (\texttt{Tripling}, $k=20$): Matched $3$-Seed \texttt{ep=0} vs.\ \texttt{DeepWalkNeg} ($10$ Ep., $\{42,123,999\}$; $\pm$ Between-Seed Std)}} \\",
+        r"Dataset & Metric & \texttt{CA-GrQc} & \texttt{CA-HepTh} & \texttt{Wiki-Vote} & \texttt{ego-Facebook} & Takeaway \\",
+        rf"\texttt{{ep=0}} / \texttt{{DW-3seed}} & Mean$\pm$Std & "
+        + " & ".join(
+            f"{dw_d[d_k]['num_epochs_0']['spread']:.1f}$\\pm${dw_d[d_k]['num_epochs_0']['spread_std']:.1f} / {dw_d[d_k]['deepwalk_10ep_3seed']['spread_mean']:.1f}$\\pm${dw_d[d_k]['deepwalk_10ep_3seed']['spread_std']:.1f}"
+            for d_k in ("CA-GrQc", "CA-HepTh", "Wiki-Vote", "ego-Facebook")
+        )
+        + rf" & $\Delta \in [{min(dw_deltas):+.2f}, {max(dw_deltas):+.2f}]$ (+36--113s) \\",
+    ])
+    lines_er.extend([
+        r"\midrule",
+        r"\multicolumn{7}{l}{\textit{(d) Candidate Diversity \& Shortlist Recovery on \texttt{CA-GrQc Const-0.10} ($2{,}000$ Worlds, \texttt{NoSwap}): \texttt{Trained-GLIE-GT} vs.\ \texttt{Rand-1200} \& Training-Free MMR}} \\",
+        r"Ranker / Shortlist Pool & Recall ($/20$) & Pool Edges & $1$-Hop Union & Spread & \multicolumn{2}{l}{Paired Delta / Attribution Note} \\",
+    ])
+    div_rows = [
+        ("Trained-GLIE-GT (Raw-300)", r"\texttt{GLIE-GT (Raw-300)}", "Core-packed baseline ($s=0$)"),
+        ("Trained-GLIE-GT (Rand300-from-1200)", r"\texttt{GLIE-GT (Rand300-1.2K)}", "Expanding pool w/o MMR"),
+        ("Degree (MMR-Diverse-300)", r"\texttt{Degree (MMR-300)}", "Training-free MMR control"),
+        ("FourHop (MMR-Diverse-300)", r"\texttt{4Hop (MMR-300)}", "Training-free MMR control"),
+        ("TwoHop (MMR-Diverse-300)", r"\texttt{2Hop (MMR-300)}", "Best training-free MMR control"),
+        ("Trained-GLIE-GT (MMR-Diverse-300)", r"\texttt{GLIE-GT (MMR-300)}", rf"$\Delta_{{\text{{MMR}}}}={diag_d['diversity_intervention_ci']['mean_diff']:+.2f}$ vs.\ Raw"),
+    ]
+    best_div_sp = max(diag_d[k]["spread_2000w"] for k, _, _ in div_rows)
+    for dk_r, dlbl_r, note_r in div_rows:
+        rv = diag_d[dk_r]
+        sp_s = rf"\textbf{{{rv['spread_2000w']:.2f}}}" if abs(rv["spread_2000w"] - best_div_sp) < 1e-4 else f"{rv['spread_2000w']:.2f}"
+        lines_er.append(
+            rf"{dlbl_r} & {rv['celf_recall_in_300_pool']}/20 & {rv['pool_subgraph_edges']:,d} & {rv['one_hop_union']} & {sp_s} & \multicolumn{{2}}{{l}}{{{note_r}}} \\"
+        )
+    lines_er.extend([r"\bottomrule", r"\end{tabular}}", r"\end{table*}"])
+    (TABLES_DIR / "tab_official_opim_higgs_dw.tex").write_text(_stamp(lines_er), encoding="utf-8")
 
     tag_hdr = f"% Run-ID: {run_dir.name}"
     for tpath in TABLES_DIR.glob("tab_*.tex"):
@@ -2155,6 +2182,16 @@ def main() -> None:
     write_generated_tables(run_dir, data)
     generate_all_plots(data)
     write_demo_summary(run_dir, data)
+
+    # Mirror generated tables, figures, and environment snapshot inside the immutable run_dir
+    from src.run_manifest import collect_hardware_env
+    (run_dir / "tables").mkdir(parents=True, exist_ok=True)
+    for t_file in TABLES_DIR.glob("tab_*.tex"):
+        shutil.copy2(t_file, run_dir / "tables" / t_file.name)
+    (run_dir / "figures").mkdir(parents=True, exist_ok=True)
+    for f_file in FIGURES_DIR.glob("*.pdf"):
+        shutil.copy2(f_file, run_dir / "figures" / f_file.name)
+    (run_dir / "environment.json").write_text(json.dumps(collect_hardware_env(), indent=2) + "\n", encoding="utf-8")
 
     if not args.skip_docs:
         from src.build_ppt import build_ppt

@@ -255,7 +255,9 @@ def benchmark_official_opim() -> Dict[str, Any]:
                     "spread_mean": round(float(np.mean(sps)), 2),
                     "spread_std": round(float(np.std(sps, ddof=1)), 2),
                     "time_median_sec": round(tms[1], 4),
-                    "time_iqr_sec": round(tms[2] - tms[0], 4),
+                    "time_range_sec": round(tms[2] - tms[0], 4),
+                    "per_rep_times_sec": [round(float(r["time"]), 4) for r in runs],
+                    "rng_mode": "time(nullptr)_upstream_seed" if "Official" in al else "deterministic_splitmix64",
                     "mean_rr": round(float(np.mean([r["rr"] for r in runs])), 1),
                     "certificate_scope": runs[0]["certificate_scope"],
                     "certified_runs": f"{sum(1 for r in runs if r['certified_globally'])}/3",
@@ -529,15 +531,22 @@ def benchmark_touplegdd_deepwalk() -> Dict[str, Any]:
                     state[act] = 1.0
             return seeds, time.perf_counter() - t0
 
-        torch.manual_seed(123)
-        emb_g = torch.empty((n, 100), dtype=torch.float32)
-        torch.nn.init.normal_(emb_g)
-        s0, t0_sel = _select(emb_g)
-
+        import random as _random
+        ep0_runs = []
         dw_runs = []
         dw_times = []
         for sd in dw_seeds:
+            _random.seed(sd)
+            np.random.seed(sd)
+            torch.manual_seed(sd)
+            emb_g = torch.empty((n, 100), dtype=torch.float32)
+            torch.nn.init.normal_(emb_g)
+            s0, t0_sel = _select(emb_g)
+            ep0_runs.append((s0, t0_sel))
+
             t_dw0 = time.perf_counter()
+            _random.seed(sd)
+            np.random.seed(sd)
             torch.manual_seed(sd)
             dw = tgdd_models.DeepWalkNeg(
                 _AdjWrap(G), embedding_dim=50, walk_length=3, r_hop=5, r_hop_size=5,
@@ -557,13 +566,20 @@ def benchmark_touplegdd_deepwalk() -> Dict[str, Any]:
             s_d, t_d = _select(emb_dw)
             dw_runs.append((s_d, t_d))
 
-        ev = paired_spread_csr_eval(fwd, [s0] + [r[0] for r in dw_runs], trials=1000, seed=7701, num_threads=8)
-        ep0_m = float(ev[0].mean())
-        dw_means = [float(ev[1 + i].mean()) for i in range(len(dw_seeds))]
-        dw_avg_worlds = np.mean([ev[1 + i] for i in range(len(dw_seeds))], axis=0)
-        ci_delta = _paired_ci_95(dw_avg_worlds, ev[0])
+        ev = paired_spread_csr_eval(
+            fwd, [r[0] for r in ep0_runs] + [r[0] for r in dw_runs], trials=1000, seed=7701, num_threads=8
+        )
+        ep0_means = [float(ev[i].mean()) for i in range(len(dw_seeds))]
+        dw_means = [float(ev[len(dw_seeds) + i].mean()) for i in range(len(dw_seeds))]
+        ep0_avg_worlds = np.mean([ev[i] for i in range(len(dw_seeds))], axis=0)
+        dw_avg_worlds = np.mean([ev[len(dw_seeds) + i] for i in range(len(dw_seeds))], axis=0)
+        ci_delta = _paired_ci_95(dw_avg_worlds, ep0_avg_worlds)
         out["datasets"][ds] = {
-            "num_epochs_0": {"spread": round(ep0_m, 2), "sel_sec": round(t0_sel, 3)},
+            "num_epochs_0": {
+                "spread": round(float(np.mean(ep0_means)), 2),
+                "spread_std": round(float(np.std(ep0_means, ddof=1)), 2),
+                "sel_sec": round(float(np.median([r[1] for r in ep0_runs])), 3),
+            },
             "deepwalk_10ep_3seed": {
                 "spread_mean": round(float(np.mean(dw_means)), 2),
                 "spread_std": round(float(np.std(dw_means, ddof=1)), 2),
@@ -572,7 +588,8 @@ def benchmark_touplegdd_deepwalk() -> Dict[str, Any]:
             },
         }
         print(
-            f"  [{ds:12s}] ep=0={ep0_m:.2f} | DW-10ep(3-seed)={out['datasets'][ds]['deepwalk_10ep_3seed']['spread_mean']:.2f}±{out['datasets'][ds]['deepwalk_10ep_3seed']['spread_std']:.2f} "
+            f"  [{ds:12s}] ep=0(3-seed)={out['datasets'][ds]['num_epochs_0']['spread']:.2f}±{out['datasets'][ds]['num_epochs_0']['spread_std']:.2f} | "
+            f"DW-10ep(3-seed)={out['datasets'][ds]['deepwalk_10ep_3seed']['spread_mean']:.2f}±{out['datasets'][ds]['deepwalk_10ep_3seed']['spread_std']:.2f} "
             f"(CI=[{ci_delta['ci95_low']:+.2f}, {ci_delta['ci95_high']:+.2f}])",
             flush=True,
         )
@@ -581,13 +598,12 @@ def benchmark_touplegdd_deepwalk() -> Dict[str, Any]:
 
 def diagnose_cagrqc_const010_collapse() -> Dict[str, Any]:
     """
-    Causal Shortlist Intervention on CA-GrQc Const-0.10:
-      - Uses EXACT `info["shortlist"]` returned by `glie_gt_rr_select` (no sort mismatch!).
-      - Compares raw `Trained-GLIE-GT` top-300 (`core concentrated`) against MMR-diversified 300
-        drawn from the same `Trained-GLIE-GT` ranker's top-900 (`penalizing 1-hop overlap`), holding
-        `fixed_rr=24000` and `NoSwap` strictly constant.
+    Candidate Diversity and Shortlist Recovery on CA-GrQc Const-0.10:
+      - Uses EXACT `info["shortlist"]` returned by `glie_gt_rr_select`.
+      - Compares Raw-300, Random-300-from-1200 (pool-size control), and MMR-Diverse-300 (ov <= 0.35)
+        across ALL rankers (`Trained-GLIE-GT`, `FourHop`, `TwoHop`, `Degree`), holding `fixed_rr=24000` + `NoSwap`.
     """
-    print("\n=== [Add-4] Causal CA-GrQc Const-0.10 Exact Shortlist & Diversity Intervention ===", flush=True)
+    print("\n=== [Add-4] CA-GrQc Const-0.10 Candidate Diversity & Training-Free Controls ===", flush=True)
     G = assign_constant_cascade_probs(load_static_graph("CA-GrQc").copy(), p=0.10)
     fwd, rev = build_fwd_rev_csr(G)
     n = G.number_of_nodes()
@@ -598,58 +614,77 @@ def diagnose_cagrqc_const010_collapse() -> Dict[str, Any]:
     s_celf, _, _ = celf_csr_seeds(fwd, list(range(n)), 20, mc_sims=1000, seed=43)
     celf_set = set(s_celf)
 
-    configs = [
-        ("Degree", None, dict(use_neural=False, neural_k=0, deg_k=300, two_hop_k=0, four_hop_k=0, pr_k=0)),
-        ("TwoHop", None, dict(use_neural=False, neural_k=0, deg_k=0, two_hop_k=300, four_hop_k=0, pr_k=0)),
-        ("FourHop", None, dict(use_neural=False, neural_k=0, deg_k=0, two_hop_k=0, four_hop_k=300, pr_k=0)),
-        ("RandInit-GT", gt_rand, dict(use_neural=True, neural_k=300, deg_k=0, two_hop_k=0, four_hop_k=0, pr_k=0)),
-        ("Trained-GLIE-GT (Raw-300)", glie_gt, dict(use_neural=True, neural_k=300, deg_k=0, two_hop_k=0, four_hop_k=0, pr_k=0)),
+    def _mmr_pool(ordered_1200: List[int]) -> List[int]:
+        div_pool: List[int] = []
+        deferred: List[int] = []
+        cov_aud: set[int] = set()
+        for u in ordered_1200:
+            nbrs = set(fwd.indices[fwd.indptr[u] : fwd.indptr[u + 1]].tolist())
+            ov = float(len(nbrs & cov_aud)) / max(1.0, float(len(nbrs))) if nbrs else 0.0
+            if not div_pool or ov <= 0.35:
+                div_pool.append(u)
+                cov_aud.add(u)
+                cov_aud.update(nbrs)
+                if len(div_pool) == 300:
+                    break
+            else:
+                deferred.append(u)
+        if len(div_pool) < 300:
+            div_pool.extend(deferred[: 300 - len(div_pool)])
+        return div_pool
+
+    raw_configs = [
+        ("Degree", None, lambda k_q: dict(use_neural=False, neural_k=0, deg_k=k_q, two_hop_k=0, four_hop_k=0, pr_k=0)),
+        ("TwoHop", None, lambda k_q: dict(use_neural=False, neural_k=0, deg_k=0, two_hop_k=k_q, four_hop_k=0, pr_k=0)),
+        ("FourHop", None, lambda k_q: dict(use_neural=False, neural_k=0, deg_k=0, two_hop_k=0, four_hop_k=k_q, pr_k=0)),
+        ("RandInit-GT", gt_rand, lambda k_q: dict(use_neural=True, neural_k=k_q, deg_k=0, two_hop_k=0, four_hop_k=0, pr_k=0)),
+        ("Trained-GLIE-GT (Raw-300)", glie_gt, lambda k_q: dict(use_neural=True, neural_k=k_q, deg_k=0, two_hop_k=0, four_hop_k=0, pr_k=0)),
     ]
     rows: Dict[str, Any] = {}
     sets = [s_celf]
     pools_exact: Dict[str, List[int]] = {}
     sel_names = ["CELF-Unrest"]
-    for nm, mdl, kw in configs:
-        # Use NoSwap at exact fixed_rr=24000 so swap doesn't alter or mask the shortlist itself!
+    top1200_pools: Dict[str, List[int]] = {}
+    for nm, mdl, kw_fn in raw_configs:
         s_rr, _, inf = glie_gt_rr_select(
-            mdl, fwd_csr=fwd, rev_csr=rev, k=20, num_threads=4, seed=42, fixed_rr=24000, max_rr=24000, overlap_swap=False, use_cache=False, **kw
+            mdl, fwd_csr=fwd, rev_csr=rev, k=20, num_threads=4, seed=42, fixed_rr=24000, max_rr=24000, overlap_swap=False, use_cache=False, **kw_fn(300)
         )
         sets.append(s_rr)
         pools_exact[nm] = list(inf["shortlist"])
         sel_names.append(nm)
+        if nm != "RandInit-GT":
+            _, _, inf12 = glie_gt_rr_select(
+                mdl, fwd_csr=fwd, rev_csr=rev, k=20, num_threads=4, seed=42, fixed_rr=24000, max_rr=24000, overlap_swap=False, use_cache=False, **kw_fn(1200)
+            )
+            top1200_pools[nm] = list(inf12["shortlist"])
 
-    # Diversity intervention on Trained-GLIE-GT using identical ranker + exact fixed_rr=24000 + NoSwap:
-    # Select 300 nodes with greedy 1-hop overlap suppression (`ov <= 0.35`) from top-1200 GLIE-GT scores
-    _, _, inf_top1200 = glie_gt_rr_select(
-        glie_gt, fwd_csr=fwd, rev_csr=rev, k=20, num_threads=4, seed=42, fixed_rr=24000, max_rr=24000,
-        overlap_swap=False, use_cache=False, use_neural=True, neural_k=1200, two_hop_k=0, deg_k=0, four_hop_k=0, pr_k=0,
-    )
-    ordered_1200 = list(inf_top1200["shortlist"])
-    div_pool: List[int] = []
-    deferred: List[int] = []
-    cov_aud: set[int] = set()
-    for u in ordered_1200:
-        nbrs = set(fwd.indices[fwd.indptr[u] : fwd.indptr[u + 1]].tolist())
-        ov = float(len(nbrs & cov_aud)) / max(1.0, float(len(nbrs))) if nbrs else 0.0
-        if not div_pool or ov <= 0.35:
-            div_pool.append(u)
-            cov_aud.add(u)
-            cov_aud.update(nbrs)
-            if len(div_pool) == 300:
-                break
-        else:
-            deferred.append(u)
-    if len(div_pool) < 300:
-        div_pool.extend(deferred[: 300 - len(div_pool)])
+    # Random 300 from GLIE-GT top-1200 control (universe-expansion control without MMR)
+    rng_ctrl = np.random.default_rng(42)
+    gt_1200 = top1200_pools["Trained-GLIE-GT (Raw-300)"]
+    rand_idx = sorted(rng_ctrl.choice(len(gt_1200), size=300, replace=False).tolist())
+    rand_300_pool = [gt_1200[j] for j in rand_idx]
+    s_rand12, _, _ = candidate_rr_seeds(rev, rand_300_pool, k=20, fixed_rr=24000, max_rr=24000, seed=42, num_threads=4)
+    sets.append(s_rand12)
+    pools_exact["Trained-GLIE-GT (Rand300-from-1200)"] = rand_300_pool
+    sel_names.append("Trained-GLIE-GT (Rand300-from-1200)")
 
-    s_div, _, _ = candidate_rr_seeds(rev, div_pool, k=20, fixed_rr=24000, max_rr=24000, seed=42, num_threads=4)
-    sets.append(s_div)
-    pools_exact["Trained-GLIE-GT (MMR-Diverse-300)"] = div_pool
-    sel_names.append("Trained-GLIE-GT (MMR-Diverse-300)")
+    # Apply identical MMR diversification across ALL rankers (Trained-GLIE-GT + training-free controls!)
+    for src_nm, out_nm in [
+        ("Degree", "Degree (MMR-Diverse-300)"),
+        ("TwoHop", "TwoHop (MMR-Diverse-300)"),
+        ("FourHop", "FourHop (MMR-Diverse-300)"),
+        ("Trained-GLIE-GT (Raw-300)", "Trained-GLIE-GT (MMR-Diverse-300)"),
+    ]:
+        div_p = _mmr_pool(top1200_pools[src_nm])
+        s_div, _, _ = candidate_rr_seeds(rev, div_p, k=20, fixed_rr=24000, max_rr=24000, seed=42, num_threads=4)
+        sets.append(s_div)
+        pools_exact[out_nm] = div_p
+        sel_names.append(out_nm)
 
     ev = paired_spread_csr_eval(fwd, sets, trials=2000, seed=777, num_threads=8)
     raw_idx = sel_names.index("Trained-GLIE-GT (Raw-300)")
     div_idx = sel_names.index("Trained-GLIE-GT (MMR-Diverse-300)")
+    two_mmr_idx = sel_names.index("TwoHop (MMR-Diverse-300)")
 
     for i, nm in enumerate(sel_names):
         s = sets[i]
@@ -666,23 +701,50 @@ def diagnose_cagrqc_const010_collapse() -> Dict[str, Any]:
             entry["celf_recall_in_20_seeds"] = int(len(set(s) & celf_set))
             entry["pool_subgraph_edges"] = int(G.subgraph(pool).number_of_edges())
         rows[nm] = entry
-        print(f"  [{nm:33s}] spread={entry['spread_2000w']:.2f} | pool_recall={entry.get('celf_recall_in_300_pool', '-')}/20 | pool_edges={entry.get('pool_subgraph_edges', '-')} | 1hop_union={reach1}", flush=True)
+        print(f"  [{nm:36s}] spread={entry['spread_2000w']:.2f} | pool_recall={entry.get('celf_recall_in_300_pool', '-')}/20 | pool_edges={entry.get('pool_subgraph_edges', '-')} | 1hop_union={reach1}", flush=True)
 
     rows["diversity_intervention_ci"] = _paired_ci_95(ev[div_idx], ev[raw_idx])
-    print(f"  [MMR Diversity Intervention] Δ={rows['diversity_intervention_ci']}", flush=True)
+    rows["trained_mmr_minus_twohop_mmr_ci"] = _paired_ci_95(ev[div_idx], ev[two_mmr_idx])
+    print(f"  [MMR Diversity (GLIE-GT)] Δ={rows['diversity_intervention_ci']} | vs TwoHop-MMR={rows['trained_mmr_minus_twohop_mmr_ci']}", flush=True)
     return rows
 
 
 def main() -> None:
+    import argparse
+    from src.run_manifest import resolve_paper_run_dir
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--parts", nargs="+", default=["all"], choices=["all", "opim", "higgs", "deepwalk", "mmr"])
+    parser.add_argument("--run-dir", type=str, default=None, help="Optional run directory to mirror external_and_real_cascade.json")
+    args = parser.parse_args()
+    parts = {"opim", "higgs", "deepwalk", "mmr"} if "all" in args.parts else set(args.parts)
+
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    payload = {
-        "official_opim": benchmark_official_opim(),
-        "higgs_real_cascades": benchmark_higgs_real_cascades(),
-        "touplegdd_deepwalk": benchmark_touplegdd_deepwalk(),
-        "cagrqc_const010_diagnostic": diagnose_cagrqc_const010_collapse(),
-    }
     out_path = RESULTS_DIR / "external_and_real_cascade.json"
-    out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    existing = json.loads(out_path.read_text(encoding="utf-8")) if out_path.exists() else {}
+
+    if "opim" in parts or "official_opim" not in existing:
+        opim_res = benchmark_official_opim()
+    else:
+        opim_res = existing["official_opim"]
+        for dk, dv in opim_res.get("datasets", {}).items():
+            for ak, av in dv.get("arms", {}).items():
+                if "time_iqr_sec" in av and "time_range_sec" not in av:
+                    av["time_range_sec"] = av.pop("time_iqr_sec")
+                av.setdefault("rng_mode", "time(nullptr)_upstream_seed" if "Official" in ak else "deterministic_splitmix64")
+
+    payload = {
+        "official_opim": opim_res,
+        "higgs_real_cascades": benchmark_higgs_real_cascades() if "higgs" in parts else existing["higgs_real_cascades"],
+        "touplegdd_deepwalk": benchmark_touplegdd_deepwalk() if "deepwalk" in parts else existing["touplegdd_deepwalk"],
+        "cagrqc_const010_diagnostic": diagnose_cagrqc_const010_collapse() if "mmr" in parts else existing["cagrqc_const010_diagnostic"],
+    }
+    raw = json.dumps(payload, indent=2)
+    out_path.write_text(raw, encoding="utf-8")
+    sync_dir = Path(args.run_dir) if args.run_dir else resolve_paper_run_dir()
+    if sync_dir is not None:
+        sync_dir.mkdir(parents=True, exist_ok=True)
+        (sync_dir / "external_and_real_cascade.json").write_text(raw, encoding="utf-8")
     print(f"\nSaved -> {out_path}", flush=True)
 
 

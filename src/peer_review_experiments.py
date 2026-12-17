@@ -815,22 +815,49 @@ def _build_adversarial_exact_graphs() -> List[Tuple[str, nx.DiGraph]]:
     cases.append(("Star+Bridge", _mk(8, [(0, 1, 0.35), (0, 2, 0.35), (0, 3, 0.35), (0, 4, 0.35), (0, 5, 0.35), (6, 7, 0.50), (5, 6, 0.15)])))
     # 2. Disconnected 5-node cluster + 3-node chain
     cases.append(("Disconnected-2Comp", _mk(8, [(0, 1, 0.4), (0, 2, 0.4), (1, 2, 0.3), (2, 3, 0.35), (3, 4, 0.35), (5, 6, 0.5), (6, 7, 0.5)])))
-    # 3. Dense overlapping 4-clique trap vs peripheral path
-    cases.append(("DenseClusterTrap", _mk(8, [(0, 1, 0.35), (0, 2, 0.35), (0, 3, 0.35), (1, 2, 0.35), (1, 3, 0.35), (2, 3, 0.35), (4, 5, 0.45), (5, 6, 0.45), (6, 7, 0.45)])))
-    # 4. Asymmetric bridge bottleneck connecting two communities
+    # 3. Dense 4-clique core saturating top-4 shortlist (`q_C < 1.0`, missing optimal peripheral node 4)
+    cases.append((
+        "CorePackTrap (qC<1)",
+        _mk(
+            10,
+            [
+                (0, 1, 0.40), (0, 2, 0.40), (0, 3, 0.40),
+                (1, 2, 0.40), (1, 3, 0.40), (1, 0, 0.40),
+                (2, 3, 0.40), (2, 0, 0.40), (2, 1, 0.40),
+                (3, 0, 0.40), (3, 1, 0.40), (3, 2, 0.40),
+                (4, 5, 0.45), (4, 6, 0.45),
+            ],
+        ),
+    ))
+    # 4. Higher-weight 4-cycle core vs disjoint pair (moderate nontrivial q_C < 1)
+    cases.append((
+        "DenseCycleTrap (qC<1)",
+        _mk(
+            10,
+            [
+                (0, 1, 0.55), (0, 2, 0.55), (0, 3, 0.55),
+                (1, 2, 0.55), (1, 3, 0.55), (1, 0, 0.55),
+                (2, 3, 0.55), (2, 0, 0.55), (2, 1, 0.55),
+                (3, 0, 0.55), (3, 1, 0.55), (3, 2, 0.55),
+                (4, 5, 0.60), (6, 7, 0.55),
+            ],
+        ),
+    ))
+    # 5. Asymmetric bridge bottleneck connecting two communities
     cases.append(("BridgeBottleneck", _mk(8, [(0, 1, 0.4), (0, 2, 0.4), (1, 3, 0.4), (2, 3, 0.4), (3, 4, 0.5), (4, 5, 0.45), (4, 6, 0.45), (5, 7, 0.45)])))
-    # 5. Directed asymmetric funnel DAG
+    # 6. Directed asymmetric funnel DAG
     cases.append(("AsymFunnelDAG", _mk(9, [(0, 2, 0.4), (0, 3, 0.4), (1, 3, 0.4), (1, 4, 0.4), (2, 5, 0.35), (3, 5, 0.35), (4, 6, 0.45), (6, 7, 0.5), (7, 8, 0.5)])))
-    # 6. Core-periphery with twin spokes
+    # 7. Core-periphery with twin spokes
     cases.append(("CoreTwinSpokes", _mk(8, [(0, 1, 0.45), (1, 0, 0.45), (0, 2, 0.4), (1, 2, 0.4), (0, 3, 0.35), (1, 4, 0.35), (5, 6, 0.45), (6, 7, 0.45)])))
     return cases
 
 
 def run_exact_and_v2_ablations() -> Dict[str, Any]:
     """
-    P0.2, P1.6 & P0.5:
-      1. True mathematically exact 2^{|E|} live-edge enumeration across 6 difficult graphs (N in 8..9, |E|<=9, k=2)
-         verifying true exact sigma(S) = sum P(w)|R_w(S)|, q_C, and exact upper/lower bound checks.
+    P0.2, P1.6 & P0.5 + Review 3.4:
+      1. True mathematically exact 2^{|E|} live-edge enumeration across 7 diverse topologies (including q_C=1,
+         q_C<1 shortlist-loss traps, disconnected, overlapping communities, and insufficient RR cap)
+         verifying true exact sigma(S) = sum P(w)|R_w(S)|, q_C, and pool vs global upper/lower bound checks.
       2. Unified 3-factor Adaptive V2 factorial ablation through `adaptive_structural_rr_v2_seeds`:
          {Fixed-300, AdaptivePool} x {Fixed-22k, AdaptiveStop} x {NoSwap, VerifiedSwap}.
       3. Retrospective descriptive regime summary (explicitly labeled as retrospective, NOT LOOCV).
@@ -838,13 +865,13 @@ def run_exact_and_v2_ablations() -> Dict[str, Any]:
     print("\n=== [PR-4] True 2^|E| Exact Optimality, Unified V2 Factorial, & Retrospective Regime Table ===", flush=True)
     _, glie_gt, _ = load_trained_models()
 
-    # Part A: True Exact 2^{|E|} Enumeration across 6 adversarial tiny topologies
+    # Part A: True Exact 2^{|E|} Enumeration across 7 adversarial topologies (including nontrivial q_C < 1)
     exact_cases = _build_adversarial_exact_graphs()
     exact_rows: List[Dict[str, Any]] = []
     exact_summary: Dict[str, List[float]] = defaultdict(list)
     q_c_vals: List[float] = []
     v1_vs_pool_opt: List[float] = []
-    opim_cov_ok = conf_cov_ok = conf_tight_cap_uncert = 0
+    opim_cov_ok = conf_pool_cov_ok = conf_global_cov_ok = conf_tight_cap_uncert = 0
 
     for g_idx, (g_lbl, Gs) in enumerate(exact_cases):
         k_sm, pool_c = 2, 4
@@ -884,20 +911,34 @@ def run_exact_and_v2_ablations() -> Dict[str, Any]:
             row_scores[mnm] = round(sc, 4)
             exact_summary[mnm].append(sc / max(1e-6, opt_spread))
         v1_vs_pool_opt.append(row_scores["Adaptive-V1"] / max(1e-6, pool_opt_spread))
-        # Exact theoretical bound check (Review 4.3): sigma_lower <= exact chosen AND relevant optimum <= sigma_upper
+        # Exact theoretical bound checks (Review 4.3 & 3.4):
+        # Global OPIM-C: sigma_L <= sigma(S) and global S* <= sigma_U
+        # Pool-scoped Confidence-RR: sigma_L <= sigma(S) and pool-optimal S_C* <= sigma_U
         if info_op["sigma_lower"] <= row_scores["OPIM-C"] + 1e-6 and opt_spread <= info_op["sigma_upper"] + 1e-6:
             opim_cov_ok += 1
         if info_cf["sigma_lower"] <= row_scores["Confidence-RR"] + 1e-6 and pool_opt_spread <= info_cf["sigma_upper"] + 1e-6:
-            conf_cov_ok += 1
-        exact_rows.append({"topology": g_lbl, "nodes": Gs.number_of_nodes(), "edges": Gs.number_of_edges(), "exact_worlds": 1 << Gs.number_of_edges(), "exact_opt": round(opt_spread, 4), "pool_opt": round(pool_opt_spread, 4), "q_C": round(q_c, 4), "scores": row_scores})
+            conf_pool_cov_ok += 1
+        if info_cf["sigma_lower"] <= row_scores["Confidence-RR"] + 1e-6 and opt_spread <= info_cf["sigma_upper"] + 1e-6:
+            conf_global_cov_ok += 1
+        exact_rows.append({
+            "topology": g_lbl, "nodes": Gs.number_of_nodes(), "edges": Gs.number_of_edges(),
+            "exact_worlds": 1 << Gs.number_of_edges(), "exact_opt": round(opt_spread, 4),
+            "pool_opt": round(pool_opt_spread, 4), "q_C": round(q_c, 4),
+            "conf_sigma_lower": round(float(info_cf["sigma_lower"]), 4),
+            "conf_sigma_upper": round(float(info_cf["sigma_upper"]), 4),
+            "scores": row_scores,
+        })
 
     exact_block = {
         "enumeration_mode": "exact_2_to_E_live_edge_universe",
         "num_graphs": len(exact_cases),
         "mean_q_C": round(float(np.mean(q_c_vals)), 4),
+        "min_q_C": round(float(np.min(q_c_vals)), 4),
+        "max_q_C": round(float(np.max(q_c_vals)), 4),
         "v1_mean_in_pool_ratio": round(float(np.mean(v1_vs_pool_opt)), 4),
         "opim_bound_exact_coverage": f"{opim_cov_ok}/{len(exact_cases)}",
-        "confidence_rr_pool_bound_exact_coverage": f"{conf_cov_ok}/{len(exact_cases)}",
+        "confidence_rr_pool_bound_exact_coverage": f"{conf_pool_cov_ok}/{len(exact_cases)}",
+        "confidence_rr_global_bound_exact_coverage": f"{conf_global_cov_ok}/{len(exact_cases)}",
         "tiny_cap_un_certified_count": f"{conf_tight_cap_uncert}/{len(exact_cases)}",
         "mean_opt_ratio": {m: round(float(np.mean(v)), 4) for m, v in exact_summary.items()},
         "per_graph": exact_rows,
@@ -986,38 +1027,36 @@ def run_exact_and_v2_ablations() -> Dict[str, Any]:
 def run_untouched_holdout_v2() -> Dict[str, Any]:
     """
     Immutable Holdout V2 evaluation (`p2p-Gnutella09` & `soc-sign-bitcoinalpha`):
-    Reads frozen `results/preregistered_holdout_v2_protocol.json` if already locked on disk
-    (NEVER overwrites its timestamp/hash!), and runs 5-rep timing (median + IQR) + 1,000 paired worlds.
+    Verifies locked original `results/preregistered_holdout_v2_protocol.json` SHA-256 and
+    frozen checkpoint SHA-256s BEFORE executing, records any timing amendments separately in
+    `results/preregistered_holdout_v2_amendments.json`, and runs 5-rep timings + 1,000 paired worlds.
     """
     import hashlib as _hashlib
 
+    EXPECTED_ORIGINAL_SHA256 = "60bafb0060a3d4741f78aa14bd8b105b87ac5245bafdc1d51543066b711f9b42"
     print("\n=== [PR-5] Immutable Pre-Registered Holdout V2 (5-Rep Timings + Paired CI) ===", flush=True)
     _, glie_gt, _ = load_trained_models()
     glie_lite = build_glie_gt_lite().eval()
     glie_lite.load_state_dict(torch.load(CKPT_DIR / "glie_gt_lite.pt", map_location="cpu", weights_only=True))
     proto_path = RESULTS_DIR / "preregistered_holdout_v2_protocol.json"
-    if proto_path.exists():
-        protocol = json.loads(proto_path.read_text(encoding="utf-8"))
-    else:
-        ckpts = collect_checkpoint_inventory()
-        protocol = {
-            "title": "Genuinely Untouched Holdout Protocol V2 (Immutable Frozen Lock)",
-            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-            "frozen_checkpoint_sha256": {
-                "glie_gt.pt": ckpts.get("glie_gt.pt", {}).get("sha256"),
-                "glie_gt_lite.pt": ckpts.get("glie_gt_lite.pt", {}).get("sha256"),
-            },
-            "eval_seed": 9801,
-            "paired_mc_trials": 1000,
-            "edge_clipping": [0.01, 0.50],
-            "pass_fail_criteria": {
-                "H_hold_A": "Adaptive V1 achieves >= 99.0% of IMM spread on p2p-Gnutella09 (WC k=20).",
-                "H_hold_B": "GLIE-GT Hybrid achieves >= 99.0% of Unrestricted CELF spread on p2p-Gnutella09 at lower median runtime.",
-                "H_hold_C": "Trained GLIE-GT outperforms Degree on temporal signed soc-sign-bitcoinalpha (k=15).",
-            },
-        }
-        proto_path.write_text(json.dumps(protocol, indent=2), encoding="utf-8")
+    if not proto_path.exists():
+        raise FileNotFoundError(
+            f"Missing locked preregistered holdout protocol: {proto_path}. Restore original protocol before running holdout."
+        )
     protocol_sha256 = _hashlib.sha256(proto_path.read_bytes()).hexdigest()
+    if protocol_sha256 != EXPECTED_ORIGINAL_SHA256:
+        raise RuntimeError(
+            f"Preregistered protocol SHA-256 mismatch: expected {EXPECTED_ORIGINAL_SHA256}, got {protocol_sha256}."
+        )
+    protocol = json.loads(proto_path.read_text(encoding="utf-8"))
+    ckpts = collect_checkpoint_inventory()
+    for ck_name, expected_ck_sha in protocol.get("frozen_checkpoint_sha256", {}).items():
+        actual_ck_sha = ckpts.get(ck_name, {}).get("sha256")
+        if actual_ck_sha != expected_ck_sha:
+            raise RuntimeError(f"Frozen checkpoint {ck_name} hash mismatch: expected {expected_ck_sha}, got {actual_ck_sha}")
+    amend_path = RESULTS_DIR / "preregistered_holdout_v2_amendments.json"
+    amendments = json.loads(amend_path.read_text(encoding="utf-8")) if amend_path.exists() else {}
+    amendments_sha256 = _hashlib.sha256(amend_path.read_bytes()).hexdigest() if amend_path.exists() else None
 
     # 1. Static P2P: p2p-Gnutella09 (8,114 N) with 5 repeated timing calls -> median & IQR
     G_g9 = load_static_graph("p2p-Gnutella09")
@@ -1123,6 +1162,8 @@ def run_untouched_holdout_v2() -> Dict[str, Any]:
     return {
         "protocol": protocol,
         "protocol_sha256": protocol_sha256,
+        "amendments": amendments,
+        "amendments_sha256": amendments_sha256,
         "p2p-Gnutella09": {"num_nodes": G_g9.number_of_nodes(), "num_edges": G_g9.number_of_edges(), "methods": g9_res, "paired_ci": g9_paired},
         "soc-sign-bitcoinalpha": {"num_nodes": n_al, "methods": al_summary},
         "outcomes": outcomes,
@@ -1130,11 +1171,24 @@ def run_untouched_holdout_v2() -> Dict[str, Any]:
 
 
 def main() -> None:
+    from src.run_manifest import resolve_paper_run_dir
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--part", default="all", choices=["all", "pr0", "pr1", "pr2", "pr3", "pr4", "pr5"])
+    parser.add_argument("--run-dir", type=str, default=None, help="Optional run directory to mirror generated JSONs (defaults to active PAPER_RUN_ID dir when present)")
     args = parser.parse_args()
     t0 = time.perf_counter()
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    sync_dir = Path(args.run_dir) if args.run_dir else resolve_paper_run_dir()
+    if sync_dir is not None:
+        sync_dir.mkdir(parents=True, exist_ok=True)
+
+    def _emit(fname: str, obj: Dict[str, Any]) -> None:
+        raw = json.dumps(obj, indent=2)
+        (RESULTS_DIR / fname).write_text(raw, encoding="utf-8")
+        if sync_dir is not None:
+            (sync_dir / fname).write_text(raw, encoding="utf-8")
+
     gl, gt, _ = load_trained_models()
     lite = build_glie_gt_lite().eval()
     lite.load_state_dict(torch.load(CKPT_DIR / "glie_gt_lite.pt", map_location="cpu", weights_only=True))
@@ -1145,30 +1199,27 @@ def main() -> None:
 
     if args.part in ("all", "pr0"):
         print("\n=== [PR-0] Re-evaluating Fixed Adaptive Block & True Chronological Unseen Suite ===", flush=True)
-        ahl_res = run_adaptive_hybrid_lite_study(gt, lite, dist)
-        (RESULTS_DIR / "adaptive_hybrid_lite_distill.json").write_text(json.dumps(ahl_res, indent=2), encoding="utf-8")
-        unseen_res = run_one_shot_unseen_evaluation(gl, gt, lite, dist, mem_f)
-        (RESULTS_DIR / "unseen_frozen_eval.json").write_text(json.dumps(unseen_res, indent=2), encoding="utf-8")
+        _emit("adaptive_hybrid_lite_distill.json", run_adaptive_hybrid_lite_study(gt, lite, dist))
+        _emit("unseen_frozen_eval.json", run_one_shot_unseen_evaluation(gl, gt, lite, dist, mem_f))
 
     if args.part in ("all", "pr1"):
-        ls_5x3 = run_learning_vs_structure_5x3()
-        (RESULTS_DIR / "learning_vs_structure_5x3.json").write_text(json.dumps(ls_5x3, indent=2), encoding="utf-8")
+        _emit("learning_vs_structure_5x3.json", run_learning_vs_structure_5x3())
 
     if args.part in ("all", "pr2"):
-        unclipped_mb = run_unclipped_opim_and_multibudget()
-        (RESULTS_DIR / "unclipped_and_multibudget_rr.json").write_text(json.dumps(unclipped_mb, indent=2), encoding="utf-8")
+        _emit("unclipped_and_multibudget_rr.json", run_unclipped_opim_and_multibudget())
 
     if args.part in ("all", "pr3"):
-        temp_rigor = run_temporal_rigor_and_config_f()
-        (RESULTS_DIR / "temporal_rigor_config_f.json").write_text(json.dumps(temp_rigor, indent=2), encoding="utf-8")
+        _emit("temporal_rigor_config_f.json", run_temporal_rigor_and_config_f())
 
     if args.part in ("all", "pr4"):
-        exact_v2 = run_exact_and_v2_ablations()
-        (RESULTS_DIR / "exact_and_v2_ablations.json").write_text(json.dumps(exact_v2, indent=2), encoding="utf-8")
+        _emit("exact_and_v2_ablations.json", run_exact_and_v2_ablations())
 
     if args.part in ("all", "pr5"):
-        holdout_v2 = run_untouched_holdout_v2()
-        (RESULTS_DIR / "unseen_untouched_holdout_v2.json").write_text(json.dumps(holdout_v2, indent=2), encoding="utf-8")
+        _emit("unseen_untouched_holdout_v2.json", run_untouched_holdout_v2())
+        if sync_dir is not None:
+            for p_fn in ("preregistered_holdout_v2_protocol.json", "preregistered_holdout_v2_amendments.json"):
+                if (RESULTS_DIR / p_fn).exists():
+                    (sync_dir / p_fn).write_text((RESULTS_DIR / p_fn).read_text(encoding="utf-8"), encoding="utf-8")
 
     print(f"\n[peer-review-suite] Finished part={args.part} in {time.perf_counter() - t0:.1f}s!", flush=True)
 

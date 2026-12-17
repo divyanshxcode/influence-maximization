@@ -633,9 +633,10 @@ def confidence_adaptive_rr_seeds(
     pool_size: Optional[int] = None,
 ) -> Tuple[List[int], float, Dict[str, object]]:
     """
-    Confidence-Aware Adaptive Structural-RR: uses two disjoint C++ candidate-restricted
-    RR stores (`bank1` for greedy + `refine.hpp` swaps, `bank2` for independent swap verification
-    and OPIM-style Chernoff confidence stopping) without additional forward Monte Carlo sweeps.
+    Confidence-Aware Adaptive Structural-RR: uses three disjoint C++ candidate-restricted
+    RR stores (`bank1` for greedy + `refine.hpp` swaps, `bank2` for uncontaminated OPIM-style
+    Chernoff confidence bounds within the candidate pool, `bank3` for independent per-stage
+    alpha=0.05 paired swap validation) without forward Monte Carlo sweeps.
     """
     t0 = time.perf_counter()
     if k <= 0 or fwd_csr.shape[0] <= 0:
@@ -655,7 +656,7 @@ def confidence_adaptive_rr_seeds(
     lib = _ensure_lib()
     cand_arr = np.ascontiguousarray(pool, dtype=np.int32)
     out_arr = np.full(k_eff, -1, dtype=np.int32)
-    stats = np.zeros(7, dtype=np.int32)
+    stats = np.zeros(8, dtype=np.int32)
     bounds = np.zeros(5, dtype=np.float64)
     indptr, indices, data = _csr_ptrs(rev_csr)
 
@@ -699,12 +700,16 @@ def confidence_adaptive_rr_seeds(
         "rr_samples_used": int(rr_total),
         "rr_bank1": int(stats[0]),
         "rr_bank2": int(stats[1]),
+        "rr_bank3": int(stats[7]),
+        "cap_per_bank": int(cap_per_bank),
+        "max_total_rr_cap": int(3 * cap_per_bank),
         "c2_before": int(stats[2]),
         "c2_after": int(stats[3]),
         "swaps_accepted": int(stats[4]),
         "swap_discordant": [n10, n01],
         "swap_p_value": swap_p_val,
-        "swap_validation": "independent_bank3_paired_test",
+        "swap_alpha_per_stage": 0.05,
+        "swap_validation": "independent_bank3_paired_test_per_stage",
         "sigma_lower": float(bounds[0]),
         "sigma_upper": float(bounds[1]),
         "approx_ratio": float(bounds[2]),

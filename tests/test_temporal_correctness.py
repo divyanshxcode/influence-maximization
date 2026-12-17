@@ -720,6 +720,15 @@ class TemporalCorrectnessTests(unittest.TestCase):
         self.assertFalse(bool(info["certified_globally"]))
         self.assertEqual(info["certificate_scope"], "candidate_pool")
         self.assertIn("independent_bank3", str(info["swap_validation"]))
+        self.assertGreater(int(info["rr_bank1"]), 0)
+        self.assertGreater(int(info["rr_bank2"]), 0)
+        self.assertGreater(int(info["rr_bank3"]), 0)
+        self.assertEqual(
+            int(info["rr_sets"]),
+            int(info["rr_bank1"]) + int(info["rr_bank2"]) + int(info["rr_bank3"]),
+        )
+        self.assertEqual(int(info["cap_per_bank"]), 40000)
+        self.assertEqual(int(info["max_total_rr_cap"]), 120000)
 
     def test_exact_expected_spread_live_edge_enumerator(self) -> None:
         """Regression test (Review 4.3): exact 2^{|E|} enumeration matches closed-form tree spread."""
@@ -760,7 +769,8 @@ class TemporalCorrectnessTests(unittest.TestCase):
         self.assertFalse(bool(info["exited_initial_shortlist"]))
         self.assertTrue(set(seeds).issubset(set(info["shortlist"])))
         src_hold = inspect.getsource(run_untouched_holdout_v2)
-        self.assertIn("if proto_path.exists():", src_hold)
+        self.assertIn("if not proto_path.exists():", src_hold)
+        self.assertIn("60bafb0060a3d4741f78aa14bd8b105b87ac5245bafdc1d51543066b711f9b42", src_hold)
 
     def test_adaptive_v2_unified_factors(self) -> None:
         """Regression test (Review 6.3): unified V2 harness supports configurable Pool x Stop x Swap."""

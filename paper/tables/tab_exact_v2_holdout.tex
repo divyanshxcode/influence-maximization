@@ -1,26 +1,26 @@
-% Run-ID: 20261214_150500Z_master_conference_revision
+% Run-ID: 20261217_191919Z_v25_final_submission
 \begin{table*}[t]
 \centering
-\caption{Exact $2^{|E|}$ Live-Edge Optimality ($6$ Topologies, $0$ MC Error), Unified $2\times 2\times 2$ \texttt{Adaptive V2} Factorial ($k=20$, $5$ Seeds), and Untouched Pre-Registered Holdout V2 ($5$-Rep Median \& IQR).}
+\caption{Exact $2^{|E|}$ Live-Edge Optimality (Nontrivial $q_C < 1$ Included, $0$ MC Error), Unified $2\times 2\times 2$ \texttt{Adaptive V2} Factorial ($k=20$, $5$ Seeds), and Holdout V2 ($5$-Rep Median \& IQR).}
 \label{tab:exact_v2_holdout}
 \setlength{\tabcolsep}{2.5pt}
 \footnotesize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llcccccc}
 \toprule
-\multicolumn{8}{l}{\textit{(a) Exact $2^{|E|}$ Enumeration ($6$ Diverse Topologies, $k=2$, $0$ MC Error; mean $q_C=1.0000$, \texttt{OPIM}/\texttt{Conf-RR} Pool Bound $6/6$/$6/6$, tiny-cap uncertified $6/6$)} } \\
+\multicolumn{8}{l}{\textit{(a) Exact $2^{|E|}$ Enumeration (7 Topologies incl.\ $q_C<1$, $k=2$; $q_C \in [0.7351, 1.0000]$, mean $0.9264$; Pool Bound $7/7$ vs.\ Global $5/7$; \texttt{OPIM} $7/7$; cap=50 uncert.\ $7/7$)} } \\
 Metric & & \texttt{IMM} & \texttt{OPIM-C} & \texttt{CELF (1k)} & \texttt{GLIE-GT} & \texttt{V1-NoSwap} & \texttt{Adaptive-V1} \\
-\multicolumn{2}{l}{Exact Mean Ratio $\sigma(S)/\sigma(S^*)$} & 0.9962 & 1.0000 & 1.0000 & 0.9863 & 1.0000 & \textbf{1.0000} \\
+\multicolumn{2}{l}{Exact Mean Ratio $\sigma(S)/\sigma(S^*)$} & 1.0000 & 0.9986 & 1.0000 & 0.9882 & 0.9264 & \textbf{0.9264} \\
 \midrule
 \multicolumn{8}{l}{\textit{(b) Unified $2\times 2\times 2$ \texttt{Adaptive V2} Factorial via \texttt{adaptive\_structural\_rr\_v2\_seeds} (\texttt{AdpPool}=\texttt{Fixed300} on all $3$ graphs; $k=20$, $5$ Seeds, $8$T)}} \\
 Network & Metric & \texttt{Fix300+Fix22k} & \texttt{Fix300+Fix22k+Sw} & \texttt{Fix300+Stop} & \texttt{Fix300+Stop+Sw} & \texttt{AdpPool+Stop} & \texttt{V2 Full (Adp+Stop+Sw)} \\
-\texttt{MathOverflow} & Spread (s) & 9,917.37 (0.310s) & 9,922.83 (0.311s) & 9,904.49 (0.269s) & \textbf{9,929.36 (0.289s)} & 9,904.49 (0.269s) & \textbf{9,929.36 (0.283s)} \\
-\texttt{AskUbuntu} & Spread (s) & 42,540.97 (0.341s) & 42,540.97 (0.339s) & 42,549.93 (0.310s) & \textbf{42,555.24 (0.355s)} & 42,549.93 (0.307s) & \textbf{42,555.24 (0.352s)} \\
-\texttt{Email-EuAll} & Spread (s) & 11,972.25 (0.091s) & \textbf{11,977.52 (0.103s)} & 11,972.25 (0.095s) & \textbf{11,977.52 (0.107s)} & 11,972.25 (0.097s) & \textbf{11,977.52 (0.110s)} \\
+\texttt{MathOverflow} & Spread (s) & 9,917.37 (0.298s) & 9,922.83 (0.299s) & 9,904.49 (0.255s) & \textbf{9,929.36 (0.270s)} & 9,904.49 (0.263s) & \textbf{9,929.36 (0.265s)} \\
+\texttt{AskUbuntu} & Spread (s) & 42,540.97 (0.315s) & 42,540.97 (0.318s) & 42,549.93 (0.285s) & \textbf{42,555.24 (0.328s)} & 42,549.93 (0.292s) & \textbf{42,555.24 (0.332s)} \\
+\texttt{Email-EuAll} & Spread (s) & 11,972.25 (0.084s) & \textbf{11,977.52 (0.097s)} & 11,972.25 (0.091s) & \textbf{11,977.52 (0.103s)} & 11,972.25 (0.092s) & \textbf{11,977.52 (0.104s)} \\
 \midrule
 \multicolumn{8}{l}{\textit{(c) Untouched Pre-Registered Holdout V2 (\texttt{p2p-Gnutella09} $8.1$K N, $k=20$, $5$-Rep Median [IQR] \& \texttt{soc-sign-bitcoinalpha} $k=15$)}} \\
-\texttt{Gnutella09} & Spread (s) & \texttt{DD}: 772.51 & \texttt{IMM}: 881.47 (0.010s) & \texttt{OPIM-C}: 854.92 & \texttt{V1}: 888.58 (0.0083s) & \texttt{Hybrid}: 900.00 (0.954s) & \texttt{CELF-Unr}: \textbf{901.94} (0.950s) \\
-\texttt{BitcoinAlpha} & Spread (s) & \texttt{Deg}: \textbf{30.63} (0.0046s) & \texttt{IMM}: 28.36 & \texttt{V1}: 28.36 & \texttt{GLIE-GT}: 30.25 (1.378s) & \multicolumn{2}{l}{\textbf{H\_A}: True, \textbf{H\_B}: False, \textbf{H\_C}: False} \\
+\texttt{Gnutella09} & Spread (s) & \texttt{DD}: 772.51 & \texttt{IMM}: 881.47 (0.010s) & \texttt{OPIM-C}: 854.92 & \texttt{V1}: 888.58 (0.0083s) & \texttt{Hybrid}: 900.00 (0.901s) & \texttt{CELF-Unr}: \textbf{901.94} (0.925s) \\
+\texttt{BitcoinAlpha} & Spread (s) & \texttt{Deg}: \textbf{30.63} (0.0044s) & \texttt{IMM}: 28.36 & \texttt{V1}: 28.36 & \texttt{GLIE-GT}: 30.25 (1.349s) & \multicolumn{2}{l}{\textbf{H\_A}: True, \textbf{H\_B}: True, \textbf{H\_C}: False} \\
 \bottomrule
 \end{tabular}}
 \end{table*}

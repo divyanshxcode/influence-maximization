@@ -127,18 +127,20 @@ def build_temporal_sequence_dataset(
     for seq_idx, seq in enumerate(sequences):
         step_items = []
         prev_ref_seeds = None
-        prev_out_deg = None
+        prev_cum_out_deg = None
+        prev_recent_act = None
         dormancy_steps = None
         for t, G in enumerate(seq):
             ic = FastICGraph(G)
             n = G.number_of_nodes()
             cur_out_deg = np.array([float(G.out_degree(u)) for u in range(n)], dtype=np.float32)
-            # Align training temporal signals with non-cumulative recent degree & inactivity dormancy age
-            if prev_out_deg is None:
+            # Align training temporal signals symmetrically with inference: compare current window
+            # new edges (`recent_act`) against prior window new edges (`prev_recent_act`), plus normalized dormancy.
+            if prev_cum_out_deg is None:
                 recent_act = cur_out_deg.copy()
                 dormancy_steps = np.zeros(n, dtype=np.float32)
             else:
-                delta_deg = np.maximum(0.0, cur_out_deg - prev_out_deg)
+                delta_deg = np.maximum(0.0, cur_out_deg - prev_cum_out_deg)
                 recent_act = delta_deg.astype(np.float32)
                 dormancy_steps = np.where(delta_deg > 0.0, 0.0, dormancy_steps + 1.0).astype(np.float32)
 
@@ -150,10 +152,10 @@ def build_temporal_sequence_dataset(
             g_tensor = graph_to_tensor_data(
                 G,
                 prev_seed_mask=prev_mask_np,
-                prev_out_deg=prev_out_deg,
+                prev_out_deg=prev_recent_act,
                 device=device,
                 recent_out_deg=recent_act,
-                dormancy_age=dormancy_steps,
+                dormancy_age=(dormancy_steps / 4.0).astype(np.float32),
             )
 
             w_out = np.array(
@@ -178,7 +180,8 @@ def build_temporal_sequence_dataset(
 
             step_items.append((G, g_tensor, torch.from_numpy(masks).to(device), torch.from_numpy(targets).to(device), ref_mask))
             prev_ref_seeds = ref_seeds
-            prev_out_deg = cur_out_deg
+            prev_cum_out_deg = cur_out_deg
+            prev_recent_act = recent_act
         seq_dataset.append(step_items)
     return seq_dataset
 

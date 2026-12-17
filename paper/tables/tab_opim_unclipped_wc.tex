@@ -1,7 +1,7 @@
-% Run-ID: 20261214_150500Z_master_conference_revision
+% Run-ID: 20261217_191919Z_v25_final_submission
 \begin{table*}[t]
 \centering
-\caption{Classical \texttt{OPIM-C} (\texttt{SIGMOD'18}), \texttt{Degree Discount} (\texttt{KDD'09}), Zero-MC \texttt{Confidence-RR}, \& \texttt{Adaptive V1} Across Clipped WC, Standard Unclipped WC ($1/d_{\mathrm{in}}$), and Multi-Seed \texttt{Const-IC} ($p=0.10$, $k=20$, $8$ Threads, Chronological \texttt{WikiTalk}).}
+\caption{Classical \texttt{OPIM-C} (\texttt{SIGMOD'18}), \texttt{Degree Discount} (\texttt{KDD'09}), Zero-MC \texttt{Confidence-RR} ($3$-Bank $\mathrm{cap\_per\_bank}=40$K, $\le 120$K Total), \& \texttt{Adaptive V1} Across Clipped WC, Unclipped WC ($1/d_{\mathrm{in}}$), and \texttt{Const-IC} ($p=0.10, k=20, 8$T).}
 \label{tab:opim_unclipped}
 \setlength{\tabcolsep}{2.8pt}
 \footnotesize
@@ -10,22 +10,22 @@
 \toprule
 Regime & Network & \texttt{IMM (8T)} & \texttt{OPIM-C (8T)} & \texttt{DegreeDiscount} & \texttt{Adaptive V1 (8T)} & \texttt{Confidence-RR} \\
 \midrule
-Clipped WC & \texttt{MathOverflow} & \textbf{9,897.6 (0.223s)} & 9,673.3 (0.030s) & 9,652.4 (0.275s) & 9,888.2 (0.141s) & 9,785.0 (0.059s) \\
-Clipped WC & \texttt{AskUbuntu} & \textbf{42,659.0 (0.339s)} & 41,433.9 (0.053s) & 41,032.9 (0.407s) & 42,523.1 (0.254s) & 41,873.7 (0.142s) \\
-Clipped WC & \texttt{WikiTalk-tail1M} & \textbf{90,151.2 (0.027s)} & 88,704.1 (0.007s) & 89,645.1 (0.278s) & 90,006.2 (0.084s) & 88,734.4 (0.079s) \\
-Clipped WC & \texttt{Email-EuAll} & \textbf{12,097.5 (0.117s)} & 11,746.5 (0.060s) & 12,077.9 (0.237s) & 12,036.9 (0.112s) & 11,833.2 (0.121s) \\
-Clipped WC & \texttt{YouTube} & 271,212.4 (20.46s) & 269,554.5 (1.99s) & 269,159.2 (1.45s) & \textbf{271,292.2 (8.52s)} & 270,316.2 (2.24s) \\
+Clipped WC & \texttt{MathOverflow} & \textbf{9,897.6 (0.227s)} & 9,673.3 (0.030s) & 9,652.4 (0.287s) & 9,888.2 (0.144s) & 9,785.0 (0.080s) \\
+Clipped WC & \texttt{AskUbuntu} & \textbf{42,659.0 (0.356s)} & 41,433.9 (0.054s) & 41,032.9 (0.370s) & 42,523.1 (0.260s) & 41,873.7 (0.163s) \\
+Clipped WC & \texttt{WikiTalk-tail1M} & \textbf{90,151.2 (0.027s)} & 88,704.1 (0.007s) & 89,645.1 (0.264s) & 90,006.2 (0.083s) & 88,734.4 (0.078s) \\
+Clipped WC & \texttt{Email-EuAll} & \textbf{12,097.5 (0.115s)} & 11,746.5 (0.058s) & 12,077.9 (0.229s) & 12,036.9 (0.109s) & 11,835.5 (0.132s) \\
+Clipped WC & \texttt{YouTube} & 271,212.4 (18.18s) & 269,554.5 (1.70s) & 269,159.2 (1.36s) & \textbf{271,292.2 (7.60s)} & 270,316.2 (2.59s) \\
 \midrule
-Unclipped WC & \texttt{MathOverflow} & 7,433.1 (0.023s) & 7,202.8 (0.006s) & \textbf{7,458.6 (0.309s)} & 7,415.6 (0.030s) & 7,309.5 (0.025s) \\
-Unclipped WC & \texttt{AskUbuntu} & \textbf{35,299.9 (0.022s)} & 34,625.1 (0.008s) & 35,025.2 (0.362s) & 35,250.5 (0.119s) & 34,933.2 (0.117s) \\
-Unclipped WC & \texttt{WikiTalk-tail1M} & \textbf{133,814.7 (0.010s)} & 131,170.1 (0.003s) & 133,411.5 (0.267s) & 133,348.5 (0.079s) & 132,016.1 (0.078s) \\
-Unclipped WC & \texttt{Email-EuAll} & 10,075.3 (0.020s) & 9,758.9 (0.016s) & \textbf{10,080.5 (0.225s)} & 10,025.4 (0.071s) & 9,772.3 (0.072s) \\
-Unclipped WC & \texttt{YouTube} & \textbf{105,751.0 (0.172s)} & 102,670.1 (0.061s) & 104,083.6 (1.33s) & 105,548.5 (0.979s) & 103,648.0 (0.978s) \\
+Unclipped WC & \texttt{MathOverflow} & 7,433.1 (0.023s) & 7,202.8 (0.005s) & \textbf{7,458.6 (0.294s)} & 7,415.6 (0.030s) & 7,309.5 (0.027s) \\
+Unclipped WC & \texttt{AskUbuntu} & \textbf{35,299.9 (0.022s)} & 34,625.1 (0.008s) & 35,025.2 (0.362s) & 35,250.5 (0.118s) & 34,933.2 (0.119s) \\
+Unclipped WC & \texttt{WikiTalk-tail1M} & \textbf{133,814.7 (0.010s)} & 131,170.1 (0.003s) & 133,411.5 (0.269s) & 133,348.5 (0.077s) & 132,016.1 (0.076s) \\
+Unclipped WC & \texttt{Email-EuAll} & 10,075.3 (0.020s) & 9,758.9 (0.015s) & \textbf{10,080.5 (0.222s)} & 10,025.4 (0.071s) & 9,772.3 (0.074s) \\
+Unclipped WC & \texttt{YouTube} & \textbf{105,751.0 (0.147s)} & 102,670.1 (0.057s) & 104,083.6 (1.32s) & 105,548.5 (0.922s) & 103,648.0 (0.909s) \\
 \midrule
-Const-IC $0.10$ & \texttt{MathOverflow} & \textbf{7,786.2 (0.716s)} & 7,784.0 (0.054s) & 7,767.6 (0.321s) & 7,768.6 (0.306s) & 7,767.8 (0.090s) \\
-Const-IC $0.10$ & \texttt{AskUbuntu} & \textbf{23,850.9 (2.87s)} & 23,835.8 (0.303s) & 23,817.3 (0.397s) & 23,841.1 (0.942s) & 23,820.0 (0.309s) \\
-Const-IC $0.10$ & \texttt{WikiTalk-tail1M} & \textbf{37,227.1 (1.01s)} & 36,387.3 (0.109s) & 36,600.4 (0.295s) & 37,207.1 (0.423s) & 36,856.2 (0.155s) \\
-Const-IC $0.10$ & \texttt{Email-EuAll} & 7,161.1 (1.15s) & 7,057.9 (0.364s) & 7,020.3 (0.271s) & \textbf{7,189.0 (0.361s)} & 7,116.8 (0.248s) \\
+Const-IC $0.10$ & \texttt{MathOverflow} & \textbf{7,786.2 (0.693s)} & 7,784.0 (0.051s) & 7,767.6 (0.308s) & 7,768.6 (0.293s) & 7,767.8 (0.122s) \\
+Const-IC $0.10$ & \texttt{AskUbuntu} & \textbf{23,850.9 (2.54s)} & 23,835.8 (0.278s) & 23,817.3 (0.391s) & 23,841.1 (0.844s) & 23,820.0 (0.366s) \\
+Const-IC $0.10$ & \texttt{WikiTalk-tail1M} & \textbf{37,227.1 (0.928s)} & 36,387.3 (0.107s) & 36,600.4 (0.279s) & 37,207.1 (0.382s) & 36,856.2 (0.178s) \\
+Const-IC $0.10$ & \texttt{Email-EuAll} & 7,161.1 (1.05s) & 7,057.9 (0.329s) & 7,020.3 (0.254s) & \textbf{7,189.0 (0.307s)} & 7,116.8 (0.310s) \\
 \bottomrule
 \end{tabular}}
 \end{table*}

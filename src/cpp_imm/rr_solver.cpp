@@ -1164,6 +1164,7 @@ int32_t confidence_rr_solve(
         out_stats[4] = swaps_accepted;
         out_stats[5] = last_n10;
         out_stats[6] = last_n01;
+        out_stats[7] = bank_val.R;
     }
     if (out_bounds != nullptr) {
         out_bounds[0] = last_sl;
@@ -1172,7 +1173,7 @@ int32_t confidence_rr_solve(
         out_bounds[3] = certified ? 1.0 : 0.0;
         out_bounds[4] = last_swap_z;
     }
-    return bank1.R + bank2.R;
+    return bank1.R + bank2.R + bank_val.R;
 }
 
 } // extern "C"
