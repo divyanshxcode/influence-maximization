@@ -1,7 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PY="${PYTHON:-python3}"
+if [[ -n "${PYTHON:-}" ]]; then
+  PY="$PYTHON"
+elif [[ -x ".venv_mac/bin/python" ]]; then
+  PY=".venv_mac/bin/python"
+elif [[ -x ".venv/bin/python" ]]; then
+  PY=".venv/bin/python"
+else
+  PY="python3"
+fi
 MODE="${1:---quick}"
 if [[ "$MODE" != "--quick" && "$MODE" != "--full" ]]; then
   echo "Usage: ./reproduce.sh [--quick | --full]"
