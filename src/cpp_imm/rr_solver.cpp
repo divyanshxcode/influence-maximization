@@ -1078,7 +1078,7 @@ int32_t confidence_rr_solve(
         pos[pool[i]] = i;
     }
 
-    CandidateRRStore bank1(c), bank2(c);
+    CandidateRRStore bank1(c), bank2(c), bank_val(c);
     std::vector<int32_t> cur_init, cur_ref;
     int32_t cur_r = std::min<int32_t>(cap_per_bank, std::max<int32_t>(1500, k_eff * 60));
     int32_t max_steps = std::max<int32_t>(1, static_cast<int32_t>(std::ceil(std::log2(static_cast<double>(cap_per_bank) / std::max(1, cur_r)))) + 2);
@@ -1086,8 +1086,22 @@ int32_t confidence_rr_solve(
     double a1 = std::log(3.0 * static_cast<double>(max_steps) / delta);
     double target = (1.0 - std::exp(-1.0)) - eps;
     uint64_t seed2 = seed ^ 0xA5A5A5A59E3779B9ULL;
+    uint64_t seed3 = seed ^ 0x517CC1B727220A95ULL;
 
-    int32_t swaps_accepted = 0, c2_before = 0, c2_after = 0;
+    auto exact_binom_le_005 = [](int32_t n_trials, int32_t k_succ) -> bool {
+        if (n_trials <= 0 || k_succ <= 0) return false;
+        double log_half_n = -static_cast<double>(n_trials) * std::log(2.0);
+        double log_fact = 0.0;
+        std::vector<double> lf(static_cast<size_t>(n_trials) + 1, 0.0);
+        for (int32_t i = 1; i <= n_trials; ++i) lf[i] = lf[i - 1] + std::log(static_cast<double>(i));
+        double pval = 0.0;
+        for (int32_t j = k_succ; j <= n_trials; ++j) {
+            pval += std::exp(lf[n_trials] - lf[j] - lf[n_trials - j] + log_half_n);
+        }
+        return pval <= 0.05;
+    };
+
+    int32_t swaps_accepted = 0, c2_before = 0, c2_after = 0, last_n10 = 0, last_n01 = 0;
     double last_sl = 0.0, last_su = 0.0, last_swap_z = 0.0;
     bool certified = false;
     std::vector<int32_t> final_seeds;
@@ -1097,6 +1111,7 @@ int32_t confidence_rr_solve(
             int32_t extra = cur_r - bank1.R;
             append_parallel_cand_rr(n, rev_off, rev_idx, rev_prob, pos.data(), extra, seed, num_threads, bank1);
             append_parallel_cand_rr(n, rev_off, rev_idx, rev_prob, pos.data(), extra, seed2, num_threads, bank2);
+            append_parallel_cand_rr(n, rev_off, rev_idx, rev_prob, pos.data(), extra, seed3, num_threads, bank_val);
         }
         double ub_cov = 0.0;
         max_cover_cand_store_opim(bank1, pool, k_eff, cur_init, ub_cov);
@@ -1104,15 +1119,22 @@ int32_t confidence_rr_solve(
         int32_t rstats[3] = {0, 0, 0};
         refine(bank1, pool, pos, cur_ref, 2, 2, rstats);
 
-        int32_t n10 = 0, n01 = 0;
-        paired_bank2_discordant(bank2, pos, cur_init, cur_ref, c2_before, c2_after, n10, n01);
+        // Decoupled swap validation on independent bank_val (exact binomial for disc < 25, normal z otherwise)
+        int32_t cb_val = 0, ca_val = 0, n10 = 0, n01 = 0;
+        paired_bank2_discordant(bank_val, pos, cur_init, cur_ref, cb_val, ca_val, n10, n01);
         int32_t disc = n10 + n01;
         double swap_z = (disc > 0) ? (static_cast<double>(n01 - n10) / std::sqrt(static_cast<double>(disc))) : 0.0;
-        // Statistically significant paired McNemar / normal z > 1.645 test on independent bank2
-        bool keep_swap = (rstats[2] > 0) && (swap_z > 1.645);
+        bool sig_val = (disc < 25) ? exact_binom_le_005(disc, n01) : (swap_z > 1.645);
+        bool keep_swap = (rstats[2] > 0) && (ca_val > cb_val) && sig_val;
         final_seeds = keep_swap ? cur_ref : cur_init;
         swaps_accepted = keep_swap ? rstats[2] : 0;
         last_swap_z = swap_z;
+        last_n10 = n10;
+        last_n01 = n01;
+
+        // Uncontaminated Chernoff lower-bound evaluation on independent bank2
+        int32_t b2_n10 = 0, b2_n01 = 0;
+        paired_bank2_discordant(bank2, pos, cur_init, cur_ref, c2_before, c2_after, b2_n10, b2_n01);
         int32_t c2_chosen = keep_swap ? c2_after : c2_before;
 
         double f_l = std::sqrt(static_cast<double>(c2_chosen) + 2.0 * a1 / 9.0) - std::sqrt(a1 / 2.0);
@@ -1140,6 +1162,8 @@ int32_t confidence_rr_solve(
         out_stats[2] = c2_before;
         out_stats[3] = c2_after;
         out_stats[4] = swaps_accepted;
+        out_stats[5] = last_n10;
+        out_stats[6] = last_n01;
     }
     if (out_bounds != nullptr) {
         out_bounds[0] = last_sl;

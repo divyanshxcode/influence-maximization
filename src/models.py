@@ -793,6 +793,8 @@ def precompute_selector_cache(
     device: str = "cpu",
     memory_mode: str = "all",
     build_2hop: bool = False,
+    recent_out_deg: Optional[np.ndarray] = None,
+    dormancy_age: Optional[np.ndarray] = None,
 ) -> Dict[str, object]:
     """
     Priority 7: Precompute and cache invariant graph tensors, CSR adjacency, edge attention
@@ -800,7 +802,14 @@ def precompute_selector_cache(
     """
     model.eval()
     data = graph_to_tensor_data(
-        G, prev_seed_mask, prev_out_deg, prev_node_state=prev_node_state, device=device, memory_mode=memory_mode
+        G,
+        prev_seed_mask,
+        prev_out_deg,
+        prev_node_state=prev_node_state,
+        device=device,
+        memory_mode=memory_mode,
+        recent_out_deg=recent_out_deg,
+        dormancy_age=dormancy_age,
     )
     with torch.no_grad():
         cached_edges = model.precompute_graph_cache(data) if hasattr(model, "precompute_graph_cache") else None
@@ -1031,6 +1040,8 @@ def neural_adaptive_select(
     overlap_lambda: float = 0.0,
     overlap_hops: int = 1,
     graph_cache: Optional[Dict[str, object]] = None,
+    recent_out_deg: Optional[np.ndarray] = None,
+    dormancy_age: Optional[np.ndarray] = None,
 ) -> Tuple[List[int], float, Dict[str, object]]:
     """
     Gradient-Guided Adaptive Neural Seed Selection (Full-Graph O(ceil(k/b)) Selection):
@@ -1050,7 +1061,14 @@ def neural_adaptive_select(
         nbr_2hop = graph_cache.get("nbr_2hop")
     else:
         data = graph_to_tensor_data(
-            G, prev_seed_mask, prev_out_deg, prev_node_state=prev_node_state, device=device, memory_mode=memory_mode
+            G,
+            prev_seed_mask,
+            prev_out_deg,
+            prev_node_state=prev_node_state,
+            device=device,
+            memory_mode=memory_mode,
+            recent_out_deg=recent_out_deg,
+            dormancy_age=dormancy_age,
         )
         if cached_edges_override is not None:
             cached_edges = cached_edges_override
@@ -1518,6 +1536,7 @@ def glie_gt_rr_select(
     swap_rounds: int = 1,
     two_stage_neural: bool = False,
     swap_mode: str = "auto",
+    restrict_swap_to_shortlist: bool = False,
 ) -> Tuple[List[int], float, Dict[str, object]]:
     """
     GLIE-GT-RR: Hybrid Multi-Source Candidate Pool + Parallel C++ CSR RR Coverage.
@@ -1830,6 +1849,11 @@ def glie_gt_rr_select(
                 score_arr = two_h
 
             cand_pool_all = [u for u in dict.fromkeys(base_cands) if u not in seeds]
+            if restrict_swap_to_shortlist:
+                shortlist_set = set(shortlist)
+                cand_pool_all = [u for u in cand_pool_all if u in shortlist_set]
+                if not cand_pool_all:
+                    cand_pool_all = [u for u in shortlist if u not in seeds]
             scored_swaps = []
             for cu in cand_pool_all[: max(24, swap_candidates * 2)]:
                 c_nbrs = fwd_csr.indices[fwd_csr.indptr[cu] : fwd_csr.indptr[cu + 1]]
@@ -1853,6 +1877,8 @@ def glie_gt_rr_select(
         swap_sec = time.perf_counter() - tsw0
 
     neural_only_in_final = sorted(set(seeds) & neural_only_pool)
+    shortlist_set = set(shortlist)
+    outside_pool_count = sum(1 for u in seeds if u not in shortlist_set)
     total_sec = time.perf_counter() - t0
     return seeds, total_sec, {
         "status": "ok",
@@ -1865,6 +1891,9 @@ def glie_gt_rr_select(
         "swap_accepted": swap_accepted,
         "swap_delta": round(float(swap_delta), 4),
         "shortlist_size": len(shortlist),
+        "shortlist": list(shortlist),
+        "exited_initial_shortlist": bool(outside_pool_count > 0),
+        "outside_pool_count": int(outside_pool_count),
         "eligible_count": eligible_count,
         "neural_unique": neural_only_cnt,
         "neural_selected_in_final": neural_only_in_final,

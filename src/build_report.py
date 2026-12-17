@@ -1110,7 +1110,7 @@ def build_report() -> Path:
         "In this project, we built a reproducible end-to-end empirical and C++17 systems suite comparing "
         "Graph Transformers (GLIE-GT, GLIE-GT-Lite, Config F) against analytical finite-hop propagation and "
         "scalable Reverse Reachability (4Hop-RR, Adaptive V1/V2, Confidence-RR, IMM, OPIM-C, Unrestricted CELF) "
-        "across 16+ real SNAP networks up to 1.13M nodes, backed by 26+ unit/causality tests, Streamlit Studio, and Ripple Live."
+        "across 16+ real SNAP networks up to 1.13M nodes, backed by 30 unit/causality tests, Streamlit Studio, and Ripple Live."
     )
 
     doc.add_heading("6.2 Current Limitations and Honest Assessment", level=2)

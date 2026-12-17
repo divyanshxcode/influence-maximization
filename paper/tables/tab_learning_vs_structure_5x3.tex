@@ -1,34 +1,38 @@
 % Run-ID: 20261214_150500Z_master_conference_revision
 \begin{table*}[t]
 \centering
-\caption{Controlled $5\times 3$ Learning-vs-Structure Attribution Crossing Five Rankers Against Sequential, Adaptive-Block, and Candidate-RR Decoders ($2{,}000$ Shared Worlds; $1$-Thread Ranker Time).}
+\caption{Controlled $5\times 4$ Learning-vs-Structure Attribution Crossing Five Rankers Against Sequential, Adaptive-Block, and De-Confounded Candidate-RR Decoders (\texttt{NoSwap} \& \texttt{CommonSwap}, $2{,}000$ Shared Worlds).}
 \label{tab:learning_structure_5x3}
-\setlength{\tabcolsep}{2.6pt}
+\setlength{\tabcolsep}{2.4pt}
 \footnotesize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llccccc}
 \toprule
 Benchmark & Decoder & \texttt{Degree} & \texttt{2-Hop} & \texttt{4-Hop (Free)} & \texttt{RandInit-GT} & \texttt{Trained-GLIE-GT} \\
 \midrule
-\multicolumn{7}{l}{\textbf{\texttt{CollegeMsg-W2} ($k=15$)} \quad [\texttt{CELF-250}: $324.02$; \texttt{CELF-Unrest (1k)}: $324.62$ ($0.10$\,s); \texttt{DD}: $321.91$; \texttt{MultiSrc-RR}: $323.66$ ($0.016$\,s)]} \\
-\quad & Sequential ($b=1$) & 321.91 (0.03s) & 324.29 (0.02s) & 323.18 (0.04s) & 323.18$\pm$0.00 (0.78s) & \textbf{324.49 (0.78s)} \\
-\quad & Adaptive Block ($b_t$) & 321.91 [100.0\%] (0.01s) & 324.29 [100.0\%] (0.02s) & 323.18 [100.0\%] (0.04s) & 323.18$\pm$0.00 (0.68s) & \textbf{324.49 [100.0\%] (0.67s)} \\
-\quad & Candidate-RR (300, +Swap) & \textbf{324.13 (0.01s)} & \textbf{324.13 (0.01s)} & \textbf{324.13 (0.01s)} & \textbf{324.13$\pm$0.00 (0.02s)} & \textbf{324.13 (0.02s)} \\
+\multicolumn{7}{l}{\textbf{\texttt{CollegeMsg-W2} ($k=15$)} \quad [\texttt{CELF-250}: $324.02$; \texttt{CELF-Unrest (1k)}: $324.62$ ($0.08$\,s); \texttt{DD}: $321.91$; \texttt{MultiSrc-RR}: $323.66$ ($0.015$\,s)]} \\
+\quad & Sequential ($b=1$) & 321.91 (0.01s) & 324.29 (0.02s) & 323.18 (0.04s) & 323.18$\pm$0.00 (0.79s) & \textbf{324.49 (0.79s)} \\
+\quad & Adaptive Block ($b_t$) & 321.91 [100.0\%] (0.01s) & 324.29 [100.0\%] (0.02s) & 323.18 [100.0\%] (0.04s) & 323.18$\pm$0.00 (0.69s) & \textbf{324.49 [100.0\%] (0.69s)} \\
+\quad & Cand-RR (NoSwap, 300) & \textbf{323.66 (0.01s)} & \textbf{323.66 (0.01s)} & \textbf{323.66 (0.01s)} & \textbf{323.66$\pm$0.00 (0.01s)} & \textbf{323.66 (0.01s)} \\
+\quad & Cand-RR (CommonSwap, 300) & \textbf{324.13 (0.01s)} & \textbf{324.13 (0.01s)} & \textbf{324.13 (0.01s)} & \textbf{324.13$\pm$0.00 (0.02s)} & \textbf{324.13 (0.02s)} \\
 \midrule
-\multicolumn{7}{l}{\textbf{\texttt{CA-GrQc WC} ($k=20$)} \quad [\texttt{CELF-250}: $359.21$; \texttt{CELF-Unrest (1k)}: $361.95$ ($0.74$\,s); \texttt{DD}: $349.39$; \texttt{MultiSrc-RR}: $355.84$ ($0.024$\,s)]} \\
-\quad & Sequential ($b=1$) & 349.39 (0.13s) & 355.64 (0.10s) & \textbf{357.21 (0.19s)} & \textbf{357.21$\pm$0.00 (6.79s)} & 355.38 (6.66s) \\
-\quad & Adaptive Block ($b_t$) & 349.39 [100.0\%] (0.06s) & \textbf{354.37 [99.6\%] (0.06s)} & 347.86 [97.4\%] (0.08s) & 347.86$\pm$0.00 (1.77s) & 352.65 [99.2\%] (2.39s) \\
-\quad & Candidate-RR (300, +Swap) & 354.42 (0.01s) & 354.42 (0.01s) & 354.42 (0.01s) & 354.42$\pm$0.00 (0.09s) & \textbf{358.84 (0.09s)} \\
+\multicolumn{7}{l}{\textbf{\texttt{CA-GrQc WC} ($k=20$)} \quad [\texttt{CELF-250}: $359.21$; \texttt{CELF-Unrest (1k)}: $361.95$ ($0.78$\,s); \texttt{DD}: $349.39$; \texttt{MultiSrc-RR}: $355.84$ ($0.024$\,s)]} \\
+\quad & Sequential ($b=1$) & 349.39 (0.14s) & 355.64 (0.10s) & \textbf{357.21 (0.19s)} & \textbf{357.21$\pm$0.00 (6.77s)} & 355.38 (6.78s) \\
+\quad & Adaptive Block ($b_t$) & 349.39 [100.0\%] (0.06s) & \textbf{354.37 [99.6\%] (0.06s)} & 347.86 [97.4\%] (0.09s) & 347.86$\pm$0.00 (1.75s) & 352.65 [99.2\%] (2.43s) \\
+\quad & Cand-RR (NoSwap, 300) & 351.67 (0.00s) & 351.67 (0.00s) & 351.67 (0.00s) & 351.67$\pm$0.00 (0.04s) & \textbf{356.91 (0.04s)} \\
+\quad & Cand-RR (CommonSwap, 300) & 354.42 (0.01s) & 354.42 (0.01s) & 354.42 (0.01s) & 354.42$\pm$0.00 (0.05s) & \textbf{358.84 (0.05s)} \\
 \midrule
-\multicolumn{7}{l}{\textbf{\texttt{CA-GrQc Const} ($p=0.10$)} \quad [\texttt{CELF-250}: $452.83$; \texttt{CELF-Unrest (1k)}: $466.65$ ($1.74$\,s); \texttt{DD}: $382.03$; \texttt{MultiSrc-RR}: $454.62$ ($0.044$\,s)]} \\
-\quad & Sequential ($b=1$) & 395.59 (0.07s) & 429.96 (0.10s) & 458.41 (0.23s) & 458.20$\pm$0.47 (6.68s) & \textbf{459.67 (6.67s)} \\
-\quad & Adaptive Block ($b_t$) & 395.59 [100.0\%] (0.07s) & 429.01 [99.8\%] (0.07s) & 458.41 [100.0\%] (0.15s) & 458.17$\pm$0.52 (5.02s) & \textbf{459.67 [100.0\%] (4.68s)} \\
-\quad & Candidate-RR (300, +Swap) & 456.98 (0.03s) & \textbf{458.59 (0.03s)} & 431.87 (0.03s) & 430.80$\pm$2.24 (0.11s) & 422.75 (0.11s) \\
+\multicolumn{7}{l}{\textbf{\texttt{CA-GrQc Const} ($p=0.10$)} \quad [\texttt{CELF-250}: $452.83$; \texttt{CELF-Unrest (1k)}: $466.65$ ($1.88$\,s); \texttt{DD}: $382.03$; \texttt{MultiSrc-RR}: $454.62$ ($0.045$\,s)]} \\
+\quad & Sequential ($b=1$) & 395.59 (0.08s) & 429.96 (0.10s) & 458.41 (0.23s) & 458.20$\pm$0.47 (6.81s) & \textbf{459.67 (6.81s)} \\
+\quad & Adaptive Block ($b_t$) & 395.59 [100.0\%] (0.07s) & 429.01 [99.8\%] (0.08s) & 458.41 [100.0\%] (0.15s) & 458.17$\pm$0.52 (5.12s) & \textbf{459.67 [100.0\%] (4.83s)} \\
+\quad & Cand-RR (NoSwap, 300) & 456.98 (0.01s) & \textbf{458.59 (0.01s)} & 423.82 (0.01s) & 424.85$\pm$2.51 (0.05s) & 417.74 (0.05s) \\
+\quad & Cand-RR (CommonSwap, 300) & 456.98 (0.03s) & \textbf{458.59 (0.03s)} & 423.82 (0.03s) & 424.85$\pm$2.51 (0.07s) & 417.74 (0.07s) \\
 \midrule
-\multicolumn{7}{l}{\textbf{\texttt{ego-Facebook WC} ($k=20$)} \quad [\texttt{CELF-250}: $1201.32$; \texttt{CELF-Unrest (1k)}: $1206.64$ ($2.47$\,s); \texttt{DD}: $1195.69$; \texttt{MultiSrc-RR}: $1201.17$ ($0.279$\,s)]} \\
-\quad & Sequential ($b=1$) & 1195.69 (0.34s) & \textbf{1196.50 (0.54s)} & 1190.00 (0.85s) & 1190.00$\pm$0.00 (24.49s) & 1182.50 (24.74s) \\
-\quad & Adaptive Block ($b_t$) & 1195.69 [100.0\%] (0.32s) & \textbf{1196.50 [100.0\%] (0.47s)} & 1190.00 [100.0\%] (0.80s) & 1190.00$\pm$0.00 (20.94s) & 1182.50 [100.0\%] (19.39s) \\
-\quad & Candidate-RR (300, +Swap) & 1205.24 (0.21s) & 1206.19 (0.21s) & \textbf{1207.23 (0.22s)} & 1207.20$\pm$0.07 (0.58s) & 1200.05 (0.70s) \\
+\multicolumn{7}{l}{\textbf{\texttt{ego-Facebook WC} ($k=20$)} \quad [\texttt{CELF-250}: $1201.32$; \texttt{CELF-Unrest (1k)}: $1206.64$ ($2.65$\,s); \texttt{DD}: $1195.69$; \texttt{MultiSrc-RR}: $1201.17$ ($0.278$\,s)]} \\
+\quad & Sequential ($b=1$) & 1195.69 (0.35s) & \textbf{1196.50 (0.56s)} & 1190.00 (0.87s) & 1190.00$\pm$0.00 (23.28s) & 1182.50 (23.28s) \\
+\quad & Adaptive Block ($b_t$) & 1195.69 [100.0\%] (0.33s) & \textbf{1196.50 [100.0\%] (0.47s)} & 1190.00 [100.0\%] (0.81s) & 1190.00$\pm$0.00 (19.92s) & 1182.50 [100.0\%] (18.69s) \\
+\quad & Cand-RR (NoSwap, 300) & 1204.95 (0.08s) & 1205.91 (0.08s) & \textbf{1206.96 (0.08s)} & 1206.93$\pm$0.07 (0.26s) & 1204.18 (0.26s) \\
+\quad & Cand-RR (CommonSwap, 300) & 1205.24 (0.21s) & 1206.19 (0.21s) & \textbf{1207.23 (0.21s)} & 1207.20$\pm$0.07 (0.38s) & 1204.67 (0.38s) \\
 \bottomrule
 \end{tabular}}
 \end{table*}

@@ -1,26 +1,26 @@
 % Run-ID: 20261214_150500Z_master_conference_revision
 \begin{table*}[t]
 \centering
-\caption{Exact Small-Graph Optimality Validation ($N=14, k=3, 364$ Exhaustive Subsets), Isolated \texttt{Adaptive V2} Component Ablation ($k=20$, $5$ Seeds), and Genuinely Untouched Pre-Registered Holdout V2 (\texttt{p2p-Gnutella09} \& \texttt{soc-sign-bitcoinalpha}).}
+\caption{Exact $2^{|E|}$ Live-Edge Optimality ($6$ Topologies, $0$ MC Error), Unified $2\times 2\times 2$ \texttt{Adaptive V2} Factorial ($k=20$, $5$ Seeds), and Untouched Pre-Registered Holdout V2 ($5$-Rep Median \& IQR).}
 \label{tab:exact_v2_holdout}
-\setlength{\tabcolsep}{2.6pt}
+\setlength{\tabcolsep}{2.5pt}
 \footnotesize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llcccccc}
 \toprule
-\multicolumn{8}{l}{\textit{(a) Exhaustive Exact Optimal Validation ($6$ Diverse $14$-Node Graphs, $k=3$, $4{,}000$ Worlds; mean $q_C=0.9901$, \texttt{OPIM}/\texttt{Conf-RR} Coverage $6/6$/$6/6$)} } \\
-Metric & & \texttt{IMM} & \texttt{OPIM-C} & \texttt{CELF (1k)} & \texttt{GLIE-GT} & \texttt{V1-NoSwap ($|C|=6$)} & \texttt{Adaptive-V1 ($|C|=6$)} \\
-\multicolumn{2}{l}{Mean Ratio $\sigma(S)/\sigma(S^*)$} & 1.0000 & 1.0000 & 1.0000 & 1.0000 & 0.9868 & \textbf{0.9868} \\
+\multicolumn{8}{l}{\textit{(a) Exact $2^{|E|}$ Enumeration ($6$ Diverse Topologies, $k=2$, $0$ MC Error; mean $q_C=1.0000$, \texttt{OPIM}/\texttt{Conf-RR} Pool Bound $6/6$/$6/6$, tiny-cap uncertified $6/6$)} } \\
+Metric & & \texttt{IMM} & \texttt{OPIM-C} & \texttt{CELF (1k)} & \texttt{GLIE-GT} & \texttt{V1-NoSwap} & \texttt{Adaptive-V1} \\
+\multicolumn{2}{l}{Exact Mean Ratio $\sigma(S)/\sigma(S^*)$} & 0.9962 & 1.0000 & 1.0000 & 0.9863 & 1.0000 & \textbf{1.0000} \\
 \midrule
-\multicolumn{8}{l}{\textit{(b) Isolated \texttt{Adaptive V2} Component Ablation ($k=20$, $5$ Seeds, $8$ Threads, $500$ Shared Worlds)}} \\
-Network & Metric & \texttt{Fixed-100} & \texttt{Fixed-300} & \texttt{Fixed-600} & \texttt{AdpPool+Stop (NoSwap)} & \texttt{V2-FixedRR22k+Swap} & \texttt{V2-Full-VerifiedSwap} \\
-\texttt{MathOverflow} & Spread (s) & 9,902.64 (0.117s) & 9,903.04 (0.143s) & 9,899.32 (0.166s) & 9,904.49 (0.273s) & 9,922.83 (0.322s) & \textbf{9,929.36 (0.294s)} \\
-\texttt{AskUbuntu} & Spread (s) & 42,504.43 (0.266s) & 42,483.72 (0.295s) & 42,535.92 (0.337s) & 42,549.93 (0.369s) & 42,540.97 (0.386s) & \textbf{42,555.24 (0.372s)} \\
-\texttt{Email-EuAll} & Spread (s) & 11,942.40 (0.094s) & 11,949.02 (0.091s) & 11,949.02 (0.090s) & 11,972.25 (0.093s) & \textbf{11,977.52 (0.100s)} & \textbf{11,977.52 (0.104s)} \\
+\multicolumn{8}{l}{\textit{(b) Unified $2\times 2\times 2$ \texttt{Adaptive V2} Factorial via \texttt{adaptive\_structural\_rr\_v2\_seeds} (\texttt{AdpPool}=\texttt{Fixed300} on all $3$ graphs; $k=20$, $5$ Seeds, $8$T)}} \\
+Network & Metric & \texttt{Fix300+Fix22k} & \texttt{Fix300+Fix22k+Sw} & \texttt{Fix300+Stop} & \texttt{Fix300+Stop+Sw} & \texttt{AdpPool+Stop} & \texttt{V2 Full (Adp+Stop+Sw)} \\
+\texttt{MathOverflow} & Spread (s) & 9,917.37 (0.310s) & 9,922.83 (0.311s) & 9,904.49 (0.269s) & \textbf{9,929.36 (0.289s)} & 9,904.49 (0.269s) & \textbf{9,929.36 (0.283s)} \\
+\texttt{AskUbuntu} & Spread (s) & 42,540.97 (0.341s) & 42,540.97 (0.339s) & 42,549.93 (0.310s) & \textbf{42,555.24 (0.355s)} & 42,549.93 (0.307s) & \textbf{42,555.24 (0.352s)} \\
+\texttt{Email-EuAll} & Spread (s) & 11,972.25 (0.091s) & \textbf{11,977.52 (0.103s)} & 11,972.25 (0.095s) & \textbf{11,977.52 (0.107s)} & 11,972.25 (0.097s) & \textbf{11,977.52 (0.110s)} \\
 \midrule
-\multicolumn{8}{l}{\textit{(c) Genuinely Untouched Pre-Registered Holdout V2 (\texttt{p2p-Gnutella09} $8.1$K N, $k=20$ \& \texttt{soc-sign-bitcoinalpha} $k=15$; $1{,}000$ Worlds)}} \\
-\texttt{Gnutella09} & Spread (s) & \texttt{DD}: 772.51 & \texttt{IMM}: 881.47 (0.010s) & \texttt{OPIM-C}: 854.92 & \texttt{V1}: 888.58 (0.009s) & \texttt{Hybrid}: 900.00 (0.89s) & \texttt{CELF-Unr}: \textbf{901.94} (0.89s) \\
-\texttt{BitcoinAlpha} & Spread (s) & \texttt{Deg}: \textbf{30.63} (0.004s) & \texttt{IMM}: 28.36 & \texttt{V1}: 28.36 & \texttt{GLIE-GT}: 30.25 (1.32s) & \multicolumn{2}{l}{\textbf{H\_A}: True, \textbf{H\_B}: False, \textbf{H\_C}: False} \\
+\multicolumn{8}{l}{\textit{(c) Untouched Pre-Registered Holdout V2 (\texttt{p2p-Gnutella09} $8.1$K N, $k=20$, $5$-Rep Median [IQR] \& \texttt{soc-sign-bitcoinalpha} $k=15$)}} \\
+\texttt{Gnutella09} & Spread (s) & \texttt{DD}: 772.51 & \texttt{IMM}: 881.47 (0.010s) & \texttt{OPIM-C}: 854.92 & \texttt{V1}: 888.58 (0.0083s) & \texttt{Hybrid}: 900.00 (0.954s) & \texttt{CELF-Unr}: \textbf{901.94} (0.950s) \\
+\texttt{BitcoinAlpha} & Spread (s) & \texttt{Deg}: \textbf{30.63} (0.0046s) & \texttt{IMM}: 28.36 & \texttt{V1}: 28.36 & \texttt{GLIE-GT}: 30.25 (1.378s) & \multicolumn{2}{l}{\textbf{H\_A}: True, \textbf{H\_B}: False, \textbf{H\_C}: False} \\
 \bottomrule
 \end{tabular}}
 \end{table*}

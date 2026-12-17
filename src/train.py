@@ -128,17 +128,33 @@ def build_temporal_sequence_dataset(
         step_items = []
         prev_ref_seeds = None
         prev_out_deg = None
+        dormancy_steps = None
         for t, G in enumerate(seq):
             ic = FastICGraph(G)
             n = G.number_of_nodes()
             cur_out_deg = np.array([float(G.out_degree(u)) for u in range(n)], dtype=np.float32)
+            # Align training temporal signals with non-cumulative recent degree & inactivity dormancy age
+            if prev_out_deg is None:
+                recent_act = cur_out_deg.copy()
+                dormancy_steps = np.zeros(n, dtype=np.float32)
+            else:
+                delta_deg = np.maximum(0.0, cur_out_deg - prev_out_deg)
+                recent_act = delta_deg.astype(np.float32)
+                dormancy_steps = np.where(delta_deg > 0.0, 0.0, dormancy_steps + 1.0).astype(np.float32)
 
             prev_mask_np = None
             if prev_ref_seeds is not None:
                 prev_mask_np = np.zeros(n, dtype=np.float32)
                 prev_mask_np[prev_ref_seeds] = 1.0
 
-            g_tensor = graph_to_tensor_data(G, prev_seed_mask=prev_mask_np, prev_out_deg=prev_out_deg, device=device)
+            g_tensor = graph_to_tensor_data(
+                G,
+                prev_seed_mask=prev_mask_np,
+                prev_out_deg=prev_out_deg,
+                device=device,
+                recent_out_deg=recent_act,
+                dormancy_age=dormancy_steps,
+            )
 
             w_out = np.array(
                 [sum(float(G[u][v].get("weight", 0.1)) for v in G.successors(u)) for u in range(n)],

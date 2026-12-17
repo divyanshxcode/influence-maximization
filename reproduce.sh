@@ -2,16 +2,29 @@
 set -euo pipefail
 
 PY="${PYTHON:-python3}"
-echo "[reproduce] 1/4 Compile C++17 RR/IMM/OPIM-C/V1/V2 shared solver..."
+MODE="${1:---quick}"
+if [[ "$MODE" != "--quick" && "$MODE" != "--full" ]]; then
+  echo "Usage: ./reproduce.sh [--quick | --full]"
+  exit 2
+fi
+
+echo "[reproduce ($MODE)] 1/4 Compile C++17 RR/IMM/OPIM-C/V1/V2 shared solver..."
 c++ -O3 -std=c++17 -shared -fPIC src/cpp_imm/rr_solver.cpp -o src/cpp_imm/rr_solver.so -pthread
 c++ -O3 -std=c++17 src/cpp_imm/imm_solver.cpp -o src/cpp_imm/imm_solver -pthread
 
-echo "[reproduce] 2/4 Run automated unit & causality tests..."
+echo "[reproduce ($MODE)] 2/4 Run automated unit, causality, exact-opt, & hygiene tests..."
 "$PY" -m unittest discover -s tests -v
 
-echo "[reproduce] 3/4 Run quick smoke benchmark..."
-"$PY" -m src.quick_reproduce
+if [[ "$MODE" == "--full" ]]; then
+  echo "[reproduce (--full)] 3/4 Regenerating full peer-review & external/real-cascade experiments..."
+  "$PY" -m src.master_revision_suite
+  "$PY" -m src.peer_review_experiments --part all
+  "$PY" -m src.top_venue_additions
+else
+  echo "[reproduce (--quick)] 3/4 Run quick smoke benchmark..."
+  "$PY" -m src.quick_reproduce
+fi
 
-echo "[reproduce] 4/4 Rebuild LaTeX tables, figures, DOCX, PPTX, & demo summary..."
+echo "[reproduce ($MODE)] 4/4 Rebuild LaTeX tables, figures, DOCX, PPTX, & demo summary..."
 "$PY" -m src.build_all_artifacts
-echo "[reproduce] Done cleanly."
+echo "[reproduce ($MODE)] Done cleanly."

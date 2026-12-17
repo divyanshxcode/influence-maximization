@@ -340,17 +340,18 @@ def build_ppt() -> Path:
             yc = umb["regimes"].get("wc_clipped", {}).get("YouTube", {}).get("methods", {})
             yu = umb["regimes"].get("wc_unclipped", {}).get("YouTube", {}).get("methods", {})
             if yc and yu:
+                yt_spd = yc['IMM-8T']['time_median_sec'] / max(yc['Adaptive-V1']['time_median_sec'], 1e-6)
                 b13.append(
-                    f"YouTube Clipped vs Unclipped WC & OPIM-C: On clipped WC, Adaptive V1 delivers 2.37x speedup ({yc['Adaptive-V1']['time_median_sec']:.2f}s vs IMM {yc['IMM-8T']['time_median_sec']:.2f}s) "
+                    f"YouTube Clipped vs Unclipped WC & OPIM-C: On clipped WC, Adaptive V1 delivers {yt_spd:.2f}x speedup ({yc['Adaptive-V1']['time_median_sec']:.2f}s vs IMM {yc['IMM-8T']['time_median_sec']:.2f}s) "
                     f"with non-inferior spread ({yc['Adaptive-V1']['spread_mean']:,.1f} vs {yc['IMM-8T']['spread_mean']:,.1f}) and beats OPIM-C ({yc['OPIM-C-8T']['spread_mean']:,.1f}), "
-                    f"while two-bank Confidence-RR scores {yc['Confidence-RR']['spread_mean']:,.1f} in {yc['Confidence-RR']['time_median_sec']:.2f}s. Unclipped 1/d_in cuts IMM to {yu['IMM-8T']['time_median_sec']:.3f}s."
+                    f"while Confidence-RR (candidate-pool scope) scores {yc['Confidence-RR']['spread_mean']:,.1f} in {yc['Confidence-RR']['time_median_sec']:.2f}s. Unclipped 1/d_in cuts IMM to {yu['IMM-8T']['time_median_sec']:.3f}s."
                 )
         if ev2 and uhv2:
             ex = ev2["exact_small_graph_opt"]
             g9 = uhv2["p2p-Gnutella09"]["methods"]
             b13.append(
-                f"Exact N=14 Opt & Untouched Holdout V2: V1 swaps lift exact opt ratio from {ex['mean_opt_ratio']['V1-NoSwap (|C|=6)']:.4f} to {ex['mean_opt_ratio']['Adaptive-V1 (|C|=6)']:.4f} "
-                f"(q_C={ex['mean_q_C']:.4f}, 6/6 bounds); untouched p2p-Gnutella09 passes H_hold_A (V1 {g9['Adaptive-V1']['spread']:.2f} > IMM {g9['IMM']['spread']:.2f}) & H_hold_B (Hybrid {g9['GLIE-GT Hybrid']['spread']:.2f})."
+                f"Exact 2^|E| Live-Edge Opt & Untouched Holdout V2: V1 attains exact opt ratio {ex['mean_opt_ratio']['Adaptive-V1']:.4f} "
+                f"(q_C={ex['mean_q_C']:.4f}, OPIM/Conf-RR bounds {ex['opim_bound_exact_coverage']}/{ex['confidence_rr_pool_bound_exact_coverage']}); untouched p2p-Gnutella09 passes H_hold_A (V1 {g9['Adaptive-V1']['spread']:.2f} > IMM {g9['IMM']['spread']:.2f}), while Hybrid ties CELF-Unrest ({g9['GLIE-GT Hybrid']['spread']:.2f} at {g9['GLIE-GT Hybrid']['time_sec']:.2f}s vs {g9['CELF-Unrest']['time_sec']:.2f}s)."
             )
         elif trig and "recency_baselines" in trig:
             ec = trig["recency_baselines"].get("email-Eu-core-temporal", {}).get("means", {})

@@ -469,12 +469,16 @@ def adaptive_structural_rr_v2_seeds(
     step: int = 4000,
     cap: int = 22000,
     trials: int = 96,
+    adaptive_pool: bool = True,
+    pool_size: Optional[int] = None,
+    skip_swap: bool = False,
 ) -> Tuple[List[int], float, Dict[str, object]]:
     """
-    Adaptive Structural-RR V2: adaptive pool size {100, 300, 600}, batch early stopping
-    up to `cap` RR samples, in-store `refine.hpp` swap proposal, and independent 1-sided normal verification.
+    Adaptive Structural-RR V2: configurable pool size (`adaptive_pool` or fixed `pool_size`),
+    batch early stopping up to `cap` RR samples, in-store `refine.hpp` swap proposal, and
+    independent 1-sided normal verification (unless `skip_swap=True`).
     """
-    if not (0 < initial <= cap <= 1000000 and 1 <= step and 1 <= num_threads <= 256 and k >= 0 and trials >= 2):
+    if not (0 < initial <= cap <= 1000000 and 1 <= step and 1 <= num_threads <= 256 and k >= 0 and (skip_swap or trials >= 2)):
         raise ValueError("Invalid Adaptive Structural-RR V2 parameters")
     t0 = time.perf_counter()
     if k == 0:
@@ -483,7 +487,9 @@ def adaptive_structural_rr_v2_seeds(
         rev_csr = fwd_csr.T.tocsr().astype(np.float32)
         rev_csr.sort_indices()
     t_prep0 = time.perf_counter()
-    pool, ratio = structural_shortlist(fwd_csr, rev_csr, k=k, eligible=eligible, adaptive_pool=True)
+    pool, ratio = structural_shortlist(
+        fwd_csr, rev_csr, k=k, eligible=eligible, adaptive_pool=adaptive_pool, pool_size=pool_size
+    )
     prep_sec = time.perf_counter() - t_prep0
     k_eff = min(k, len(pool))
     if k_eff == 0:
@@ -526,7 +532,7 @@ def adaptive_structural_rr_v2_seeds(
     verif_mean = verif_lower = None
     accepted = False
     t_ver0 = time.perf_counter()
-    if int(stats[2]) > 0:
+    if (not skip_swap) and int(stats[2]) > 0:
         obs = paired_spread_csr_eval(
             fwd_csr, [before, after], trials=trials, seed=int(seed) + 9000007, num_threads=num_threads
         )
@@ -649,7 +655,7 @@ def confidence_adaptive_rr_seeds(
     lib = _ensure_lib()
     cand_arr = np.ascontiguousarray(pool, dtype=np.int32)
     out_arr = np.full(k_eff, -1, dtype=np.int32)
-    stats = np.zeros(5, dtype=np.int32)
+    stats = np.zeros(7, dtype=np.int32)
     bounds = np.zeros(5, dtype=np.float64)
     indptr, indices, data = _csr_ptrs(rev_csr)
 
@@ -674,6 +680,17 @@ def confidence_adaptive_rr_seeds(
     if rr_total <= 0:
         raise RuntimeError("confidence_rr_solve failed")
     cert = bool(bounds[3] >= 0.5)
+    n10, n01 = int(stats[5]), int(stats[6])
+    disc = n10 + n01
+    if disc > 0:
+        import math as _math
+        if disc < 25:
+            swap_p_val = float(sum(_math.comb(disc, j) * (0.5 ** disc) for j in range(n01, disc + 1)))
+        else:
+            z_v = (n01 - n10) / _math.sqrt(disc)
+            swap_p_val = float(0.5 * _math.erfc(z_v / _math.sqrt(2.0)))
+    else:
+        swap_p_val = 1.0
     return [int(x) for x in out_arr.tolist() if int(x) >= 0], time.perf_counter() - t0, {
         "pool": int(len(cand_arr)),
         "candidate_pool_size": int(len(cand_arr)),
@@ -685,9 +702,16 @@ def confidence_adaptive_rr_seeds(
         "c2_before": int(stats[2]),
         "c2_after": int(stats[3]),
         "swaps_accepted": int(stats[4]),
+        "swap_discordant": [n10, n01],
+        "swap_p_value": swap_p_val,
+        "swap_validation": "independent_bank3_paired_test",
         "sigma_lower": float(bounds[0]),
         "sigma_upper": float(bounds[1]),
         "approx_ratio": float(bounds[2]),
+        "pool_approx_ratio": float(bounds[2]),
+        "certified_within_pool": cert,
+        "certified_globally": False,
+        "certificate_scope": "candidate_pool",
         "certified": cert,
         "stopped_by": "certified" if cert else "cap_reached",
         "swap_confidence": float(bounds[4]),

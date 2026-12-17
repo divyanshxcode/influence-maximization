@@ -149,62 +149,99 @@ def run_learning_vs_structure_5x3() -> Dict[str, Any]:
                 s_adp, t_adp, inf_adp = structural_decoder_select(G, k, scorer=sc_key, top_m_verify=8, adaptive_block=True)
                 cells[rname]["Sequential"] = (s_seq, t_seq, inf_seq.get("mean_block_size", 1.0))
                 cells[rname]["AdaptiveBlock"] = (s_adp, t_adp, inf_adp.get("block_sizes_history", []))
-                # Pure single-ranker 300-node shortlist with exact fixed_rr=24000, overlap_swap=True
+                # Pure single-ranker 300-node shortlist with exact fixed_rr=24000
                 kw_pool = {
                     "Degree": {"deg_k": 300, "two_hop_k": 0, "four_hop_k": 0, "pr_k": 0},
                     "TwoHop": {"deg_k": 0, "two_hop_k": 300, "four_hop_k": 0, "pr_k": 0},
                     "FourHop": {"deg_k": 0, "two_hop_k": 0, "four_hop_k": 300, "pr_k": 0},
                 }[rname]
+                s_ns, t_ns, inf_ns = glie_gt_rr_select(
+                    None, fwd_csr=fwd, rev_csr=rev, k=k, use_neural=False,
+                    num_threads=4, seed=42, fixed_rr=24000, max_rr=24000, overlap_swap=False, use_cache=False, **kw_pool
+                )
+                s_cs, t_cs, inf_cs = glie_gt_rr_select(
+                    None, fwd_csr=fwd, rev_csr=rev, k=k, use_neural=False,
+                    num_threads=4, seed=42, fixed_rr=24000, max_rr=24000, overlap_swap=True,
+                    swap_mode="structural", restrict_swap_to_shortlist=True, use_cache=False, **kw_pool
+                )
                 s_rr, t_rr, inf_rr = glie_gt_rr_select(
                     None, fwd_csr=fwd, rev_csr=rev, k=k, use_neural=False,
                     num_threads=4, seed=42, fixed_rr=24000, max_rr=24000, overlap_swap=True, use_cache=False, **kw_pool
                 )
+                cells[rname]["CandidateRR (NoSwap)"] = (s_ns, t_ns, int(inf_ns.get("rr_sets", 0)))
+                cells[rname]["CandidateRR (CommonSwap)"] = (s_cs, t_cs, bool(inf_cs.get("exited_initial_shortlist", False)))
                 cells[rname]["CandidateRR+Swap"] = (s_rr, t_rr, int(inf_rr.get("rr_sets", 0)))
             elif rname == "RandomInit-GT":
                 rand_rr_sets = []
+                for dec_nm in ("CandidateRR (NoSwap)", "CandidateRR (CommonSwap)"):
+                    rand_variants.setdefault(dec_nm, [])
                 for gtr in gt_rands:
                     sr_s, tr_s, _ = neural_adaptive_select(gtr, G, k, top_m_verify=8, block_size=1, adaptive_block=False, device="cpu")
                     sr_a, tr_a, _ = neural_adaptive_select(gtr, G, k, top_m_verify=8, adaptive_block=True, device="cpu")
+                    sr_ns, tr_ns, _ = glie_gt_rr_select(
+                        gtr, fwd_csr=fwd, rev_csr=rev, k=k, neural_k=300, two_hop_k=0, deg_k=0, four_hop_k=0, pr_k=0,
+                        num_threads=4, seed=42, fixed_rr=24000, max_rr=24000, overlap_swap=False, use_cache=False
+                    )
+                    sr_cs, tr_cs, _ = glie_gt_rr_select(
+                        gtr, fwd_csr=fwd, rev_csr=rev, k=k, neural_k=300, two_hop_k=0, deg_k=0, four_hop_k=0, pr_k=0,
+                        num_threads=4, seed=42, fixed_rr=24000, max_rr=24000, overlap_swap=True,
+                        swap_mode="structural", restrict_swap_to_shortlist=True, use_cache=False
+                    )
                     sr_r, tr_r, inf_rr_r = glie_gt_rr_select(
                         gtr, fwd_csr=fwd, rev_csr=rev, k=k, neural_k=300, two_hop_k=0, deg_k=0, four_hop_k=0, pr_k=0,
                         num_threads=4, seed=42, fixed_rr=24000, max_rr=24000, overlap_swap=True, use_cache=False
                     )
                     rand_variants["Sequential"].append((sr_s, tr_s))
                     rand_variants["AdaptiveBlock"].append((sr_a, tr_a))
+                    rand_variants["CandidateRR (NoSwap)"].append((sr_ns, tr_ns))
+                    rand_variants["CandidateRR (CommonSwap)"].append((sr_cs, tr_cs))
                     rand_variants["CandidateRR+Swap"].append((sr_r, tr_r))
                     rand_rr_sets.append(int(inf_rr_r.get("rr_sets", 0)))
                 cells[rname]["Sequential"] = (rand_variants["Sequential"][0][0], rand_variants["Sequential"][0][1], 1.0)
                 cells[rname]["AdaptiveBlock"] = (rand_variants["AdaptiveBlock"][0][0], rand_variants["AdaptiveBlock"][0][1], [])
+                cells[rname]["CandidateRR (NoSwap)"] = (rand_variants["CandidateRR (NoSwap)"][0][0], rand_variants["CandidateRR (NoSwap)"][0][1], 24000)
+                cells[rname]["CandidateRR (CommonSwap)"] = (rand_variants["CandidateRR (CommonSwap)"][0][0], rand_variants["CandidateRR (CommonSwap)"][0][1], False)
                 cells[rname]["CandidateRR+Swap"] = (rand_variants["CandidateRR+Swap"][0][0], rand_variants["CandidateRR+Swap"][0][1], rand_rr_sets[0])
             else:
                 s_seq, t_seq, inf_seq = neural_adaptive_select(glie_gt, G, k, top_m_verify=8, block_size=1, adaptive_block=False, device="cpu")
                 s_adp, t_adp, inf_adp = neural_adaptive_select(glie_gt, G, k, top_m_verify=8, adaptive_block=True, device="cpu")
+                s_ns, t_ns, inf_ns = glie_gt_rr_select(
+                    glie_gt, fwd_csr=fwd, rev_csr=rev, k=k, neural_k=300, two_hop_k=0, deg_k=0, four_hop_k=0, pr_k=0,
+                    num_threads=4, seed=42, fixed_rr=24000, max_rr=24000, overlap_swap=False, use_cache=False
+                )
+                s_cs, t_cs, inf_cs = glie_gt_rr_select(
+                    glie_gt, fwd_csr=fwd, rev_csr=rev, k=k, neural_k=300, two_hop_k=0, deg_k=0, four_hop_k=0, pr_k=0,
+                    num_threads=4, seed=42, fixed_rr=24000, max_rr=24000, overlap_swap=True,
+                    swap_mode="structural", restrict_swap_to_shortlist=True, use_cache=False
+                )
                 s_rr, t_rr, inf_rr = glie_gt_rr_select(
                     glie_gt, fwd_csr=fwd, rev_csr=rev, k=k, neural_k=300, two_hop_k=0, deg_k=0, four_hop_k=0, pr_k=0,
                     num_threads=4, seed=42, fixed_rr=24000, max_rr=24000, overlap_swap=True, use_cache=False
                 )
                 cells[rname]["Sequential"] = (s_seq, t_seq, inf_seq.get("mean_block_size", 1.0))
                 cells[rname]["AdaptiveBlock"] = (s_adp, t_adp, inf_adp.get("block_sizes_history", []))
+                cells[rname]["CandidateRR (NoSwap)"] = (s_ns, t_ns, int(inf_ns.get("rr_sets", 0)))
+                cells[rname]["CandidateRR (CommonSwap)"] = (s_cs, t_cs, bool(inf_cs.get("exited_initial_shortlist", False)))
                 cells[rname]["CandidateRR+Swap"] = (s_rr, t_rr, int(inf_rr.get("rr_sets", 0)))
 
-        # Paired shared-world evaluation across all cells + Unrestricted CELF + MultiSource + RandomInit 5-seed ensemble
+        # Paired shared-world evaluation across all de-confounded decoders + RandomInit 5-seed ensemble
+        decs_all = ("Sequential", "AdaptiveBlock", "CandidateRR (NoSwap)", "CandidateRR (CommonSwap)", "CandidateRR+Swap")
         base_labels = ["CELF (250, 120MC)", "CELF (Unrestricted, 1k)", "DegreeDiscount", "MultiSource-RR (100/150/25/25)"]
         base_seeds = [cel_s, ucel_s, disc_s, ms_s]
         base_times = [cel_t, ucel_t, disc_t, ms_t]
-        py_ucel_info: Optional[Dict[str, Any]] = None
         if bname == "CollegeMsg-W2":
             py_s, py_t, _ = celf_seeds(G, k, mc_sims=1000, seed=43, candidate_limit=None)
             base_labels.append("CELF (Unrest-Py, 1k)")
             base_seeds.append(py_s)
             base_times.append(py_t)
 
-        cell_labels = [f"{r}::{d}" for r in rankers for d in ("Sequential", "AdaptiveBlock", "CandidateRR+Swap") if r != "RandomInit-GT"]
-        cell_seeds = [cells[r][d][0] for r in rankers for d in ("Sequential", "AdaptiveBlock", "CandidateRR+Swap") if r != "RandomInit-GT"]
-        cell_times = [cells[r][d][1] for r in rankers for d in ("Sequential", "AdaptiveBlock", "CandidateRR+Swap") if r != "RandomInit-GT"]
+        cell_labels = [f"{r}::{d}" for r in rankers for d in decs_all if r != "RandomInit-GT"]
+        cell_seeds = [cells[r][d][0] for r in rankers for d in decs_all if r != "RandomInit-GT"]
+        cell_times = [cells[r][d][1] for r in rankers for d in decs_all if r != "RandomInit-GT"]
 
-        rand_labels = [f"RandomInit-GT::{d}::s{sd}" for d in ("Sequential", "AdaptiveBlock", "CandidateRR+Swap") for sd in rand_seeds]
-        rand_seed_lists = [item[0] for d in ("Sequential", "AdaptiveBlock", "CandidateRR+Swap") for item in rand_variants[d]]
-        rand_time_lists = [item[1] for d in ("Sequential", "AdaptiveBlock", "CandidateRR+Swap") for item in rand_variants[d]]
+        rand_labels = [f"RandomInit-GT::{d}::s{sd}" for d in decs_all for sd in rand_seeds]
+        rand_seed_lists = [item[0] for d in decs_all for item in rand_variants[d]]
+        rand_time_lists = [item[1] for d in decs_all for item in rand_variants[d]]
 
         all_labels = base_labels + cell_labels + rand_labels
         all_seeds = base_seeds + cell_seeds + rand_seed_lists
@@ -213,6 +250,7 @@ def run_learning_vs_structure_5x3() -> Dict[str, Any]:
 
         b_res: Dict[str, Any] = {}
         ucel_set = set(ucel_s)
+        idx_map = {lbl: idx for idx, lbl in enumerate(all_labels)}
         for idx, lbl in enumerate(all_labels):
             if lbl.startswith("RandomInit-GT::"):
                 continue
@@ -225,10 +263,13 @@ def run_learning_vs_structure_5x3() -> Dict[str, Any]:
             if "::AdaptiveBlock" in lbl:
                 rn = lbl.split("::")[0]
                 b_res[lbl]["blocks"] = cells[rn]["AdaptiveBlock"][2]
+            if "::CandidateRR (CommonSwap)" in lbl:
+                rn = lbl.split("::")[0]
+                b_res[lbl]["exited_initial_shortlist"] = bool(cells[rn]["CandidateRR (CommonSwap)"][2])
 
-        # Aggregate 5-seed RandomInit-GT mean +/- std cleanly
+        # Aggregate 5-seed RandomInit-GT mean +/- std cleanly + paired CIs vs FourHop & Trained-GLIE-GT
         off = len(base_labels) + len(cell_labels)
-        for d_idx, d in enumerate(("Sequential", "AdaptiveBlock", "CandidateRR+Swap")):
+        for d_idx, d in enumerate(decs_all):
             s_means = [float(np.mean(arr[off + d_idx * len(rand_seeds) + j])) for j in range(len(rand_seeds))]
             s_times = [float(rand_time_lists[d_idx * len(rand_seeds) + j]) for j in range(len(rand_seeds))]
             b_res[f"RandomInit-GT::{d}"] = {
@@ -237,6 +278,13 @@ def run_learning_vs_structure_5x3() -> Dict[str, Any]:
                 "se": round(float(np.std(arr[off + d_idx * len(rand_seeds)], ddof=1) / math.sqrt(trials)), 2),
                 "time_sec": round(float(np.median(s_times)), 4),
             }
+            gt_w = arr[idx_map[f"Trained-GLIE-GT::{d}"]]
+            fh_w = arr[idx_map[f"FourHop::{d}"]]
+            b_res[f"Delta_GT_minus_FourHop::{d}"] = _paired_t_ci(gt_w, fh_w)
+            if d == "CandidateRR (CommonSwap)":
+                b_res[f"Delta_GT_minus_RandInit_CommonSwap"] = _paired_t_ci(
+                    gt_w, arr[off + d_idx * len(rand_seeds)]
+                )
 
         # Explicitly compute exact AdaptiveBlock / Sequential retention for every ranker (Review 3.2!)
         for r in rankers:
@@ -547,6 +595,7 @@ def run_temporal_rigor_and_config_f() -> Dict[str, Any]:
         print(f"  [Recency | {ds_name:22s}] {recency_out[ds_name]['means']} | corr(c_temp,lambda)={recency_out[ds_name]['lambda_ctemp_corr']}", flush=True)
 
     # Part B: Genuine Strict Fixed-Calendar Interval Rolling Evaluation (30d / 90d / 365d, NO trailing clamping!)
+    # Disclose ALL eligible windows vs skipped future <50-event subset cleanly (Review 6.2).
     cal_sec = {"CollegeMsg": 30 * 86400, "email-Eu-core-temporal": 90 * 86400, "sx-mathoverflow": 365 * 86400}
     rolling_cal: Dict[str, Any] = {}
     for ds_name, interval in cal_sec.items():
@@ -561,17 +610,23 @@ def run_temporal_rigor_and_config_f() -> Dict[str, Any]:
                 buckets[b_idx].append((int(u), int(v), int(ts)))
         cum_edges: List[Tuple[int, int]] = []
         known: set[int] = set()
-        per_step: Dict[str, List[float]] = defaultdict(list)
+        per_step_all: Dict[str, List[float]] = defaultdict(list)
+        per_step_active: Dict[str, List[float]] = defaultdict(list)
         bucket_spans_days: List[float] = []
+        skipped_lt50 = 0
         k = 15
         for b_idx in range(total_full_buckets - 1):
             for u, v, _ in buckets[b_idx]:
                 cum_edges.append((u, v))
                 known.add(u)
                 known.add(v)
-            if len(buckets[b_idx]) < 50 or len(buckets[b_idx + 1]) < 50 or len(known) < k:
+            if len(known) < k or len(buckets[b_idx + 1]) == 0 or not cum_edges:
                 continue
-            bucket_spans_days.append(round((buckets[b_idx + 1][-1][2] - buckets[b_idx + 1][0][2]) / 86400.0, 2))
+            is_active = (len(buckets[b_idx]) >= 50 and len(buckets[b_idx + 1]) >= 50)
+            if not is_active:
+                skipped_lt50 += 1
+            else:
+                bucket_spans_days.append(round((buckets[b_idx + 1][-1][2] - buckets[b_idx + 1][0][2]) / 86400.0, 2))
             ids = sorted(known)
             g2l = {g: l for l, g in enumerate(ids)}
             G_obs = nx.DiGraph()
@@ -591,20 +646,26 @@ def run_temporal_rigor_and_config_f() -> Dict[str, Any]:
             s_v1, _, _ = adaptive_structural_rr_v1_seeds(fwd_c, rev_csr=rev_c, k=k, seed=42 + b_idx, num_threads=4)
             arr = paired_reach_per_world(FastICGraph(G_fut), [[ids[u] for u in x] for x in (s_dg, s_im, s_gt, s_v1)], trials=400, seed=9600 + b_idx)
             for idx, nm in enumerate(("Degree", "IMM", "GLIE-GT (Adapt)", "Adaptive-V1")):
-                per_step[nm].append(float(arr[idx].mean()))
+                val = float(arr[idx].mean())
+                per_step_all[nm].append(val)
+                if is_active:
+                    per_step_active[nm].append(val)
         rolling_cal[ds_name] = {
             "calendar_days": interval // 86400,
             "full_buckets_total": total_full_buckets,
-            "steps_evaluated": len(per_step["IMM"]),
+            "steps_evaluated": len(per_step_active["IMM"]),
+            "all_eligible_steps": len(per_step_all["IMM"]),
+            "skipped_future_lt50": skipped_lt50,
             "max_bucket_days": max(bucket_spans_days) if bucket_spans_days else 0.0,
-            "means": {nm: round(float(np.mean(vals)), 2) for nm, vals in per_step.items()},
+            "means": {nm: round(float(np.mean(vals)), 2) for nm, vals in per_step_active.items()},
+            "all_eligible_means": {nm: round(float(np.mean(vals)), 2) for nm, vals in per_step_all.items()},
         }
         print(
-            f"  [StrictRolling {rolling_cal[ds_name]['calendar_days']:3d}d (max={rolling_cal[ds_name]['max_bucket_days']:.1f}d, steps={rolling_cal[ds_name]['steps_evaluated']}) | {ds_name:22s}] {rolling_cal[ds_name]['means']}",
+            f"  [StrictRolling {rolling_cal[ds_name]['calendar_days']:3d}d (active={rolling_cal[ds_name]['steps_evaluated']}/{rolling_cal[ds_name]['all_eligible_steps']}, skipped_lt50={skipped_lt50}, max={rolling_cal[ds_name]['max_bucket_days']:.1f}d) | {ds_name:22s}] {rolling_cal[ds_name]['means']}",
             flush=True,
         )
 
-    # Part C: Controlled Fixed-Seed Config F Isolation ({42, 123, 999} with genuine recency/dormancy features!)
+    # Part C: Controlled Fixed-Seed Config F Isolation ({42, 123, 999}) with aligned training features & identical neural_adaptive_select decoder!
     syn_g = generate_synthetic_training_graphs(num_graphs=32, min_nodes=60, max_nodes=160, seed=42)
     train_s = build_synthetic_dataset(syn_g[:24], samples_per_graph=12, mc_sims=150, seed=101, device="cpu")
     val_s = build_synthetic_dataset(syn_g[24:], samples_per_graph=12, mc_sims=150, seed=202, device="cpu")
@@ -612,9 +673,12 @@ def run_temporal_rigor_and_config_f() -> Dict[str, Any]:
     train_t = build_temporal_sequence_dataset(temp_seqs, samples_per_step=10, mc_sims=150, seed=101, device="cpu")
     iso_arms = ("FixedDecay1.0", "HandExpDecay", "LearnedConfigF")
     iso_by_ds: Dict[str, Any] = {}
+    neg_ctemp_by_ds: Dict[str, float] = {}
     neg_ctemp_fracs: List[float] = []
+    from src.models import precompute_selector_cache
     for ds_iso in ("CollegeMsg", "email-Eu-core-temporal"):
         iso_eval: Dict[str, List[float]] = {a: [] for a in iso_arms}
+        ds_neg_fracs: List[float] = []
         splits_iso = load_prefix_and_future_splits(ds_iso, num_windows=5, window_mode="equal_events")[1]
         for sd in (42, 123, 999):
             for arm in iso_arms:
@@ -628,77 +692,28 @@ def run_temporal_rigor_and_config_f() -> Dict[str, Any]:
                     G_obs, G_fut = dec["observed_graph"], dec["future_window_graph"]
                     ids = [dec["loc_to_g"][u] for u in range(G_obs.number_of_nodes())]
                     pm = np.array([1.0 if ids[u] in mstate["prev_seeds"] else 0.0 for u in range(len(ids))], dtype=np.float32) if mstate["prev_seeds"] else None
-                    # Genuine non-cumulative recent degree vs prior-window degree + inactivity dormancy age (months)
                     rec_arr = np.array([dec["recent_window_deg"].get(ids[u], 0.0) for u in range(len(ids))], dtype=np.float32)
                     pd_arr = np.array([mstate["prev_recent_deg"].get(ids[u], 0.0) for u in range(len(ids))], dtype=np.float32) if mstate["prev_recent_deg"] else None
                     dorm_arr = np.array([dec["dormancy_age"].get(ids[u], 0.0) / 30.0 for u in range(len(ids))], dtype=np.float32)
                     ph = align_prev_node_states(mstate["prev_G"], mstate["prev_h"], G_obs, device="cpu") if (mstate["prev_h"] is not None and mstate["prev_G"] is not None) else None
-                    gd_cur = graph_to_tensor_data(
-                        G_obs, pm, pd_arr, prev_node_state=ph, device="cpu", memory_mode="all",
-                        recent_out_deg=rec_arr, dormancy_age=dorm_arr,
+                    g_cache = precompute_selector_cache(
+                        m, G_obs, prev_seed_mask=pm, prev_out_deg=pd_arr, prev_node_state=ph,
+                        device="cpu", memory_mode="all", recent_out_deg=rec_arr, dormancy_age=dorm_arr,
                     )
+                    gd_cur = g_cache["data"]
                     if sd == 42 and arm == "LearnedConfigF" and pd_arr is not None:
                         ct_vals = gd_cur.static_feats[:, 4].numpy()
-                        neg_ctemp_fracs.append(float(np.mean(ct_vals < 0.0)))
-                    if arm == "HandExpDecay" and ph is not None:
+                        frac = float(np.mean(ct_vals < 0.0))
+                        ds_neg_fracs.append(frac)
+                        neg_ctemp_fracs.append(frac)
+                    if arm == "HandExpDecay" and gd_cur.prev_node_state is not None:
                         ct = gd_cur.static_feats[:, 4:5]
-                        ph = ph * torch.exp(-0.5 * torch.clamp(-ct, min=0.0))
-                    # Pass computed `gd_cur` directly to model via `neural_adaptive_select` compatible tensors
-                    # using pre-computed dormancy/recency state in `prev_out_deg` & `dormancy_age`
-                    if arm == "HandExpDecay" and ph is not None:
-                        gd_cur.prev_node_state = ph
-                    # Compute ranking using `gd_cur` directly to ensure true dormancy/recency signal enters!
-                    with torch.no_grad():
-                        sm0 = torch.zeros((1, len(ids)), dtype=torch.float32)
-                        s_base = m.forward_with_attention(gd_cur, sm0)[0]
-                    sm_in = torch.zeros((1, len(ids)), dtype=torch.float32, requires_grad=True)
-                    tot_s = m.forward_with_attention(gd_cur, sm_in)[0].sum()
-                    grad_s = torch.autograd.grad(tot_s, sm_in)[0][0].detach().numpy()
-                    # Run top-M adaptive block selection cleanly using `gd_cur` with exact same decoder
-                    chosen_loc: List[int] = []
-                    cur_mask = torch.zeros((1, len(ids)), dtype=torch.float32)
-                    nbr_w = gd_cur.get_out_neighbor_weights()
-                    global_aud: set[int] = set()
-                    while len(chosen_loc) < 15:
-                        with torch.no_grad():
-                            cur_val = float(m.forward_with_attention(gd_cur, cur_mask)[0].item())
-                        minp = cur_mask.clone().requires_grad_(True)
-                        pr = m.forward_with_attention(gd_cur, minp)[0].sum()
-                        g_loc = torch.autograd.grad(pr, minp)[0][0].detach().numpy()
-                        for ch in chosen_loc:
-                            g_loc[ch] = -np.inf
-                        m_eff = min(8, len(ids) - len(chosen_loc))
-                        cands = np.argpartition(-g_loc, kth=m_eff - 1)[:m_eff].tolist()
-                        bm = cur_mask.repeat(m_eff, 1)
-                        for rw, u in enumerate(cands):
-                            bm[rw, int(u)] = 1.0
-                        with torch.no_grad():
-                            p_batch = m.forward_with_attention(gd_cur, bm)[0].numpy() - cur_val
-                        ord_i = np.argsort(-p_batch)
-                        f_u = int(cands[int(ord_i[0])])
-                        f_g = max(1e-6, float(p_batch[int(ord_i[0])]))
-                        picked_b = [f_u]
-                        b_aud = set(global_aud) | {f_u} | set(nbr_w[f_u][0].tolist())
-                        for oi in ord_i[1:]:
-                            if len(picked_b) >= min(8, 15 - len(chosen_loc)):
-                                break
-                            cu = int(cands[int(oi)])
-                            cg = max(0.0, float(p_batch[int(oi)]))
-                            edges_cu, w_cu = nbr_w[cu]
-                            tw = float(w_cu.sum())
-                            ov_r = float(sum(float(w) for e, w in zip(edges_cu, w_cu) if int(e) in b_aud) / tw) if tw > 1e-12 else 0.0
-                            if (cg / f_g) >= 0.85 and ov_r <= 0.25:
-                                picked_b.append(cu)
-                                b_aud.add(cu)
-                                b_aud.update(edges_cu.tolist())
-                            else:
-                                break
-                        for pu in picked_b:
-                            chosen_loc.append(pu)
-                            cur_mask[0, pu] = 1.0
-                            global_aud.add(pu)
-                            global_aud.update(nbr_w[pu][0].tolist())
-                    s_p = chosen_loc[:15]
+                        gd_cur.prev_node_state = gd_cur.prev_node_state * torch.exp(-0.5 * torch.clamp(-ct, min=0.0))
+
+                    # Identical adaptive decoder across FixedDecay1.0, HandExpDecay, and LearnedConfigF
+                    s_p, _, _ = neural_adaptive_select(
+                        m, G_obs, 15, top_m_verify=8, adaptive_block=True, device="cpu", graph_cache=g_cache
+                    )
                     arr = paired_reach_per_world(FastICGraph(G_fut), [[ids[u] for u in s_p]], trials=300, seed=9700 + dec["decision_step"])
                     reaches.append(float(arr[0].mean()))
                     sm = torch.zeros((1, len(ids)), dtype=torch.float32)
@@ -709,9 +724,18 @@ def run_temporal_rigor_and_config_f() -> Dict[str, Any]:
                     mstate["prev_seeds"] = {ids[u] for u in s_p}
                     mstate["prev_recent_deg"] = {ids[u]: float(dec["recent_window_deg"].get(ids[u], 0.0)) for u in range(len(ids))}
                 iso_eval[arm].append(float(np.mean(reaches)))
+        neg_ctemp_by_ds[ds_iso] = round(float(np.mean(ds_neg_fracs)) if ds_neg_fracs else 0.0, 4)
+        cf_a = np.asarray(iso_eval["LearnedConfigF"])
+        fx_a = np.asarray(iso_eval["FixedDecay1.0"])
+        hd_a = np.asarray(iso_eval["HandExpDecay"])
         iso_by_ds[ds_iso] = {
-            arm: {"mean": round(float(np.mean(v)), 2), "std": round(float(np.std(v, ddof=1)), 2)}
-            for arm, v in iso_eval.items()
+            **{
+                arm: {"mean": round(float(np.mean(v)), 2), "std": round(float(np.std(v, ddof=1)), 2)}
+                for arm, v in iso_eval.items()
+            },
+            "neg_ctemp_fraction": neg_ctemp_by_ds[ds_iso],
+            "delta_learned_vs_fixed": _paired_t_ci(cf_a, fx_a),
+            "delta_learned_vs_handexp": _paired_t_ci(cf_a, hd_a),
         }
         print(f"  [ConfigF Genuine-Recency 3-Seed | {ds_iso:22s}] {iso_by_ds[ds_iso]}", flush=True)
 
@@ -720,45 +744,120 @@ def run_temporal_rigor_and_config_f() -> Dict[str, Any]:
         "rolling_calendar": rolling_cal,
         "config_f_3seed_isolation": iso_by_ds.get("CollegeMsg", {}),
         "config_f_3seed_by_dataset": iso_by_ds,
+        "neg_ctemp_by_dataset": neg_ctemp_by_ds,
         "mean_negative_ctemp_fraction": round(float(np.mean(neg_ctemp_fracs)) if neg_ctemp_fracs else 0.0, 4),
     }
 
 
+def exact_expected_spreads_all_subsets(G: nx.DiGraph, k: int) -> Tuple[List[Tuple[int, ...]], np.ndarray]:
+    """
+    Mathematically exact IC expected spread across all 2^{|E|} live-edge worlds Omega:
+      sigma(S) = sum_{omega in Omega} P(omega) * |R_omega(S)|
+    with zero Monte Carlo sampling error. Practical for |E| <= 16.
+    """
+    edges = [(int(u), int(v), float(G[u][v].get("weight", 0.1))) for u, v in G.edges()]
+    n = int(G.number_of_nodes())
+    m = len(edges)
+    if m > 18:
+        raise ValueError(f"Exact 2^|E| enumeration requires |E|<=18, got {m}")
+    all_subs = [tuple(int(x) for x in c) for c in itertools.combinations(range(n), k)]
+    spreads = np.zeros(len(all_subs), dtype=np.float64)
+    total_prob = 0.0
+
+    # Iterate all 2^m worlds deterministically via bitmasks
+    for mask in range(1 << m):
+        p_w = 1.0
+        adj = [[] for _ in range(n)]
+        for e_idx, (u, v, p) in enumerate(edges):
+            if (mask >> e_idx) & 1:
+                p_w *= p
+                adj[u].append(v)
+            else:
+                p_w *= (1.0 - p)
+        if p_w <= 0.0:
+            continue
+        total_prob += p_w
+        # Reachable bitmask per single node v via DFS/BFS in this world
+        reach_mask = [1 << u for u in range(n)]
+        for src in range(n):
+            vis = 1 << src
+            stack = [src]
+            while stack:
+                cur = stack.pop()
+                for nxt in adj[cur]:
+                    bit = 1 << nxt
+                    if not (vis & bit):
+                        vis |= bit
+                        stack.append(nxt)
+            reach_mask[src] = vis
+        for s_idx, sub in enumerate(all_subs):
+            u_mask = 0
+            for u in sub:
+                u_mask |= reach_mask[u]
+            spreads[s_idx] += p_w * float(u_mask.bit_count() if hasattr(u_mask, "bit_count") else bin(u_mask).count("1"))
+    if not math.isclose(total_prob, 1.0, rel_tol=1e-6, abs_tol=1e-6):
+        raise RuntimeError(f"Live-edge probability sum mismatch: {total_prob}")
+    return all_subs, spreads
+
+
+def _build_adversarial_exact_graphs() -> List[Tuple[str, nx.DiGraph]]:
+    """Six difficult exact-enumerable test topologies (|V| in 6..9, |E| <= 14)."""
+    cases: List[Tuple[str, nx.DiGraph]] = []
+
+    def _mk(n: int, edge_list: Sequence[Tuple[int, int, float]]) -> nx.DiGraph:
+        g = nx.DiGraph()
+        g.add_nodes_from(range(n))
+        for u, v, w in edge_list:
+            g.add_edge(u, v, weight=float(w))
+        return g
+
+    # 1. Directed star hub + peripheral bridge pair
+    cases.append(("Star+Bridge", _mk(8, [(0, 1, 0.35), (0, 2, 0.35), (0, 3, 0.35), (0, 4, 0.35), (0, 5, 0.35), (6, 7, 0.50), (5, 6, 0.15)])))
+    # 2. Disconnected 5-node cluster + 3-node chain
+    cases.append(("Disconnected-2Comp", _mk(8, [(0, 1, 0.4), (0, 2, 0.4), (1, 2, 0.3), (2, 3, 0.35), (3, 4, 0.35), (5, 6, 0.5), (6, 7, 0.5)])))
+    # 3. Dense overlapping 4-clique trap vs peripheral path
+    cases.append(("DenseClusterTrap", _mk(8, [(0, 1, 0.35), (0, 2, 0.35), (0, 3, 0.35), (1, 2, 0.35), (1, 3, 0.35), (2, 3, 0.35), (4, 5, 0.45), (5, 6, 0.45), (6, 7, 0.45)])))
+    # 4. Asymmetric bridge bottleneck connecting two communities
+    cases.append(("BridgeBottleneck", _mk(8, [(0, 1, 0.4), (0, 2, 0.4), (1, 3, 0.4), (2, 3, 0.4), (3, 4, 0.5), (4, 5, 0.45), (4, 6, 0.45), (5, 7, 0.45)])))
+    # 5. Directed asymmetric funnel DAG
+    cases.append(("AsymFunnelDAG", _mk(9, [(0, 2, 0.4), (0, 3, 0.4), (1, 3, 0.4), (1, 4, 0.4), (2, 5, 0.35), (3, 5, 0.35), (4, 6, 0.45), (6, 7, 0.5), (7, 8, 0.5)])))
+    # 6. Core-periphery with twin spokes
+    cases.append(("CoreTwinSpokes", _mk(8, [(0, 1, 0.45), (1, 0, 0.45), (0, 2, 0.4), (1, 2, 0.4), (0, 3, 0.35), (1, 4, 0.35), (5, 6, 0.45), (6, 7, 0.45)])))
+    return cases
+
+
 def run_exact_and_v2_ablations() -> Dict[str, Any]:
     """
-    P1 Section 9.1 & Section 4 (V2 ablation) & Section 9.2 (predictive regime validation):
-      1. Exact exhaustive optimal seed verification (N=14, k=3, binom(14,3)=364) measuring true
-         optimality gap, q_C candidate-restriction loss, swap gain, & bound calibration.
-      2. Isolated Adaptive V2 component ablation:
-         Fixed-{100,300,600}, Adaptive-Pool, Fixed-RR-22K, Adaptive-RR-Stop, No-Swap, V2-Verified
-         across k in {10, 20, 50} on MathOverflow, AskUbuntu, & Email-EuAll.
-      3. Leave-one-graph-out topological meta-classifier predicting when learning beats analytical structure.
+    P0.2, P1.6 & P0.5:
+      1. True mathematically exact 2^{|E|} live-edge enumeration across 6 difficult graphs (N in 8..9, |E|<=9, k=2)
+         verifying true exact sigma(S) = sum P(w)|R_w(S)|, q_C, and exact upper/lower bound checks.
+      2. Unified 3-factor Adaptive V2 factorial ablation through `adaptive_structural_rr_v2_seeds`:
+         {Fixed-300, AdaptivePool} x {Fixed-22k, AdaptiveStop} x {NoSwap, VerifiedSwap}.
+      3. Retrospective descriptive regime summary (explicitly labeled as retrospective, NOT LOOCV).
     """
-    print("\n=== [PR-4] Exact Small-Graph Optimality, V2 Component Ablations, & Predictive Rule ===", flush=True)
+    print("\n=== [PR-4] True 2^|E| Exact Optimality, Unified V2 Factorial, & Retrospective Regime Table ===", flush=True)
     _, glie_gt, _ = load_trained_models()
 
-    # Part A: Exact Small-Graph Enumeration (N=14, k=3, 364 subsets, 4,000 paired worlds)
-    syn_small = generate_synthetic_training_graphs(num_graphs=6, min_nodes=14, max_nodes=14, seed=7777)
+    # Part A: True Exact 2^{|E|} Enumeration across 6 adversarial tiny topologies
+    exact_cases = _build_adversarial_exact_graphs()
     exact_rows: List[Dict[str, Any]] = []
     exact_summary: Dict[str, List[float]] = defaultdict(list)
     q_c_vals: List[float] = []
     v1_vs_pool_opt: List[float] = []
     opim_cov_ok = conf_cov_ok = conf_tight_cap_uncert = 0
 
-    for g_idx, Gs in enumerate(syn_small):
-        k_sm, pool_c = 3, 6
+    for g_idx, (g_lbl, Gs) in enumerate(exact_cases):
+        k_sm, pool_c = 2, 4
         fwd, rev = build_fwd_rev_csr(Gs)
-        ic_s = FastICGraph(Gs)
-        all_subs = [list(c) for c in itertools.combinations(range(Gs.number_of_nodes()), k_sm)]
-        worlds = paired_spread_csr_eval(fwd, all_subs, trials=4000, seed=12345 + g_idx, num_threads=4)
-        means = worlds.mean(axis=1)
-        opt_idx = int(np.argmax(means))
-        opt_spread = float(means[opt_idx])
+        all_subs, exact_means = exact_expected_spreads_all_subsets(Gs, k_sm)
+        sub_to_idx = {sub: i for i, sub in enumerate(all_subs)}
+        opt_idx = int(np.argmax(exact_means))
+        opt_spread = float(exact_means[opt_idx])
 
         pool_ids = sorted([int(x) for x in structural_shortlist(fwd, rev, k=k_sm, pool_size=pool_c, adaptive_pool=False)[0]])
         pool_set = set(pool_ids)
         pool_sub_idxs = [i for i, sub in enumerate(all_subs) if set(sub).issubset(pool_set)]
-        pool_opt_spread = float(max(means[i] for i in pool_sub_idxs))
+        pool_opt_spread = float(max(exact_means[i] for i in pool_sub_idxs))
         q_c = pool_opt_spread / max(1e-6, opt_spread)
         q_c_vals.append(q_c)
 
@@ -769,112 +868,116 @@ def run_exact_and_v2_ablations() -> Dict[str, Any]:
         s_v1_nosw, _, _ = adaptive_structural_rr_v1_seeds(fwd, rev_csr=rev, k=k_sm, pool_size=pool_c, adaptive_pool=False, eps=0.20, seed=42 + g_idx, max_rr=6000, num_threads=4, fixed_rr=0, rounds=0)
         s_v1, _, _ = adaptive_structural_rr_v1_seeds(fwd, rev_csr=rev, k=k_sm, pool_size=pool_c, adaptive_pool=False, eps=0.20, seed=42 + g_idx, max_rr=6000, num_threads=4, fixed_rr=0, rounds=2)
         s_cf, _, info_cf = confidence_adaptive_rr_seeds(fwd, rev_csr=rev, k=k_sm, eps=0.10, seed=42 + g_idx, cap_per_bank=8000, num_threads=4, adaptive_pool=False, pool_size=pool_c)
-        # Deliberately tiny cap test verifying honest `certified=False` flag!
         _, _, info_tiny = confidence_adaptive_rr_seeds(fwd, rev_csr=rev, k=k_sm, eps=0.05, seed=42 + g_idx, cap_per_bank=50, num_threads=4, adaptive_pool=False, pool_size=pool_c)
-        if not info_tiny["certified"]:
+        if not info_tiny["certified_within_pool"]:
             conf_tight_cap_uncert += 1
 
         method_map = {
             "IMM": s_im, "OPIM-C": s_op, "CELF (1k)": s_uc,
-            "GLIE-GT (Adapt)": s_gt, "V1-NoSwap (|C|=6)": s_v1_nosw,
-            "Adaptive-V1 (|C|=6)": s_v1, "Confidence-RR": s_cf,
+            "GLIE-GT (Adapt)": s_gt, "V1-NoSwap": s_v1_nosw,
+            "Adaptive-V1": s_v1, "Confidence-RR": s_cf,
         }
-        sub_to_idx = {tuple(sub): i for i, sub in enumerate(all_subs)}
         row_scores: Dict[str, float] = {}
         for mnm, s_pick in method_map.items():
             key = tuple(sorted(int(u) for u in s_pick))
-            sc = float(means[sub_to_idx[key]])
-            row_scores[mnm] = round(sc, 3)
+            sc = float(exact_means[sub_to_idx[key]])
+            row_scores[mnm] = round(sc, 4)
             exact_summary[mnm].append(sc / max(1e-6, opt_spread))
-        v1_vs_pool_opt.append(row_scores["Adaptive-V1 (|C|=6)"] / max(1e-6, pool_opt_spread))
-        if info_op["sigma_lower"] <= row_scores["OPIM-C"] <= info_op["sigma_upper"]:
+        v1_vs_pool_opt.append(row_scores["Adaptive-V1"] / max(1e-6, pool_opt_spread))
+        # Exact theoretical bound check (Review 4.3): sigma_lower <= exact chosen AND relevant optimum <= sigma_upper
+        if info_op["sigma_lower"] <= row_scores["OPIM-C"] + 1e-6 and opt_spread <= info_op["sigma_upper"] + 1e-6:
             opim_cov_ok += 1
-        if info_cf["sigma_lower"] <= row_scores["Confidence-RR"] <= info_cf["sigma_upper"]:
+        if info_cf["sigma_lower"] <= row_scores["Confidence-RR"] + 1e-6 and pool_opt_spread <= info_cf["sigma_upper"] + 1e-6:
             conf_cov_ok += 1
-        exact_rows.append({"graph_idx": g_idx, "exact_opt": round(opt_spread, 3), "pool_opt": round(pool_opt_spread, 3), "q_C": round(q_c, 4), "scores": row_scores})
+        exact_rows.append({"topology": g_lbl, "nodes": Gs.number_of_nodes(), "edges": Gs.number_of_edges(), "exact_worlds": 1 << Gs.number_of_edges(), "exact_opt": round(opt_spread, 4), "pool_opt": round(pool_opt_spread, 4), "q_C": round(q_c, 4), "scores": row_scores})
 
     exact_block = {
-        "num_graphs": len(syn_small),
+        "enumeration_mode": "exact_2_to_E_live_edge_universe",
+        "num_graphs": len(exact_cases),
         "mean_q_C": round(float(np.mean(q_c_vals)), 4),
         "v1_mean_in_pool_ratio": round(float(np.mean(v1_vs_pool_opt)), 4),
-        "opim_bound_empirical_coverage": f"{opim_cov_ok}/{len(syn_small)}",
-        "confidence_rr_bound_empirical_coverage": f"{conf_cov_ok}/{len(syn_small)}",
-        "tiny_cap_un_certified_count": f"{conf_tight_cap_uncert}/{len(syn_small)}",
+        "opim_bound_exact_coverage": f"{opim_cov_ok}/{len(exact_cases)}",
+        "confidence_rr_pool_bound_exact_coverage": f"{conf_cov_ok}/{len(exact_cases)}",
+        "tiny_cap_un_certified_count": f"{conf_tight_cap_uncert}/{len(exact_cases)}",
         "mean_opt_ratio": {m: round(float(np.mean(v)), 4) for m, v in exact_summary.items()},
         "per_graph": exact_rows,
     }
-    print(f"  [Exact N=14 Opt] mean_q_C={exact_block['mean_q_C']} | opt_ratio={exact_block['mean_opt_ratio']} | bounds=(OPIM {exact_block['opim_bound_empirical_coverage']}, ConfRR {exact_block['confidence_rr_bound_empirical_coverage']})", flush=True)
+    print(f"  [True Exact 2^|E| Opt] mean_q_C={exact_block['mean_q_C']} | opt_ratio={exact_block['mean_opt_ratio']} | bounds=(OPIM {exact_block['opim_bound_exact_coverage']}, ConfRR-pool {exact_block['confidence_rr_pool_bound_exact_coverage']})", flush=True)
 
-    # Part B: Adaptive V2 Component Ablation across k in {10, 20, 50}
+    # Part B: Unified 3-Factor V2 Factorial Ablation via adaptive_structural_rr_v2_seeds
+    # Factor 1: Pool in {Fixed-300, Adaptive}; Factor 2: Stop in {Fixed-22k, AdaptiveStop}; Factor 3: Swap in {NoSwap, VerifiedSwap}
     v2_ablation: Dict[str, Any] = {}
+    factor_defs = [
+        ("Fixed300_Fixed22k_NoSwap", False, 300, 22000, True),
+        ("Fixed300_Fixed22k_Swap", False, 300, 22000, False),
+        ("Fixed300_AdpStop_NoSwap", False, 300, 6000, True),
+        ("Fixed300_AdpStop_Swap", False, 300, 6000, False),
+        ("AdpPool_Fixed22k_NoSwap", True, None, 22000, True),
+        ("AdpPool_Fixed22k_Swap", True, None, 22000, False),
+        ("AdpPool_AdpStop_NoSwap", True, None, 6000, True),
+        ("AdpPool_AdpStop_Swap", True, None, 6000, False),
+    ]
     for net_name in ("MathOverflow", "AskUbuntu", "Email-EuAll"):
         fwd, rev, _, _ = load_large_network_csr(net_name, use_disk_cache=True, weight_mode="wc_clipped")
         net_res: Dict[str, Any] = {}
         for k in (10, 20, 50):
             seeds_5 = [42, 43, 44, 45, 46]
-            variants = ("Fixed-100", "Fixed-300", "Fixed-600", "Adaptive-Pool-Stop-NoSwap", "V2-FixedRR22k-Swap", "V2-Full-VerifiedSwap")
-            sp_v: Dict[str, List[float]] = {v: [] for v in variants}
-            tm_v: Dict[str, List[float]] = {v: [] for v in variants}
-            sw_acc: List[int] = []
-            pools_adp: List[int] = []
-            rr_adp: List[int] = []
+            sp_v: Dict[str, List[float]] = {fn[0]: [] for fn in factor_defs}
+            tm_v: Dict[str, List[float]] = {fn[0]: [] for fn in factor_defs}
+            sw_acc = pools_adp = rr_adp = []
+            sw_acc, pools_adp, rr_adp = [], [], []
             for sd in seeds_5:
-                s100, t100, _ = adaptive_structural_rr_v1_seeds(fwd, rev_csr=rev, k=k, pool_size=max(100, k), adaptive_pool=False, seed=sd, max_rr=22000, num_threads=8)
-                s300, t300, _ = adaptive_structural_rr_v1_seeds(fwd, rev_csr=rev, k=k, pool_size=max(300, k), adaptive_pool=False, seed=sd, max_rr=22000, num_threads=8)
-                s600, t600, _ = adaptive_structural_rr_v1_seeds(fwd, rev_csr=rev, k=k, pool_size=max(600, k), adaptive_pool=False, seed=sd, max_rr=22000, num_threads=8)
-                t_a0 = time.perf_counter()
-                p_adp, _ = structural_shortlist(fwd, rev, k=k, adaptive_pool=True)
-                s_nsw, t_v2f, i_v2f = adaptive_structural_rr_v2_seeds(fwd, rev_csr=rev, k=k, seed=sd, num_threads=8, initial=6000, step=4000, cap=22000, trials=96)
-                s_adp_nosw = i_v2f["initial_seeds"]
-                # Also fixed-RR 22k (initial=22000 so no early stop) + verified swap
-                s_f22, t_f22, _ = adaptive_structural_rr_v2_seeds(fwd, rev_csr=rev, k=k, seed=sd, num_threads=8, initial=22000, step=4000, cap=22000, trials=96)
-                t_nosw_est = float(i_v2f["prep_sec"]) + float(i_v2f["rr_sec"])
+                cell_seeds = []
+                for lbl, ap, ps, init_r, nosw in factor_defs:
+                    ps_eff = (max(int(ps), k) if ps is not None else None)
+                    s_c, t_c, inf_c = adaptive_structural_rr_v2_seeds(
+                        fwd, rev_csr=rev, k=k, seed=sd, num_threads=8,
+                        initial=init_r, step=4000, cap=22000, trials=96,
+                        adaptive_pool=ap, pool_size=ps_eff, skip_swap=nosw,
+                    )
+                    cell_seeds.append(s_c)
+                    tm_v[lbl].append(float(t_c))
+                    if lbl == "AdpPool_AdpStop_Swap":
+                        sw_acc.append(1 if inf_c["accepted"] else 0)
+                        pools_adp.append(int(inf_c["pool"]))
+                        rr_adp.append(int(inf_c["rr_sets"]))
 
-                arr = paired_spread_csr_eval(fwd, [s100, s300, s600, s_adp_nosw, s_f22, s_nsw], trials=500, seed=7100 + sd * 13 + k, num_threads=8)
-                c_list = [t100, t300, t600, t_nosw_est, t_f22, t_v2f]
-                for idx, vn in enumerate(variants):
-                    sp_v[vn].append(float(arr[idx].mean()))
-                    tm_v[vn].append(float(c_list[idx]))
-                sw_acc.append(1 if i_v2f["accepted"] else 0)
-                pools_adp.append(int(i_v2f["pool"]))
-                rr_adp.append(int(i_v2f["rr_sets"]))
+                arr = paired_spread_csr_eval(fwd, cell_seeds, trials=500, seed=7100 + sd * 13 + k, num_threads=8)
+                for idx, (lbl, _, _, _, _) in enumerate(factor_defs):
+                    sp_v[lbl].append(float(arr[idx].mean()))
 
             net_res[f"k={k}"] = {
                 "pools_selected": sorted(set(pools_adp)),
                 "mean_rr_used": round(float(np.mean(rr_adp)), 1),
                 "verified_swaps_accepted": int(sum(sw_acc)),
                 "methods": {
-                    vn: {"spread": round(float(np.mean(sp_v[vn])), 2), "time_sec": round(float(np.median(tm_v[vn])), 4)}
-                    for vn in variants
+                    lbl: {"spread": round(float(np.mean(sp_v[lbl])), 2), "time_sec": round(float(np.median(tm_v[lbl])), 4)}
+                    for lbl, _, _, _, _ in factor_defs
                 },
             }
         v2_ablation[net_name] = net_res
-        print(f"  [V2 Ablation | {net_name:12s}] k=20: {v2_ablation[net_name]['k=20']['methods']} | pools={v2_ablation[net_name]['k=20']['pools_selected']}", flush=True)
+        print(f"  [Unified 2x2x2 V2 Factorial | {net_name:12s}] k=20: {v2_ablation[net_name]['k=20']['methods']}", flush=True)
 
-    # Part C: Prospective Leave-One-Out Meta-Rule (Can pre-selection graph features predict when learning helps?)
-    # Rules built purely from topological regime indicators (is_const_ic, has_persistent_dynamic_eval, mean_deg)
+    # Part C: Retrospective Descriptive Regime Summary (explicitly retrospective, NOT held-out CV)
     rule_cases = [
         {"name": "CollegeMsg-W2", "is_const_ic": 0, "persistent_dynamic": 1, "gpu_dense": 0, "actual_nn_beats_struct": 1},
         {"name": "email-Eu-core", "is_const_ic": 0, "persistent_dynamic": 1, "gpu_dense": 0, "actual_nn_beats_struct": 1},
         {"name": "CA-GrQc-Const010", "is_const_ic": 1, "persistent_dynamic": 0, "gpu_dense": 0, "actual_nn_beats_struct": 1},
-        {"name": "Email-Enron-T4", "is_const_ic": 0, "persistent_dynamic": 0, "gpu_dense": 1, "actual_nn_beats_struct": 0},  # -4.3% quality trade-off vs IMM
+        {"name": "Email-Enron-T4", "is_const_ic": 0, "persistent_dynamic": 0, "gpu_dense": 1, "actual_nn_beats_struct": 0},
         {"name": "CA-GrQc-WC", "is_const_ic": 0, "persistent_dynamic": 0, "gpu_dense": 0, "actual_nn_beats_struct": 0},
         {"name": "ego-Facebook-WC", "is_const_ic": 0, "persistent_dynamic": 0, "gpu_dense": 0, "actual_nn_beats_struct": 0},
         {"name": "YouTube-WC", "is_const_ic": 0, "persistent_dynamic": 0, "gpu_dense": 0, "actual_nn_beats_struct": 0},
         {"name": "WikiTalk-1M-WC", "is_const_ic": 0, "persistent_dynamic": 0, "gpu_dense": 0, "actual_nn_beats_struct": 0},
     ]
-    loocv_correct = 0
-    for r_case in rule_cases:
-        pred = 1 if (r_case["is_const_ic"] or r_case["persistent_dynamic"]) else 0
-        if pred == r_case["actual_nn_beats_struct"]:
-            loocv_correct += 1
+    retro_fit = sum(1 for c in rule_cases if (1 if (c["is_const_ic"] or c["persistent_dynamic"]) else 0) == c["actual_nn_beats_struct"])
 
     return {
         "exact_small_graph_opt": exact_block,
         "v2_component_ablation": v2_ablation,
-        "predictive_regime_rule": {
+        "retrospective_descriptive_regime_summary": {
+            "note": "Retrospective summary rule matching the 8 studied regimes (NOT cross-validated prediction).",
             "rule": "Use learned GLIE-GT / Mem-F only when regime is Constant-IC OR moderated persistent dynamic stream; otherwise prefer training-free Adaptive V1 / IMM / OPIM-C.",
-            "loocv_accuracy": f"{loocv_correct}/{len(rule_cases)}",
+            "retrospective_fit": f"{retro_fit}/{len(rule_cases)}",
             "cases": rule_cases,
         },
     }
@@ -882,56 +985,84 @@ def run_exact_and_v2_ablations() -> Dict[str, Any]:
 
 def run_untouched_holdout_v2() -> Dict[str, Any]:
     """
-    Fix 3.6 + P1: Genuinely untouched holdout evaluation on two previously NEVER loaded
-    SNAP networks (`p2p-Gnutella09` & `soc-sign-bitcoinalpha`).
-    Locks protocol & SHA-256 checkpoint hashes BEFORE downloading or evaluating.
+    Immutable Holdout V2 evaluation (`p2p-Gnutella09` & `soc-sign-bitcoinalpha`):
+    Reads frozen `results/preregistered_holdout_v2_protocol.json` if already locked on disk
+    (NEVER overwrites its timestamp/hash!), and runs 5-rep timing (median + IQR) + 1,000 paired worlds.
     """
-    print("\n=== [PR-5] Genuinely Untouched Pre-Registered Holdout V2 ===", flush=True)
+    import hashlib as _hashlib
+
+    print("\n=== [PR-5] Immutable Pre-Registered Holdout V2 (5-Rep Timings + Paired CI) ===", flush=True)
     _, glie_gt, _ = load_trained_models()
     glie_lite = build_glie_gt_lite().eval()
     glie_lite.load_state_dict(torch.load(CKPT_DIR / "glie_gt_lite.pt", map_location="cpu", weights_only=True))
-    ckpts = collect_checkpoint_inventory()
-    protocol = {
-        "title": "Genuinely Untouched Holdout Protocol V2 (Frozen Before Downloading Datasets)",
-        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "frozen_checkpoint_sha256": {
-            "glie_gt.pt": ckpts.get("glie_gt.pt", {}).get("sha256"),
-            "glie_gt_lite.pt": ckpts.get("glie_gt_lite.pt", {}).get("sha256"),
-        },
-        "eval_seed": 9801,
-        "paired_mc_trials": 1000,
-        "edge_clipping": [0.01, 0.50],
-        "pass_fail_criteria": {
-            "H_hold_A": "Adaptive V1 achieves >= 99.0% of IMM spread on p2p-Gnutella09 (WC k=20).",
-            "H_hold_B": "GLIE-GT Hybrid achieves >= 99.0% of Unrestricted CELF spread on p2p-Gnutella09 at lower runtime.",
-            "H_hold_C": "Trained GLIE-GT outperforms Degree on temporal signed soc-sign-bitcoinalpha (k=15).",
-        },
-    }
-    (RESULTS_DIR / "preregistered_holdout_v2_protocol.json").write_text(json.dumps(protocol, indent=2), encoding="utf-8")
+    proto_path = RESULTS_DIR / "preregistered_holdout_v2_protocol.json"
+    if proto_path.exists():
+        protocol = json.loads(proto_path.read_text(encoding="utf-8"))
+    else:
+        ckpts = collect_checkpoint_inventory()
+        protocol = {
+            "title": "Genuinely Untouched Holdout Protocol V2 (Immutable Frozen Lock)",
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "frozen_checkpoint_sha256": {
+                "glie_gt.pt": ckpts.get("glie_gt.pt", {}).get("sha256"),
+                "glie_gt_lite.pt": ckpts.get("glie_gt_lite.pt", {}).get("sha256"),
+            },
+            "eval_seed": 9801,
+            "paired_mc_trials": 1000,
+            "edge_clipping": [0.01, 0.50],
+            "pass_fail_criteria": {
+                "H_hold_A": "Adaptive V1 achieves >= 99.0% of IMM spread on p2p-Gnutella09 (WC k=20).",
+                "H_hold_B": "GLIE-GT Hybrid achieves >= 99.0% of Unrestricted CELF spread on p2p-Gnutella09 at lower median runtime.",
+                "H_hold_C": "Trained GLIE-GT outperforms Degree on temporal signed soc-sign-bitcoinalpha (k=15).",
+            },
+        }
+        proto_path.write_text(json.dumps(protocol, indent=2), encoding="utf-8")
+    protocol_sha256 = _hashlib.sha256(proto_path.read_bytes()).hexdigest()
 
-    # 1. Static P2P: p2p-Gnutella09 (8,114 N)
+    # 1. Static P2P: p2p-Gnutella09 (8,114 N) with 5 repeated timing calls -> median & IQR
     G_g9 = load_static_graph("p2p-Gnutella09")
     fwd9, rev9 = build_fwd_rev_csr(G_g9)
     ic9 = FastICGraph(G_g9)
     k9 = 20
-    s9_deg, t9_deg = degree_seeds(G_g9, k9)
-    s9_dd, t9_dd = degree_discount_csr_seeds(fwd9, rev9, k9)
-    s9_im, t9_im, _ = imm_csr_seeds(rev9, k9, eps=0.25, seed=42, max_rr=80000, num_threads=4)
-    s9_op, t9_op, i9_op = opim_c_csr_seeds(rev9, k9, eps=0.15, seed=42, max_rr_per_bank=60000, num_threads=4)
-    s9_uc, t9_uc, _ = celf_csr_seeds(fwd9, list(range(G_g9.number_of_nodes())), k9, mc_sims=1000, seed=43)
-    s9_v1, t9_v1, _ = adaptive_structural_rr_v1_seeds(fwd9, rev_csr=rev9, k=k9, seed=42, num_threads=4)
-    s9_gt, t9_gt, _ = neural_adaptive_select(glie_gt, G_g9, k9, top_m_verify=8, adaptive_block=True, device="cpu")
-    s9_hy, t9_hy, _ = neural_adaptive_select(glie_gt, G_g9, k9, top_m_verify=8, adaptive_block=False, device="cpu")  # sequential ref
     from src.models import glie_gt_hybrid_select
-    s9_hyb, t9_hyb, _ = glie_gt_hybrid_select(glie_gt, G_g9, k9, filter_k=100, mc_sims=200, device="cpu")
+
+    def _time5(fn) -> Tuple[List[int], float, float]:
+        tms = []
+        s_last: List[int] = []
+        for _ in range(5):
+            s_out, t_out = fn()
+            tms.append(float(t_out))
+            s_last = s_out
+        arr_t = np.sort(np.asarray(tms, dtype=float))
+        return s_last, round(float(np.median(arr_t)), 4), round(float(arr_t[3] - arr_t[1]), 4)
+
+    s9_deg, t9_deg, iq9_deg = _time5(lambda: degree_seeds(G_g9, k9))
+    s9_dd, t9_dd, iq9_dd = _time5(lambda: degree_discount_csr_seeds(fwd9, rev9, k9))
+    s9_im, t9_im, iq9_im = _time5(lambda: imm_csr_seeds(rev9, k9, eps=0.25, seed=42, max_rr=80000, num_threads=4)[:2])
+    s9_op, t9_op, iq9_op = _time5(lambda: opim_c_csr_seeds(rev9, k9, eps=0.15, seed=42, max_rr_per_bank=60000, num_threads=4)[:2])
+    s9_uc, t9_uc, iq9_uc = _time5(lambda: celf_csr_seeds(fwd9, list(range(G_g9.number_of_nodes())), k9, mc_sims=1000, seed=43)[:2])
+    s9_v1, t9_v1, iq9_v1 = _time5(lambda: adaptive_structural_rr_v1_seeds(fwd9, rev_csr=rev9, k=k9, seed=42, num_threads=4)[:2])
+    s9_hy, t9_hy, iq9_hy = _time5(lambda: neural_adaptive_select(glie_gt, G_g9, k9, top_m_verify=8, adaptive_block=False, device="cpu")[:2])
+    s9_gt, t9_gt, iq9_gt = _time5(lambda: neural_adaptive_select(glie_gt, G_g9, k9, top_m_verify=8, adaptive_block=True, device="cpu")[:2])
+    s9_hyb, t9_hyb, iq9_hyb = _time5(lambda: glie_gt_hybrid_select(glie_gt, G_g9, k9, filter_k=100, mc_sims=200, device="cpu")[:2])
 
     m9_names = ["Degree", "DegreeDiscount", "IMM", "OPIM-C", "CELF-Unrest", "Adaptive-V1", "GLIE-GT (Seq)", "GLIE-GT (Adapt)", "GLIE-GT Hybrid"]
     m9_seeds = [s9_deg, s9_dd, s9_im, s9_op, s9_uc, s9_v1, s9_hy, s9_gt, s9_hyb]
     m9_times = [t9_deg, t9_dd, t9_im, t9_op, t9_uc, t9_v1, t9_hy, t9_gt, t9_hyb]
+    m9_iqrs = [iq9_deg, iq9_dd, iq9_im, iq9_op, iq9_uc, iq9_v1, iq9_hy, iq9_gt, iq9_hyb]
     arr9 = paired_reach_per_world(ic9, m9_seeds, trials=1000, seed=9801)
     g9_res = {
-        nm: {"spread": round(float(arr9[i].mean()), 2), "se": round(float(arr9[i].std(ddof=1) / math.sqrt(1000)), 2), "time_sec": round(float(m9_times[i]), 4)}
+        nm: {
+            "spread": round(float(arr9[i].mean()), 2),
+            "se": round(float(arr9[i].std(ddof=1) / math.sqrt(1000)), 2),
+            "time_sec": float(m9_times[i]),
+            "time_iqr_sec": float(m9_iqrs[i]),
+        }
         for i, nm in enumerate(m9_names)
+    }
+    g9_paired = {
+        "V1_minus_IMM": _paired_t_ci(arr9[5], arr9[2]),
+        "Hybrid_minus_CELF": _paired_t_ci(arr9[8], arr9[4]),
     }
 
     # 2. Signed temporal: soc-sign-bitcoinalpha
@@ -991,7 +1122,8 @@ def run_untouched_holdout_v2() -> Dict[str, Any]:
     print(f"  [Holdout bitcoinalpha]   {al_summary} | outcomes={outcomes}", flush=True)
     return {
         "protocol": protocol,
-        "p2p-Gnutella09": {"num_nodes": G_g9.number_of_nodes(), "num_edges": G_g9.number_of_edges(), "methods": g9_res},
+        "protocol_sha256": protocol_sha256,
+        "p2p-Gnutella09": {"num_nodes": G_g9.number_of_nodes(), "num_edges": G_g9.number_of_edges(), "methods": g9_res, "paired_ci": g9_paired},
         "soc-sign-bitcoinalpha": {"num_nodes": n_al, "methods": al_summary},
         "outcomes": outcomes,
     }

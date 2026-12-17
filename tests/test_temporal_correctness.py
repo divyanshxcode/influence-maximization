@@ -697,6 +697,88 @@ class TemporalCorrectnessTests(unittest.TestCase):
                     msg=f"Stray markdown backtick on line in {tex.name}: {line[:80]}",
                 )
 
+    def test_confidence_rr_star_graph_certificate_scope(self) -> None:
+        """
+        Regression test (Review 4.1 & 4.2):
+          On a deterministic 50-node directed star where the hub is excluded (`eligible=[1]`),
+          Confidence-RR must explicitly scope any certification to the candidate pool
+          (`certified_within_pool=True`, `certified_globally=False`, `certificate_scope="candidate_pool"`)
+          and report independent bank3 validation.
+        """
+        from src.rr_native import build_fwd_rev_csr, confidence_adaptive_rr_seeds
+
+        g = nx.DiGraph()
+        g.add_nodes_from(range(50))
+        for leaf in range(1, 50):
+            g.add_edge(0, leaf, weight=1.0)
+        fwd, rev = build_fwd_rev_csr(g)
+        seeds, _, info = confidence_adaptive_rr_seeds(
+            fwd, rev_csr=rev, k=1, eligible=[1], eps=0.15, seed=42, cap_per_bank=40000, num_threads=2, adaptive_pool=False, pool_size=1
+        )
+        self.assertEqual(seeds, [1])
+        self.assertTrue(bool(info["certified_within_pool"]))
+        self.assertFalse(bool(info["certified_globally"]))
+        self.assertEqual(info["certificate_scope"], "candidate_pool")
+        self.assertIn("independent_bank3", str(info["swap_validation"]))
+
+    def test_exact_expected_spread_live_edge_enumerator(self) -> None:
+        """Regression test (Review 4.3): exact 2^{|E|} enumeration matches closed-form tree spread."""
+        from src.peer_review_experiments import exact_expected_spreads_all_subsets
+
+        g = nx.DiGraph()
+        g.add_nodes_from(range(4))
+        g.add_edge(0, 1, weight=0.5)
+        g.add_edge(0, 2, weight=0.4)
+        g.add_edge(1, 3, weight=0.6)
+        subs, sp = exact_expected_spreads_all_subsets(g, k=2)
+        s_map = dict(zip(subs, sp.tolist()))
+        # {0, 3}: nodes 0 & 3 active + 0.5 for node 1 + 0.4 for node 2 = 2.90
+        self.assertAlmostEqual(s_map[(0, 3)], 2.90, places=6)
+        # {0, 1}: nodes 0 & 1 active + 0.4 for node 2 + 0.6 for node 3 = 3.00
+        self.assertAlmostEqual(s_map[(0, 1)], 3.00, places=6)
+
+    def test_restrict_swap_to_shortlist_and_holdout_immutability(self) -> None:
+        """
+        Regression test (Review 4.4 & 5.1):
+          1) `restrict_swap_to_shortlist=True` must guarantee `exited_initial_shortlist == False`.
+          2) `preregistered_holdout_v2_protocol.json` timestamp must remain immutable on disk.
+        """
+        import inspect
+        from src.models import glie_gt_rr_select
+        from src.peer_review_experiments import run_untouched_holdout_v2
+        from src.rr_native import build_fwd_rev_csr
+
+        g = nx.barabasi_albert_graph(60, 3, seed=11).to_directed()
+        for u, v in g.edges():
+            g[u][v]["weight"] = 0.25
+        fwd, rev = build_fwd_rev_csr(g)
+        seeds, _, info = glie_gt_rr_select(
+            None, fwd_csr=fwd, rev_csr=rev, k=6, use_neural=False, two_hop_k=20, deg_k=0, pr_k=0,
+            overlap_swap=True, swap_mode="structural", restrict_swap_to_shortlist=True, fixed_rr=1500, max_rr=1500, num_threads=2,
+        )
+        self.assertEqual(len(seeds), 6)
+        self.assertFalse(bool(info["exited_initial_shortlist"]))
+        self.assertTrue(set(seeds).issubset(set(info["shortlist"])))
+        src_hold = inspect.getsource(run_untouched_holdout_v2)
+        self.assertIn("if proto_path.exists():", src_hold)
+
+    def test_adaptive_v2_unified_factors(self) -> None:
+        """Regression test (Review 6.3): unified V2 harness supports configurable Pool x Stop x Swap."""
+        from src.rr_native import adaptive_structural_rr_v2_seeds, build_fwd_rev_csr
+
+        g = nx.barabasi_albert_graph(80, 3, seed=19).to_directed()
+        for u, v in g.edges():
+            g[u][v]["weight"] = 0.25
+        fwd, rev = build_fwd_rev_csr(g)
+        s_ns, _, info_ns = adaptive_structural_rr_v2_seeds(
+            fwd, rev_csr=rev, k=5, initial=2000, step=1000, cap=2000,
+            adaptive_pool=False, pool_size=25, skip_swap=True, num_threads=2,
+        )
+        self.assertEqual(len(s_ns), 5)
+        self.assertEqual(info_ns["pool"], 25)
+        self.assertEqual(info_ns["rr_sets"], 2000)
+        self.assertFalse(bool(info_ns["accepted"]))
+
 
 
 
