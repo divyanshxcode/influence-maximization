@@ -1,109 +1,128 @@
 {
   "exact_small_graph_opt": {
+    "enumeration_mode": "exact_2_to_E_live_edge_universe",
     "num_graphs": 6,
-    "mean_q_C": 0.9901,
-    "v1_mean_in_pool_ratio": 0.9966,
-    "opim_bound_empirical_coverage": "6/6",
-    "confidence_rr_bound_empirical_coverage": "6/6",
+    "mean_q_C": 1.0,
+    "v1_mean_in_pool_ratio": 1.0,
+    "opim_bound_exact_coverage": "6/6",
+    "confidence_rr_pool_bound_exact_coverage": "6/6",
     "tiny_cap_un_certified_count": "6/6",
     "mean_opt_ratio": {
-      "IMM": 1.0,
+      "IMM": 0.9962,
       "OPIM-C": 1.0,
       "CELF (1k)": 1.0,
-      "GLIE-GT (Adapt)": 1.0,
-      "V1-NoSwap (|C|=6)": 0.9868,
-      "Adaptive-V1 (|C|=6)": 0.9868,
-      "Confidence-RR": 0.9868
+      "GLIE-GT (Adapt)": 0.9863,
+      "V1-NoSwap": 1.0,
+      "Adaptive-V1": 1.0,
+      "Confidence-RR": 0.9962
     },
     "per_graph": [
       {
-        "graph_idx": 0,
-        "exact_opt": 8.486,
-        "pool_opt": 8.31,
-        "q_C": 0.9793,
-        "scores": {
-          "IMM": 8.486,
-          "OPIM-C": 8.486,
-          "CELF (1k)": 8.486,
-          "GLIE-GT (Adapt)": 8.486,
-          "V1-NoSwap (|C|=6)": 8.142,
-          "Adaptive-V1 (|C|=6)": 8.142,
-          "Confidence-RR": 8.142
-        }
-      },
-      {
-        "graph_idx": 1,
-        "exact_opt": 9.03,
-        "pool_opt": 8.679,
-        "q_C": 0.9611,
-        "scores": {
-          "IMM": 9.03,
-          "OPIM-C": 9.03,
-          "CELF (1k)": 9.03,
-          "GLIE-GT (Adapt)": 9.03,
-          "V1-NoSwap (|C|=6)": 8.679,
-          "Adaptive-V1 (|C|=6)": 8.679,
-          "Confidence-RR": 8.679
-        }
-      },
-      {
-        "graph_idx": 2,
-        "exact_opt": 9.278,
-        "pool_opt": 9.278,
+        "topology": "Star+Bridge",
+        "nodes": 8,
+        "edges": 7,
+        "exact_worlds": 128,
+        "exact_opt": 4.25,
+        "pool_opt": 4.25,
         "q_C": 1.0,
         "scores": {
-          "IMM": 9.278,
-          "OPIM-C": 9.278,
-          "CELF (1k)": 9.278,
-          "GLIE-GT (Adapt)": 9.278,
-          "V1-NoSwap (|C|=6)": 9.278,
-          "Adaptive-V1 (|C|=6)": 9.278,
-          "Confidence-RR": 9.278
+          "IMM": 4.25,
+          "OPIM-C": 4.25,
+          "CELF (1k)": 4.25,
+          "GLIE-GT (Adapt)": 4.25,
+          "V1-NoSwap": 4.25,
+          "Adaptive-V1": 4.25,
+          "Confidence-RR": 4.25
         }
       },
       {
-        "graph_idx": 3,
-        "exact_opt": 3.0,
-        "pool_opt": 3.0,
+        "topology": "Disconnected-2Comp",
+        "nodes": 8,
+        "edges": 7,
+        "exact_worlds": 128,
+        "exact_opt": 3.845,
+        "pool_opt": 3.845,
         "q_C": 1.0,
         "scores": {
-          "IMM": 3.0,
-          "OPIM-C": 3.0,
-          "CELF (1k)": 3.0,
-          "GLIE-GT (Adapt)": 3.0,
-          "V1-NoSwap (|C|=6)": 3.0,
-          "Adaptive-V1 (|C|=6)": 3.0,
-          "Confidence-RR": 3.0
+          "IMM": 3.845,
+          "OPIM-C": 3.845,
+          "CELF (1k)": 3.845,
+          "GLIE-GT (Adapt)": 3.845,
+          "V1-NoSwap": 3.845,
+          "Adaptive-V1": 3.845,
+          "Confidence-RR": 3.845
         }
       },
       {
-        "graph_idx": 4,
-        "exact_opt": 9.265,
-        "pool_opt": 9.265,
+        "topology": "DenseClusterTrap",
+        "nodes": 8,
+        "edges": 9,
+        "exact_worlds": 512,
+        "exact_opt": 4.0345,
+        "pool_opt": 4.0345,
         "q_C": 1.0,
         "scores": {
-          "IMM": 9.265,
-          "OPIM-C": 9.265,
-          "CELF (1k)": 9.265,
-          "GLIE-GT (Adapt)": 9.265,
-          "V1-NoSwap (|C|=6)": 9.265,
-          "Adaptive-V1 (|C|=6)": 9.265,
-          "Confidence-RR": 9.265
+          "IMM": 3.9434,
+          "OPIM-C": 4.0345,
+          "CELF (1k)": 4.0345,
+          "GLIE-GT (Adapt)": 4.0345,
+          "V1-NoSwap": 4.0345,
+          "Adaptive-V1": 4.0345,
+          "Confidence-RR": 3.9434
         }
       },
       {
-        "graph_idx": 5,
-        "exact_opt": 8.609,
-        "pool_opt": 8.609,
+        "topology": "BridgeBottleneck",
+        "nodes": 8,
+        "edges": 8,
+        "exact_worlds": 256,
+        "exact_opt": 4.1969,
+        "pool_opt": 4.1969,
         "q_C": 1.0,
         "scores": {
-          "IMM": 8.609,
-          "OPIM-C": 8.609,
-          "CELF (1k)": 8.609,
-          "GLIE-GT (Adapt)": 8.609,
-          "V1-NoSwap (|C|=6)": 8.609,
-          "Adaptive-V1 (|C|=6)": 8.609,
-          "Confidence-RR": 8.609
+          "IMM": 4.1969,
+          "OPIM-C": 4.1969,
+          "CELF (1k)": 4.1969,
+          "GLIE-GT (Adapt)": 3.8513,
+          "V1-NoSwap": 4.1969,
+          "Adaptive-V1": 4.1969,
+          "Confidence-RR": 4.1969
+        }
+      },
+      {
+        "topology": "AsymFunnelDAG",
+        "nodes": 9,
+        "edges": 9,
+        "exact_worlds": 512,
+        "exact_opt": 4.0876,
+        "pool_opt": 4.0876,
+        "q_C": 1.0,
+        "scores": {
+          "IMM": 4.0876,
+          "OPIM-C": 4.0876,
+          "CELF (1k)": 4.0876,
+          "GLIE-GT (Adapt)": 4.0876,
+          "V1-NoSwap": 4.0876,
+          "Adaptive-V1": 4.0876,
+          "Confidence-RR": 4.0876
+        }
+      },
+      {
+        "topology": "CoreTwinSpokes",
+        "nodes": 8,
+        "edges": 8,
+        "exact_worlds": 256,
+        "exact_opt": 4.118,
+        "pool_opt": 4.118,
+        "q_C": 1.0,
+        "scores": {
+          "IMM": 4.118,
+          "OPIM-C": 4.118,
+          "CELF (1k)": 4.118,
+          "GLIE-GT (Adapt)": 4.118,
+          "V1-NoSwap": 4.118,
+          "Adaptive-V1": 4.118,
+          "Confidence-RR": 4.118
         }
       }
     ]
@@ -117,29 +136,37 @@
         "mean_rr_used": 14000.0,
         "verified_swaps_accepted": 4,
         "methods": {
-          "Fixed-100": {
-            "spread": 9591.44,
-            "time_sec": 0.0954
+          "Fixed300_Fixed22k_NoSwap": {
+            "spread": 9602.15,
+            "time_sec": 0.3098
           },
-          "Fixed-300": {
-            "spread": 9592.47,
-            "time_sec": 0.1141
-          },
-          "Fixed-600": {
-            "spread": 9590.59,
-            "time_sec": 0.1277
-          },
-          "Adaptive-Pool-Stop-NoSwap": {
-            "spread": 9575.68,
-            "time_sec": 0.1983
-          },
-          "V2-FixedRR22k-Swap": {
+          "Fixed300_Fixed22k_Swap": {
             "spread": 9610.0,
-            "time_sec": 0.2973
+            "time_sec": 0.3054
           },
-          "V2-Full-VerifiedSwap": {
+          "Fixed300_AdpStop_NoSwap": {
+            "spread": 9575.68,
+            "time_sec": 0.2056
+          },
+          "Fixed300_AdpStop_Swap": {
             "spread": 9603.0,
-            "time_sec": 0.2156
+            "time_sec": 0.2256
+          },
+          "AdpPool_Fixed22k_NoSwap": {
+            "spread": 9602.15,
+            "time_sec": 0.3046
+          },
+          "AdpPool_Fixed22k_Swap": {
+            "spread": 9610.0,
+            "time_sec": 0.3023
+          },
+          "AdpPool_AdpStop_NoSwap": {
+            "spread": 9575.68,
+            "time_sec": 0.2062
+          },
+          "AdpPool_AdpStop_Swap": {
+            "spread": 9603.0,
+            "time_sec": 0.2257
           }
         }
       },
@@ -150,29 +177,37 @@
         "mean_rr_used": 18000.0,
         "verified_swaps_accepted": 4,
         "methods": {
-          "Fixed-100": {
-            "spread": 9902.64,
-            "time_sec": 0.1175
+          "Fixed300_Fixed22k_NoSwap": {
+            "spread": 9917.37,
+            "time_sec": 0.3103
           },
-          "Fixed-300": {
-            "spread": 9903.04,
-            "time_sec": 0.1435
-          },
-          "Fixed-600": {
-            "spread": 9899.32,
-            "time_sec": 0.1662
-          },
-          "Adaptive-Pool-Stop-NoSwap": {
-            "spread": 9904.49,
-            "time_sec": 0.2726
-          },
-          "V2-FixedRR22k-Swap": {
+          "Fixed300_Fixed22k_Swap": {
             "spread": 9922.83,
-            "time_sec": 0.3223
+            "time_sec": 0.3107
           },
-          "V2-Full-VerifiedSwap": {
+          "Fixed300_AdpStop_NoSwap": {
+            "spread": 9904.49,
+            "time_sec": 0.2693
+          },
+          "Fixed300_AdpStop_Swap": {
             "spread": 9929.36,
-            "time_sec": 0.2944
+            "time_sec": 0.2891
+          },
+          "AdpPool_Fixed22k_NoSwap": {
+            "spread": 9917.37,
+            "time_sec": 0.3135
+          },
+          "AdpPool_Fixed22k_Swap": {
+            "spread": 9922.83,
+            "time_sec": 0.3149
+          },
+          "AdpPool_AdpStop_NoSwap": {
+            "spread": 9904.49,
+            "time_sec": 0.269
+          },
+          "AdpPool_AdpStop_Swap": {
+            "spread": 9929.36,
+            "time_sec": 0.2832
           }
         }
       },
@@ -183,29 +218,37 @@
         "mean_rr_used": 19600.0,
         "verified_swaps_accepted": 2,
         "methods": {
-          "Fixed-100": {
-            "spread": 10485.8,
-            "time_sec": 0.1302
+          "Fixed300_Fixed22k_NoSwap": {
+            "spread": 10524.29,
+            "time_sec": 0.3141
           },
-          "Fixed-300": {
-            "spread": 10499.7,
-            "time_sec": 0.2057
-          },
-          "Fixed-600": {
-            "spread": 10509.6,
-            "time_sec": 0.2498
-          },
-          "Adaptive-Pool-Stop-NoSwap": {
-            "spread": 10515.83,
-            "time_sec": 0.2635
-          },
-          "V2-FixedRR22k-Swap": {
+          "Fixed300_Fixed22k_Swap": {
             "spread": 10525.99,
-            "time_sec": 0.319
+            "time_sec": 0.3279
           },
-          "V2-Full-VerifiedSwap": {
+          "Fixed300_AdpStop_NoSwap": {
+            "spread": 10515.83,
+            "time_sec": 0.2793
+          },
+          "Fixed300_AdpStop_Swap": {
             "spread": 10521.29,
-            "time_sec": 0.2845
+            "time_sec": 0.2927
+          },
+          "AdpPool_Fixed22k_NoSwap": {
+            "spread": 10524.29,
+            "time_sec": 0.3099
+          },
+          "AdpPool_Fixed22k_Swap": {
+            "spread": 10525.99,
+            "time_sec": 0.3264
+          },
+          "AdpPool_AdpStop_NoSwap": {
+            "spread": 10515.83,
+            "time_sec": 0.2976
+          },
+          "AdpPool_AdpStop_Swap": {
+            "spread": 10521.29,
+            "time_sec": 0.3004
           }
         }
       }
@@ -218,29 +261,37 @@
         "mean_rr_used": 19600.0,
         "verified_swaps_accepted": 1,
         "methods": {
-          "Fixed-100": {
-            "spread": 40865.62,
-            "time_sec": 0.224
-          },
-          "Fixed-300": {
-            "spread": 40901.96,
-            "time_sec": 0.2799
-          },
-          "Fixed-600": {
-            "spread": 40870.99,
-            "time_sec": 0.2718
-          },
-          "Adaptive-Pool-Stop-NoSwap": {
-            "spread": 40947.72,
-            "time_sec": 0.332
-          },
-          "V2-FixedRR22k-Swap": {
+          "Fixed300_Fixed22k_NoSwap": {
             "spread": 40955.14,
-            "time_sec": 0.3566
+            "time_sec": 0.3389
           },
-          "V2-Full-VerifiedSwap": {
+          "Fixed300_Fixed22k_Swap": {
+            "spread": 40955.14,
+            "time_sec": 0.3421
+          },
+          "Fixed300_AdpStop_NoSwap": {
+            "spread": 40947.72,
+            "time_sec": 0.3056
+          },
+          "Fixed300_AdpStop_Swap": {
             "spread": 40970.05,
-            "time_sec": 0.376
+            "time_sec": 0.3579
+          },
+          "AdpPool_Fixed22k_NoSwap": {
+            "spread": 40955.14,
+            "time_sec": 0.3329
+          },
+          "AdpPool_Fixed22k_Swap": {
+            "spread": 40955.14,
+            "time_sec": 0.336
+          },
+          "AdpPool_AdpStop_NoSwap": {
+            "spread": 40947.72,
+            "time_sec": 0.2986
+          },
+          "AdpPool_AdpStop_Swap": {
+            "spread": 40970.05,
+            "time_sec": 0.3458
           }
         }
       },
@@ -251,29 +302,37 @@
         "mean_rr_used": 19600.0,
         "verified_swaps_accepted": 1,
         "methods": {
-          "Fixed-100": {
-            "spread": 42504.43,
-            "time_sec": 0.2662
-          },
-          "Fixed-300": {
-            "spread": 42483.72,
-            "time_sec": 0.2948
-          },
-          "Fixed-600": {
-            "spread": 42535.92,
-            "time_sec": 0.3369
-          },
-          "Adaptive-Pool-Stop-NoSwap": {
-            "spread": 42549.93,
-            "time_sec": 0.3691
-          },
-          "V2-FixedRR22k-Swap": {
+          "Fixed300_Fixed22k_NoSwap": {
             "spread": 42540.97,
-            "time_sec": 0.3864
+            "time_sec": 0.3407
           },
-          "V2-Full-VerifiedSwap": {
+          "Fixed300_Fixed22k_Swap": {
+            "spread": 42540.97,
+            "time_sec": 0.3389
+          },
+          "Fixed300_AdpStop_NoSwap": {
+            "spread": 42549.93,
+            "time_sec": 0.3103
+          },
+          "Fixed300_AdpStop_Swap": {
             "spread": 42555.24,
-            "time_sec": 0.3716
+            "time_sec": 0.3552
+          },
+          "AdpPool_Fixed22k_NoSwap": {
+            "spread": 42540.97,
+            "time_sec": 0.3437
+          },
+          "AdpPool_Fixed22k_Swap": {
+            "spread": 42540.97,
+            "time_sec": 0.3406
+          },
+          "AdpPool_AdpStop_NoSwap": {
+            "spread": 42549.93,
+            "time_sec": 0.3067
+          },
+          "AdpPool_AdpStop_Swap": {
+            "spread": 42555.24,
+            "time_sec": 0.3519
           }
         }
       },
@@ -284,29 +343,37 @@
         "mean_rr_used": 21200.0,
         "verified_swaps_accepted": 0,
         "methods": {
-          "Fixed-100": {
-            "spread": 45725.28,
-            "time_sec": 0.2469
-          },
-          "Fixed-300": {
-            "spread": 45714.31,
-            "time_sec": 0.3243
-          },
-          "Fixed-600": {
-            "spread": 45713.99,
-            "time_sec": 0.34
-          },
-          "Adaptive-Pool-Stop-NoSwap": {
-            "spread": 45701.33,
-            "time_sec": 0.3425
-          },
-          "V2-FixedRR22k-Swap": {
+          "Fixed300_Fixed22k_NoSwap": {
             "spread": 45713.18,
-            "time_sec": 0.3343
+            "time_sec": 0.3354
           },
-          "V2-Full-VerifiedSwap": {
+          "Fixed300_Fixed22k_Swap": {
+            "spread": 45713.18,
+            "time_sec": 0.3338
+          },
+          "Fixed300_AdpStop_NoSwap": {
             "spread": 45701.33,
-            "time_sec": 0.3425
+            "time_sec": 0.3492
+          },
+          "Fixed300_AdpStop_Swap": {
+            "spread": 45701.33,
+            "time_sec": 0.3523
+          },
+          "AdpPool_Fixed22k_NoSwap": {
+            "spread": 45713.18,
+            "time_sec": 0.3362
+          },
+          "AdpPool_Fixed22k_Swap": {
+            "spread": 45713.18,
+            "time_sec": 0.331
+          },
+          "AdpPool_AdpStop_NoSwap": {
+            "spread": 45701.33,
+            "time_sec": 0.3454
+          },
+          "AdpPool_AdpStop_Swap": {
+            "spread": 45701.33,
+            "time_sec": 0.3533
           }
         }
       }
@@ -319,29 +386,37 @@
         "mean_rr_used": 22000.0,
         "verified_swaps_accepted": 0,
         "methods": {
-          "Fixed-100": {
-            "spread": 10267.92,
-            "time_sec": 0.0894
-          },
-          "Fixed-300": {
-            "spread": 10267.92,
-            "time_sec": 0.0933
-          },
-          "Fixed-600": {
-            "spread": 10267.92,
-            "time_sec": 0.0945
-          },
-          "Adaptive-Pool-Stop-NoSwap": {
+          "Fixed300_Fixed22k_NoSwap": {
             "spread": 10289.77,
-            "time_sec": 0.0955
+            "time_sec": 0.0912
           },
-          "V2-FixedRR22k-Swap": {
+          "Fixed300_Fixed22k_Swap": {
             "spread": 10289.77,
-            "time_sec": 0.0979
+            "time_sec": 0.1004
           },
-          "V2-Full-VerifiedSwap": {
+          "Fixed300_AdpStop_NoSwap": {
             "spread": 10289.77,
-            "time_sec": 0.1076
+            "time_sec": 0.0949
+          },
+          "Fixed300_AdpStop_Swap": {
+            "spread": 10289.77,
+            "time_sec": 0.1061
+          },
+          "AdpPool_Fixed22k_NoSwap": {
+            "spread": 10289.77,
+            "time_sec": 0.0909
+          },
+          "AdpPool_Fixed22k_Swap": {
+            "spread": 10289.77,
+            "time_sec": 0.1027
+          },
+          "AdpPool_AdpStop_NoSwap": {
+            "spread": 10289.77,
+            "time_sec": 0.0967
+          },
+          "AdpPool_AdpStop_Swap": {
+            "spread": 10289.77,
+            "time_sec": 0.1077
           }
         }
       },
@@ -352,29 +427,37 @@
         "mean_rr_used": 22000.0,
         "verified_swaps_accepted": 1,
         "methods": {
-          "Fixed-100": {
-            "spread": 11942.4,
-            "time_sec": 0.0941
-          },
-          "Fixed-300": {
-            "spread": 11949.02,
+          "Fixed300_Fixed22k_NoSwap": {
+            "spread": 11972.25,
             "time_sec": 0.0911
           },
-          "Fixed-600": {
-            "spread": 11949.02,
-            "time_sec": 0.0904
+          "Fixed300_Fixed22k_Swap": {
+            "spread": 11977.52,
+            "time_sec": 0.1026
           },
-          "Adaptive-Pool-Stop-NoSwap": {
+          "Fixed300_AdpStop_NoSwap": {
             "spread": 11972.25,
-            "time_sec": 0.0935
+            "time_sec": 0.0946
           },
-          "V2-FixedRR22k-Swap": {
+          "Fixed300_AdpStop_Swap": {
             "spread": 11977.52,
-            "time_sec": 0.0996
+            "time_sec": 0.1074
           },
-          "V2-Full-VerifiedSwap": {
+          "AdpPool_Fixed22k_NoSwap": {
+            "spread": 11972.25,
+            "time_sec": 0.091
+          },
+          "AdpPool_Fixed22k_Swap": {
             "spread": 11977.52,
-            "time_sec": 0.1042
+            "time_sec": 0.1053
+          },
+          "AdpPool_AdpStop_NoSwap": {
+            "spread": 11972.25,
+            "time_sec": 0.0967
+          },
+          "AdpPool_AdpStop_Swap": {
+            "spread": 11977.52,
+            "time_sec": 0.1102
           }
         }
       },
@@ -385,37 +468,46 @@
         "mean_rr_used": 22000.0,
         "verified_swaps_accepted": 2,
         "methods": {
-          "Fixed-100": {
-            "spread": 15110.06,
-            "time_sec": 0.0901
-          },
-          "Fixed-300": {
-            "spread": 14899.1,
-            "time_sec": 0.0907
-          },
-          "Fixed-600": {
-            "spread": 14833.57,
-            "time_sec": 0.0888
-          },
-          "Adaptive-Pool-Stop-NoSwap": {
+          "Fixed300_Fixed22k_NoSwap": {
             "spread": 14884.81,
-            "time_sec": 0.0921
+            "time_sec": 0.0918
           },
-          "V2-FixedRR22k-Swap": {
+          "Fixed300_Fixed22k_Swap": {
             "spread": 14892.5,
-            "time_sec": 0.103
+            "time_sec": 0.1056
           },
-          "V2-Full-VerifiedSwap": {
+          "Fixed300_AdpStop_NoSwap": {
+            "spread": 14884.81,
+            "time_sec": 0.0949
+          },
+          "Fixed300_AdpStop_Swap": {
             "spread": 14892.5,
-            "time_sec": 0.1074
+            "time_sec": 0.1103
+          },
+          "AdpPool_Fixed22k_NoSwap": {
+            "spread": 14884.81,
+            "time_sec": 0.0934
+          },
+          "AdpPool_Fixed22k_Swap": {
+            "spread": 14892.5,
+            "time_sec": 0.1082
+          },
+          "AdpPool_AdpStop_NoSwap": {
+            "spread": 14884.81,
+            "time_sec": 0.0979
+          },
+          "AdpPool_AdpStop_Swap": {
+            "spread": 14892.5,
+            "time_sec": 0.1109
           }
         }
       }
     }
   },
-  "predictive_regime_rule": {
+  "retrospective_descriptive_regime_summary": {
+    "note": "Retrospective summary rule matching the 8 studied regimes (NOT cross-validated prediction).",
     "rule": "Use learned GLIE-GT / Mem-F only when regime is Constant-IC OR moderated persistent dynamic stream; otherwise prefer training-free Adaptive V1 / IMM / OPIM-C.",
-    "loocv_accuracy": "8/8",
+    "retrospective_fit": "8/8",
     "cases": [
       {
         "name": "CollegeMsg-W2",

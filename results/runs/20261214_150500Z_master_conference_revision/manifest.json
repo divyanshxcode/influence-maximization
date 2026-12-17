@@ -4,7 +4,7 @@
   "created_utc": "2026-12-14T15:01:25.375490+00:00",
   "timestamp_unix": 1797246777.036064,
   "git": {
-    "commit": "d210816499e6c5d20675550b04e910d4d177baeb",
+    "commit": "2f36b792e38b0bfe01b55b1e7b5faae33eb667e3",
     "dirty": false
   },
   "hardware": {
@@ -384,6 +384,7 @@
     "cuda_gpu_timings.json",
     "cuda_gpu_timings_v2.json",
     "exact_and_v2_ablations.json",
+    "external_and_real_cascade.json",
     "factorial_2x2_verdict.json",
     "fairness_extension.json",
     "hop_analysis.json",
@@ -405,8 +406,7 @@
     "unclipped_and_multibudget_rr.json",
     "unseen_frozen_eval.json",
     "unseen_untouched_holdout_v2.json",
-    "win_loss_dissection.json",
-    "external_and_real_cascade.json"
+    "win_loss_dissection.json"
   ],
   "artifact_provenance": {
     "adaptive_hybrid_lite_distill.json": {
@@ -521,7 +521,7 @@
     "learning_vs_structure_5x3.json": {
       "status": "fresh",
       "source": "results/learning_vs_structure_5x3.json",
-      "note": "Controlled 5x3 Learning-vs-Structure attribution crossing 5 rankers x 3 decoders across 4 benchmarks (Review 5.3)"
+      "note": "De-confounded 5x4 Learning-vs-Structure attribution (NoSwap + CommonSwap with restrict_swap_to_shortlist=True, 0 shortlist exits) + Unrestricted 1k CELF"
     },
     "unclipped_and_multibudget_rr.json": {
       "status": "fresh",
@@ -531,17 +531,22 @@
     "temporal_rigor_config_f.json": {
       "status": "fresh",
       "source": "results/temporal_rigor_config_f.json",
-      "note": "Non-neural recency baselines vs Config F, dormancy correlation, predetermined rolling calendar intervals (30d/90d/365d), and 3-seed Config F isolation (Review 6.A-6.D)"
+      "note": "Aligned Config F training/inference dormancy features via shared neural_adaptive_select decoder + rolling calendar skipped_lt50=0 disclosure"
     },
     "external_and_real_cascade.json": {
       "status": "fresh",
       "source": "results/external_and_real_cascade.json",
-      "note": "Official tangj90/OPIM (SIGMOD18), SNAP Higgs Twitter real RT cascades, ToupleGDD DeepWalk-10ep, and CA-GrQc Const-0.10 diagnostic"
+      "note": "Official tangj90/OPIM 3-eps Pareto curve, 5-split (40..80%) SNAP Higgs temporal reachability replay, 3-seed DeepWalkNeg CIs, and CA-GrQc Const-0.10 MMR causal intervention"
     },
     "unseen_untouched_holdout_v2.json": {
       "status": "fresh",
       "source": "results/unseen_untouched_holdout_v2.json",
-      "note": "Refreshed against committed Eq. (6) OPIM-C rr_solver.cpp on p2p-Gnutella09 and soc-sign-bitcoinalpha (H_hold_A=True, H_hold_B=False, H_hold_C=False)"
+      "note": "Immutable pre-registered holdout V2 with 5-rep median & IQR timings on p2p-Gnutella09 and soc-sign-bitcoinalpha"
+    },
+    "exact_and_v2_ablations.json": {
+      "status": "fresh",
+      "source": "results/exact_and_v2_ablations.json",
+      "note": "Exact 2^{|E|} live-edge enumeration (6 topologies, 0 MC error, 6/6 OPIM & Conf-RR pool bounds), unified 2x2x2 V2 factorial, and retrospective_descriptive_regime_summary"
     }
   },
   "artifact_hashes": {
@@ -553,29 +558,44 @@
     "causal_bridge_validation.json": "d7b54991ea3ede9cad43f7416764ccdb4b49bcb7fe300912b5dfa96d4c0a6442",
     "cuda_gpu_timings.json": "6b9e94d9961298800925044086aa6f8f031723fa6ee5a43c6ddbd2899c289fa1",
     "cuda_gpu_timings_v2.json": "f6f8edd357d095b0dcd4add1d308637686961083f145630db1f053d8c7cdda54",
-    "exact_and_v2_ablations.json": "50e1c38587eab7953904c45ced789b491046931fc1c14949f1a725ebe9078366",
+    "exact_and_v2_ablations.json": "eb746dcbe524ddbc31b6acef25f8a8f77bc919135c1252464730a978da23ccf7",
+    "external_and_real_cascade.json": "5e84f8babd609066f8564b6ad31fef343f31dc6aede1e211e2cc4788c64b144c",
     "factorial_2x2_verdict.json": "80a55197696fdb5b3c731f38f4160fcadf85b305b40806cccbb1a15299fafbe7",
     "fairness_extension.json": "dd3b6c5bbb06aff72a11b5860a2da627ee8181ffc792d90c346b6883c78bf546",
     "hop_analysis.json": "80cb7241b5c5a265ba89a127d6de5d0bc52b120be0d9804c7701ca8ac9d62781",
     "large_network_rr_benchmark.json": "f3335cc71b81269a415b9000cad694c82f01424590f75dd5467467797b77be27",
-    "learning_vs_structure_5x3.json": "de653808915353acd9fa910fac30da118cc59d06759936be64f15fcc758ce44d",
+    "learning_vs_structure_5x3.json": "dadf6b877f6e98d5e28f401e3be5dfb34a4c342273053b370ebbe483926597dc",
     "matched_benchmarks.json": "af10346a37316cbe2e86be06293577e6b45c2e7b002552b0eb6bc49b894a901a",
     "memory_af_and_5seed.json": "a194f35aface05f75011a747ceb9b7533b04a53026ee27bfd159a175bf17cae4",
     "multi_checkpoint_variance.json": "be66dbc6a7701de6efadad80959c199b08027f5d96c23cb39dc63187f9b35d18",
-    "preregistered_holdout_v2_protocol.json": "60bafb0060a3d4741f78aa14bd8b105b87ac5245bafdc1d51543066b711f9b42",
+    "preregistered_holdout_v2_protocol.json": "c5b24a231826b6ea375c6a1ab69f329ee2e7dae8e272cc1a047ca8d8ad5ee134",
     "preregistered_unseen_hypotheses.json": "efb73192626136ac74f8fea6151edd725938a8ccd2d19e2a3228e914c806cb48",
     "prospective_dynamic.json": "30b0aa79f3ba3b97f3c5d8a67e17164f8b6718a65e9bf9cd048490dc0a89ea76",
     "residual_and_regime_check.json": "d8880ed2c01ec6a5300d17a8e9f8bc661851352fb8c66986b39547be81278a22",
     "sweeps_and_rss.json": "032df3466670369130db6a5bf26ff8db413aa8ade1a52cafa2cc2f0079639589",
-    "temporal_rigor_config_f.json": "c9beedae766c021d22e9c89cf8efaca43f85eb435fb2f7d74ff93598243e22e2",
+    "temporal_rigor_config_f.json": "29c2931d2300b5e1ffddeb86925bcd565e0adc6a8e64cb6bdfd405e43930aaa9",
     "three_changes_results.json": "7391935ad0c1ce6b4e2efa5e95a640e31994028a0bfa00e1847a74c1bed2d1c6",
     "touplegdd_finetuned_results.json": "0c429661e4b95c78ff7160e643807839d0de3412076f42ce7e325cec3ff72d20",
     "touplegdd_results.json": "331f4f247d5536cddfa0d214f2ab643904cb26f32adf016099dd5b1c878b004c",
     "training_meta.json": "79bac9a2cc13bb14d2e95339b9432dd72a2918a3fd1900700077d52cc5a877bc",
     "unclipped_and_multibudget_rr.json": "b13e4315cb9f027d8bc6cc50ba19b8c56e4038da4d7a78748d4e1fba40f990cf",
     "unseen_frozen_eval.json": "43fa59d5423030e80848d7b3537692d83173cde802ba9f5284d2ed47a6c8886e",
-    "unseen_untouched_holdout_v2.json": "b7f59dcb6e27b973cefd4f7c3398ad3ff7d03f2c2f5d023c580210d31557bfb8",
-    "win_loss_dissection.json": "bf4b62d8fc3d63b89a3ea6c2df3f2b94cae10514bf2fef2eb79e9d4ecfc828b1",
-    "external_and_real_cascade.json": "a092fe90e2d58d2b17604f5620b1e2b145041ea67d5bb8bff11b111a24bf34de"
+    "unseen_untouched_holdout_v2.json": "8fe9f64ff36961da42fc8a936bc147b5eb42a6a7630ae7ad9341a1b9e233b62d",
+    "win_loss_dissection.json": "bf4b62d8fc3d63b89a3ea6c2df3f2b94cae10514bf2fef2eb79e9d4ecfc828b1"
+  },
+  "upstream_provenance": {
+    "official_opim": {
+      "upstream_repo": "https://github.com/tangj90/OPIM (OPIM1.1)",
+      "rng_note": "Upstream OPIM.cpp seeds dSFMT via time(nullptr) (1s spacing enforced on fast graphs)",
+      "source_sha256": "1f105dd8f05552958db8d210ffe3b22f1d11daca6cae82807c2de5850390a85b",
+      "binary_sha256": "782cf62e0ede537c80d48a21498105756c5eff504f2a969d6381fbeec6e05935"
+    },
+    "touplegdd": {
+      "repo": "Dtrycode/ToupleGDD",
+      "git_commit": "8ee2620c7c938ce7740698ef3247bcc43428e4fb",
+      "tripling_ckpt_sha256": "e3eba1fb887e73d45bf41eed39e701ef5303be17cac984d7075afe2211c98aac",
+      "analysis_scope": "embedding_init_sensitivity_only_not_end_to_end_retraining"
+    },
+    "requirements_txt_sha256": "bcde3642dcc32b01e10eb1196416fdc99e9c420779f72cf1df37c8b6f019ecad"
   }
 }
