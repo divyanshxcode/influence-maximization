@@ -9,7 +9,7 @@
           "IMM-8T": {
             "spread_mean": 9897.65,
             "spread_std": 29.54,
-            "time_median_sec": 0.223,
+            "time_median_sec": 0.2267,
             "ci_vs_imm": {
               "mean": 0.0,
               "ci95_low": 0.0,
@@ -25,7 +25,7 @@
           "OPIM-C-8T": {
             "spread_mean": 9673.28,
             "spread_std": 53.23,
-            "time_median_sec": 0.0304,
+            "time_median_sec": 0.0305,
             "ci_vs_imm": {
               "mean": -224.37,
               "ci95_low": -260.04,
@@ -41,7 +41,7 @@
           "DegreeDiscount": {
             "spread_mean": 9652.41,
             "spread_std": 17.19,
-            "time_median_sec": 0.2754,
+            "time_median_sec": 0.2875,
             "ci_vs_imm": {
               "mean": -245.23,
               "ci95_low": -261.38,
@@ -57,7 +57,7 @@
           "Adaptive-V1": {
             "spread_mean": 9888.2,
             "spread_std": 24.83,
-            "time_median_sec": 0.141,
+            "time_median_sec": 0.1444,
             "ci_vs_imm": {
               "mean": -9.44,
               "ci95_low": -22.48,
@@ -73,7 +73,7 @@
           "Confidence-RR": {
             "spread_mean": 9784.96,
             "spread_std": 46.2,
-            "time_median_sec": 0.0591,
+            "time_median_sec": 0.0795,
             "ci_vs_imm": {
               "mean": -112.69,
               "ci95_low": -149.01,
@@ -84,12 +84,12 @@
               "ci95_low": 80.78,
               "ci95_high": 142.58
             },
-            "mean_rr": 3000.0
+            "mean_rr": 4500.0
           },
           "4Hop-RR": {
             "spread_mean": 9877.75,
             "spread_std": 24.85,
-            "time_median_sec": 0.1283,
+            "time_median_sec": 0.1271,
             "ci_vs_imm": {
               "mean": -19.9,
               "ci95_low": -33.08,
@@ -105,7 +105,7 @@
           "GLIE-GT-RR": {
             "spread_mean": 9877.75,
             "spread_std": 24.85,
-            "time_median_sec": 0.1307,
+            "time_median_sec": 0.1304,
             "ci_vs_imm": {
               "mean": -19.9,
               "ci95_low": -33.08,
@@ -128,7 +128,7 @@
           "IMM-8T": {
             "spread_mean": 42658.96,
             "spread_std": 102.43,
-            "time_median_sec": 0.3394,
+            "time_median_sec": 0.3561,
             "ci_vs_imm": {
               "mean": 0.0,
               "ci95_low": 0.0,
@@ -144,7 +144,7 @@
           "OPIM-C-8T": {
             "spread_mean": 41433.94,
             "spread_std": 228.93,
-            "time_median_sec": 0.0528,
+            "time_median_sec": 0.0537,
             "ci_vs_imm": {
               "mean": -1225.02,
               "ci95_low": -1398.51,
@@ -160,7 +160,7 @@
           "DegreeDiscount": {
             "spread_mean": 41032.88,
             "spread_std": 87.17,
-            "time_median_sec": 0.4068,
+            "time_median_sec": 0.3697,
             "ci_vs_imm": {
               "mean": -1626.08,
               "ci95_low": -1692.58,
@@ -176,7 +176,7 @@
           "Adaptive-V1": {
             "spread_mean": 42523.1,
             "spread_std": 124.14,
-            "time_median_sec": 0.2537,
+            "time_median_sec": 0.2602,
             "ci_vs_imm": {
               "mean": -135.86,
               "ci95_low": -226.83,
@@ -192,7 +192,7 @@
           "Confidence-RR": {
             "spread_mean": 41873.72,
             "spread_std": 206.24,
-            "time_median_sec": 0.1418,
+            "time_median_sec": 0.1626,
             "ci_vs_imm": {
               "mean": -785.24,
               "ci95_low": -969.0,
@@ -203,12 +203,12 @@
               "ci95_low": 186.55,
               "ci95_high": 693.0
             },
-            "mean_rr": 3900.0
+            "mean_rr": 5850.0
           },
           "4Hop-RR": {
             "spread_mean": 42501.66,
             "spread_std": 117.53,
-            "time_median_sec": 0.1549,
+            "time_median_sec": 0.1636,
             "ci_vs_imm": {
               "mean": -157.3,
               "ci95_low": -251.62,
@@ -224,7 +224,7 @@
           "GLIE-GT-RR": {
             "spread_mean": 42501.66,
             "spread_std": 117.53,
-            "time_median_sec": 0.1543,
+            "time_median_sec": 0.1628,
             "ci_vs_imm": {
               "mean": -157.3,
               "ci95_low": -251.62,
@@ -247,7 +247,7 @@
           "IMM-8T": {
             "spread_mean": 90151.16,
             "spread_std": 122.8,
-            "time_median_sec": 0.027,
+            "time_median_sec": 0.0273,
             "ci_vs_imm": {
               "mean": 0.0,
               "ci95_low": 0.0,
@@ -263,7 +263,7 @@
           "OPIM-C-8T": {
             "spread_mean": 88704.09,
             "spread_std": 512.93,
-            "time_median_sec": 0.0068,
+            "time_median_sec": 0.0067,
             "ci_vs_imm": {
               "mean": -1447.06,
               "ci95_low": -1818.24,
@@ -279,7 +279,7 @@
           "DegreeDiscount": {
             "spread_mean": 89645.1,
             "spread_std": 102.47,
-            "time_median_sec": 0.2782,
+            "time_median_sec": 0.2635,
             "ci_vs_imm": {
               "mean": -506.06,
               "ci95_low": -576.79,
@@ -295,7 +295,7 @@
           "Adaptive-V1": {
             "spread_mean": 90006.2,
             "spread_std": 188.59,
-            "time_median_sec": 0.0842,
+            "time_median_sec": 0.0825,
             "ci_vs_imm": {
               "mean": -144.96,
               "ci95_low": -315.42,
@@ -311,7 +311,7 @@
           "Confidence-RR": {
             "spread_mean": 88734.36,
             "spread_std": 722.63,
-            "time_median_sec": 0.0794,
+            "time_median_sec": 0.0784,
             "ci_vs_imm": {
               "mean": -1416.79,
               "ci95_low": -1913.86,
@@ -322,12 +322,12 @@
               "ci95_low": -524.62,
               "ci95_high": 585.16
             },
-            "mean_rr": 3000.0
+            "mean_rr": 4500.0
           },
           "4Hop-RR": {
             "spread_mean": 89996.22,
             "spread_std": 198.93,
-            "time_median_sec": 0.0212,
+            "time_median_sec": 0.0211,
             "ci_vs_imm": {
               "mean": -154.93,
               "ci95_low": -333.1,
@@ -343,7 +343,7 @@
           "GLIE-GT-RR": {
             "spread_mean": 89996.22,
             "spread_std": 198.93,
-            "time_median_sec": 0.0219,
+            "time_median_sec": 0.0218,
             "ci_vs_imm": {
               "mean": -154.93,
               "ci95_low": -333.1,
@@ -366,7 +366,7 @@
           "IMM-8T": {
             "spread_mean": 12097.52,
             "spread_std": 96.2,
-            "time_median_sec": 0.1173,
+            "time_median_sec": 0.1146,
             "ci_vs_imm": {
               "mean": 0.0,
               "ci95_low": 0.0,
@@ -382,7 +382,7 @@
           "OPIM-C-8T": {
             "spread_mean": 11746.55,
             "spread_std": 106.47,
-            "time_median_sec": 0.0602,
+            "time_median_sec": 0.0581,
             "ci_vs_imm": {
               "mean": -350.97,
               "ci95_low": -403.82,
@@ -398,7 +398,7 @@
           "DegreeDiscount": {
             "spread_mean": 12077.94,
             "spread_std": 66.09,
-            "time_median_sec": 0.2374,
+            "time_median_sec": 0.2289,
             "ci_vs_imm": {
               "mean": -19.58,
               "ci95_low": -61.31,
@@ -414,7 +414,7 @@
           "Adaptive-V1": {
             "spread_mean": 12036.91,
             "spread_std": 136.75,
-            "time_median_sec": 0.112,
+            "time_median_sec": 0.1086,
             "ci_vs_imm": {
               "mean": -60.61,
               "ci95_low": -121.79,
@@ -428,25 +428,25 @@
             "mean_rr": 40000.0
           },
           "Confidence-RR": {
-            "spread_mean": 11833.25,
-            "spread_std": 150.36,
-            "time_median_sec": 0.1208,
+            "spread_mean": 11835.48,
+            "spread_std": 148.01,
+            "time_median_sec": 0.1323,
             "ci_vs_imm": {
-              "mean": -264.27,
-              "ci95_low": -363.6,
-              "ci95_high": -164.95
+              "mean": -262.04,
+              "ci95_low": -360.57,
+              "ci95_high": -163.52
             },
             "ci_vs_opim": {
-              "mean": 86.7,
-              "ci95_low": -27.48,
-              "ci95_high": 200.87
+              "mean": 88.93,
+              "ci95_low": -25.93,
+              "ci95_high": 203.78
             },
-            "mean_rr": 36000.0
+            "mean_rr": 54000.0
           },
           "4Hop-RR": {
             "spread_mean": 12017.81,
             "spread_std": 131.0,
-            "time_median_sec": 0.0644,
+            "time_median_sec": 0.0628,
             "ci_vs_imm": {
               "mean": -79.72,
               "ci95_low": -147.02,
@@ -462,7 +462,7 @@
           "GLIE-GT-RR": {
             "spread_mean": 12017.81,
             "spread_std": 131.0,
-            "time_median_sec": 0.0662,
+            "time_median_sec": 0.061,
             "ci_vs_imm": {
               "mean": -79.72,
               "ci95_low": -147.02,
@@ -485,7 +485,7 @@
           "IMM-8T": {
             "spread_mean": 271212.36,
             "spread_std": 176.55,
-            "time_median_sec": 20.4614,
+            "time_median_sec": 18.1804,
             "ci_vs_imm": {
               "mean": 0.0,
               "ci95_low": 0.0,
@@ -501,7 +501,7 @@
           "OPIM-C-8T": {
             "spread_mean": 269554.51,
             "spread_std": 292.1,
-            "time_median_sec": 1.9918,
+            "time_median_sec": 1.7008,
             "ci_vs_imm": {
               "mean": -1657.85,
               "ci95_low": -1864.55,
@@ -517,7 +517,7 @@
           "DegreeDiscount": {
             "spread_mean": 269159.23,
             "spread_std": 106.2,
-            "time_median_sec": 1.4546,
+            "time_median_sec": 1.3606,
             "ci_vs_imm": {
               "mean": -2053.13,
               "ci95_low": -2185.05,
@@ -533,7 +533,7 @@
           "Adaptive-V1": {
             "spread_mean": 271292.24,
             "spread_std": 359.89,
-            "time_median_sec": 8.5238,
+            "time_median_sec": 7.5966,
             "ci_vs_imm": {
               "mean": 79.88,
               "ci95_low": -286.37,
@@ -549,7 +549,7 @@
           "Confidence-RR": {
             "spread_mean": 270316.24,
             "spread_std": 537.7,
-            "time_median_sec": 2.2374,
+            "time_median_sec": 2.593,
             "ci_vs_imm": {
               "mean": -896.11,
               "ci95_low": -1484.03,
@@ -560,12 +560,12 @@
               "ci95_low": 333.37,
               "ci95_high": 1190.1
             },
-            "mean_rr": 4200.0
+            "mean_rr": 6300.0
           },
           "4Hop-RR": {
             "spread_mean": 271166.41,
             "spread_std": 355.87,
-            "time_median_sec": 7.8567,
+            "time_median_sec": 6.8991,
             "ci_vs_imm": {
               "mean": -45.95,
               "ci95_low": -484.21,
@@ -581,7 +581,7 @@
           "GLIE-GT-RR": {
             "spread_mean": 271166.41,
             "spread_std": 355.87,
-            "time_median_sec": 8.4491,
+            "time_median_sec": 6.9191,
             "ci_vs_imm": {
               "mean": -45.95,
               "ci95_low": -484.21,
@@ -606,7 +606,7 @@
           "IMM-8T": {
             "spread_mean": 7433.15,
             "spread_std": 37.74,
-            "time_median_sec": 0.0231,
+            "time_median_sec": 0.0229,
             "ci_vs_imm": {
               "mean": 0.0,
               "ci95_low": 0.0,
@@ -622,7 +622,7 @@
           "OPIM-C-8T": {
             "spread_mean": 7202.77,
             "spread_std": 99.83,
-            "time_median_sec": 0.0056,
+            "time_median_sec": 0.0055,
             "ci_vs_imm": {
               "mean": -230.38,
               "ci95_low": -310.35,
@@ -638,7 +638,7 @@
           "DegreeDiscount": {
             "spread_mean": 7458.64,
             "spread_std": 28.22,
-            "time_median_sec": 0.3093,
+            "time_median_sec": 0.2938,
             "ci_vs_imm": {
               "mean": 25.48,
               "ci95_low": 11.03,
@@ -654,7 +654,7 @@
           "Adaptive-V1": {
             "spread_mean": 7415.6,
             "spread_std": 42.07,
-            "time_median_sec": 0.03,
+            "time_median_sec": 0.0298,
             "ci_vs_imm": {
               "mean": -17.55,
               "ci95_low": -47.19,
@@ -670,7 +670,7 @@
           "Confidence-RR": {
             "spread_mean": 7309.48,
             "spread_std": 70.93,
-            "time_median_sec": 0.0245,
+            "time_median_sec": 0.027,
             "ci_vs_imm": {
               "mean": -123.68,
               "ci95_low": -171.65,
@@ -681,7 +681,7 @@
               "ci95_low": 22.72,
               "ci95_high": 190.69
             },
-            "mean_rr": 6000.0
+            "mean_rr": 9000.0
           },
           "4Hop-RR": {
             "spread_mean": 7414.19,
@@ -725,7 +725,7 @@
           "IMM-8T": {
             "spread_mean": 35299.94,
             "spread_std": 118.05,
-            "time_median_sec": 0.0222,
+            "time_median_sec": 0.0221,
             "ci_vs_imm": {
               "mean": 0.0,
               "ci95_low": 0.0,
@@ -741,7 +741,7 @@
           "OPIM-C-8T": {
             "spread_mean": 34625.08,
             "spread_std": 629.74,
-            "time_median_sec": 0.0082,
+            "time_median_sec": 0.008,
             "ci_vs_imm": {
               "mean": -674.86,
               "ci95_low": -1098.93,
@@ -757,7 +757,7 @@
           "DegreeDiscount": {
             "spread_mean": 35025.25,
             "spread_std": 130.42,
-            "time_median_sec": 0.3617,
+            "time_median_sec": 0.3619,
             "ci_vs_imm": {
               "mean": -274.69,
               "ci95_low": -322.23,
@@ -773,7 +773,7 @@
           "Adaptive-V1": {
             "spread_mean": 35250.53,
             "spread_std": 165.79,
-            "time_median_sec": 0.1189,
+            "time_median_sec": 0.1176,
             "ci_vs_imm": {
               "mean": -49.41,
               "ci95_low": -113.04,
@@ -789,7 +789,7 @@
           "Confidence-RR": {
             "spread_mean": 34933.24,
             "spread_std": 329.09,
-            "time_median_sec": 0.1166,
+            "time_median_sec": 0.1187,
             "ci_vs_imm": {
               "mean": -366.7,
               "ci95_low": -558.21,
@@ -800,7 +800,7 @@
               "ci95_low": -32.04,
               "ci95_high": 648.36
             },
-            "mean_rr": 10800.0
+            "mean_rr": 16200.0
           },
           "4Hop-RR": {
             "spread_mean": 35250.53,
@@ -821,7 +821,7 @@
           "GLIE-GT-RR": {
             "spread_mean": 35250.53,
             "spread_std": 165.79,
-            "time_median_sec": 0.0192,
+            "time_median_sec": 0.0193,
             "ci_vs_imm": {
               "mean": -49.41,
               "ci95_low": -113.04,
@@ -844,7 +844,7 @@
           "IMM-8T": {
             "spread_mean": 133814.66,
             "spread_std": 278.3,
-            "time_median_sec": 0.0099,
+            "time_median_sec": 0.0097,
             "ci_vs_imm": {
               "mean": 0.0,
               "ci95_low": 0.0,
@@ -876,7 +876,7 @@
           "DegreeDiscount": {
             "spread_mean": 133411.47,
             "spread_std": 130.04,
-            "time_median_sec": 0.2673,
+            "time_median_sec": 0.2686,
             "ci_vs_imm": {
               "mean": -403.19,
               "ci95_low": -816.58,
@@ -892,7 +892,7 @@
           "Adaptive-V1": {
             "spread_mean": 133348.49,
             "spread_std": 467.31,
-            "time_median_sec": 0.0791,
+            "time_median_sec": 0.077,
             "ci_vs_imm": {
               "mean": -466.17,
               "ci95_low": -961.78,
@@ -908,7 +908,7 @@
           "Confidence-RR": {
             "spread_mean": 132016.07,
             "spread_std": 452.05,
-            "time_median_sec": 0.0779,
+            "time_median_sec": 0.0761,
             "ci_vs_imm": {
               "mean": -1798.59,
               "ci95_low": -2539.99,
@@ -919,12 +919,12 @@
               "ci95_low": -885.05,
               "ci95_high": 2576.92
             },
-            "mean_rr": 3000.0
+            "mean_rr": 4500.0
           },
           "4Hop-RR": {
             "spread_mean": 133348.49,
             "spread_std": 467.31,
-            "time_median_sec": 0.0158,
+            "time_median_sec": 0.0156,
             "ci_vs_imm": {
               "mean": -466.17,
               "ci95_low": -961.78,
@@ -940,7 +940,7 @@
           "GLIE-GT-RR": {
             "spread_mean": 133348.49,
             "spread_std": 467.31,
-            "time_median_sec": 0.0152,
+            "time_median_sec": 0.0149,
             "ci_vs_imm": {
               "mean": -466.17,
               "ci95_low": -961.78,
@@ -963,7 +963,7 @@
           "IMM-8T": {
             "spread_mean": 10075.31,
             "spread_std": 92.5,
-            "time_median_sec": 0.0202,
+            "time_median_sec": 0.0201,
             "ci_vs_imm": {
               "mean": 0.0,
               "ci95_low": 0.0,
@@ -979,7 +979,7 @@
           "OPIM-C-8T": {
             "spread_mean": 9758.93,
             "spread_std": 237.51,
-            "time_median_sec": 0.0158,
+            "time_median_sec": 0.0153,
             "ci_vs_imm": {
               "mean": -316.38,
               "ci95_low": -488.39,
@@ -995,7 +995,7 @@
           "DegreeDiscount": {
             "spread_mean": 10080.52,
             "spread_std": 16.91,
-            "time_median_sec": 0.2253,
+            "time_median_sec": 0.2224,
             "ci_vs_imm": {
               "mean": 5.2,
               "ci95_low": -51.53,
@@ -1011,7 +1011,7 @@
           "Adaptive-V1": {
             "spread_mean": 10025.42,
             "spread_std": 68.57,
-            "time_median_sec": 0.0714,
+            "time_median_sec": 0.0708,
             "ci_vs_imm": {
               "mean": -49.89,
               "ci95_low": -106.32,
@@ -1027,7 +1027,7 @@
           "Confidence-RR": {
             "spread_mean": 9772.34,
             "spread_std": 244.46,
-            "time_median_sec": 0.0723,
+            "time_median_sec": 0.0737,
             "ci_vs_imm": {
               "mean": -302.97,
               "ci95_low": -511.09,
@@ -1038,12 +1038,12 @@
               "ci95_low": -198.53,
               "ci95_high": 225.35
             },
-            "mean_rr": 33600.0
+            "mean_rr": 50400.0
           },
           "4Hop-RR": {
             "spread_mean": 10026.22,
             "spread_std": 68.98,
-            "time_median_sec": 0.0252,
+            "time_median_sec": 0.0251,
             "ci_vs_imm": {
               "mean": -49.09,
               "ci95_low": -106.38,
@@ -1059,7 +1059,7 @@
           "GLIE-GT-RR": {
             "spread_mean": 10026.22,
             "spread_std": 68.98,
-            "time_median_sec": 0.0238,
+            "time_median_sec": 0.0239,
             "ci_vs_imm": {
               "mean": -49.09,
               "ci95_low": -106.38,
@@ -1082,7 +1082,7 @@
           "IMM-8T": {
             "spread_mean": 105751.01,
             "spread_std": 537.08,
-            "time_median_sec": 0.1715,
+            "time_median_sec": 0.1467,
             "ci_vs_imm": {
               "mean": 0.0,
               "ci95_low": 0.0,
@@ -1098,7 +1098,7 @@
           "OPIM-C-8T": {
             "spread_mean": 102670.13,
             "spread_std": 2024.17,
-            "time_median_sec": 0.0609,
+            "time_median_sec": 0.0568,
             "ci_vs_imm": {
               "mean": -3080.88,
               "ci95_low": -5308.01,
@@ -1114,7 +1114,7 @@
           "DegreeDiscount": {
             "spread_mean": 104083.6,
             "spread_std": 240.86,
-            "time_median_sec": 1.3269,
+            "time_median_sec": 1.3191,
             "ci_vs_imm": {
               "mean": -1667.41,
               "ci95_low": -2068.29,
@@ -1130,7 +1130,7 @@
           "Adaptive-V1": {
             "spread_mean": 105548.48,
             "spread_std": 443.85,
-            "time_median_sec": 0.9787,
+            "time_median_sec": 0.9216,
             "ci_vs_imm": {
               "mean": -202.53,
               "ci95_low": -671.81,
@@ -1146,7 +1146,7 @@
           "Confidence-RR": {
             "spread_mean": 103648.03,
             "spread_std": 1977.74,
-            "time_median_sec": 0.9782,
+            "time_median_sec": 0.9094,
             "ci_vs_imm": {
               "mean": -2102.98,
               "ci95_low": -4493.41,
@@ -1157,12 +1157,12 @@
               "ci95_low": -35.71,
               "ci95_high": 1991.51
             },
-            "mean_rr": 21600.0
+            "mean_rr": 32400.0
           },
           "4Hop-RR": {
             "spread_mean": 105548.48,
             "spread_std": 443.85,
-            "time_median_sec": 0.1623,
+            "time_median_sec": 0.1584,
             "ci_vs_imm": {
               "mean": -202.53,
               "ci95_low": -671.81,
@@ -1178,7 +1178,7 @@
           "GLIE-GT-RR": {
             "spread_mean": 105548.48,
             "spread_std": 443.85,
-            "time_median_sec": 0.1513,
+            "time_median_sec": 0.1416,
             "ci_vs_imm": {
               "mean": -202.53,
               "ci95_low": -671.81,
@@ -1203,7 +1203,7 @@
           "IMM-8T": {
             "spread_mean": 7786.17,
             "spread_std": 2.61,
-            "time_median_sec": 0.7156,
+            "time_median_sec": 0.6934,
             "ci_vs_imm": {
               "mean": 0.0,
               "ci95_low": 0.0,
@@ -1219,7 +1219,7 @@
           "OPIM-C-8T": {
             "spread_mean": 7784.04,
             "spread_std": 2.98,
-            "time_median_sec": 0.0536,
+            "time_median_sec": 0.0515,
             "ci_vs_imm": {
               "mean": -2.13,
               "ci95_low": -3.14,
@@ -1235,7 +1235,7 @@
           "DegreeDiscount": {
             "spread_mean": 7767.61,
             "spread_std": 2.84,
-            "time_median_sec": 0.3206,
+            "time_median_sec": 0.3076,
             "ci_vs_imm": {
               "mean": -18.56,
               "ci95_low": -19.23,
@@ -1251,7 +1251,7 @@
           "Adaptive-V1": {
             "spread_mean": 7768.65,
             "spread_std": 3.14,
-            "time_median_sec": 0.3064,
+            "time_median_sec": 0.2935,
             "ci_vs_imm": {
               "mean": -17.52,
               "ci95_low": -18.38,
@@ -1267,7 +1267,7 @@
           "Confidence-RR": {
             "spread_mean": 7767.82,
             "spread_std": 2.97,
-            "time_median_sec": 0.09,
+            "time_median_sec": 0.1217,
             "ci_vs_imm": {
               "mean": -18.35,
               "ci95_low": -19.16,
@@ -1278,12 +1278,12 @@
               "ci95_low": -16.74,
               "ci95_high": -15.69
             },
-            "mean_rr": 3000.0
+            "mean_rr": 4500.0
           },
           "4Hop-RR": {
             "spread_mean": 7768.64,
             "spread_std": 3.14,
-            "time_median_sec": 0.2915,
+            "time_median_sec": 0.28,
             "ci_vs_imm": {
               "mean": -17.53,
               "ci95_low": -18.39,
@@ -1299,7 +1299,7 @@
           "GLIE-GT-RR": {
             "spread_mean": 7768.64,
             "spread_std": 3.14,
-            "time_median_sec": 0.2911,
+            "time_median_sec": 0.2782,
             "ci_vs_imm": {
               "mean": -17.53,
               "ci95_low": -18.39,
@@ -1322,7 +1322,7 @@
           "IMM-8T": {
             "spread_mean": 23850.88,
             "spread_std": 8.42,
-            "time_median_sec": 2.8721,
+            "time_median_sec": 2.5381,
             "ci_vs_imm": {
               "mean": 0.0,
               "ci95_low": 0.0,
@@ -1338,7 +1338,7 @@
           "OPIM-C-8T": {
             "spread_mean": 23835.85,
             "spread_std": 6.63,
-            "time_median_sec": 0.3033,
+            "time_median_sec": 0.2778,
             "ci_vs_imm": {
               "mean": -15.04,
               "ci95_low": -18.99,
@@ -1354,7 +1354,7 @@
           "DegreeDiscount": {
             "spread_mean": 23817.33,
             "spread_std": 5.72,
-            "time_median_sec": 0.3969,
+            "time_median_sec": 0.3909,
             "ci_vs_imm": {
               "mean": -33.56,
               "ci95_low": -37.56,
@@ -1370,7 +1370,7 @@
           "Adaptive-V1": {
             "spread_mean": 23841.09,
             "spread_std": 13.48,
-            "time_median_sec": 0.942,
+            "time_median_sec": 0.8439,
             "ci_vs_imm": {
               "mean": -9.8,
               "ci95_low": -18.05,
@@ -1386,7 +1386,7 @@
           "Confidence-RR": {
             "spread_mean": 23819.97,
             "spread_std": 8.91,
-            "time_median_sec": 0.3094,
+            "time_median_sec": 0.3662,
             "ci_vs_imm": {
               "mean": -30.91,
               "ci95_low": -35.37,
@@ -1397,12 +1397,12 @@
               "ci95_low": -18.31,
               "ci95_high": -13.44
             },
-            "mean_rr": 5100.0
+            "mean_rr": 7650.0
           },
           "4Hop-RR": {
             "spread_mean": 23829.42,
             "spread_std": 8.56,
-            "time_median_sec": 0.8721,
+            "time_median_sec": 0.7464,
             "ci_vs_imm": {
               "mean": -21.47,
               "ci95_low": -26.57,
@@ -1418,7 +1418,7 @@
           "GLIE-GT-RR": {
             "spread_mean": 23829.42,
             "spread_std": 8.56,
-            "time_median_sec": 0.8504,
+            "time_median_sec": 0.7525,
             "ci_vs_imm": {
               "mean": -21.47,
               "ci95_low": -26.57,
@@ -1441,7 +1441,7 @@
           "IMM-8T": {
             "spread_mean": 37227.1,
             "spread_std": 17.26,
-            "time_median_sec": 1.0081,
+            "time_median_sec": 0.9279,
             "ci_vs_imm": {
               "mean": 0.0,
               "ci95_low": 0.0,
@@ -1457,7 +1457,7 @@
           "OPIM-C-8T": {
             "spread_mean": 36387.3,
             "spread_std": 365.46,
-            "time_median_sec": 0.109,
+            "time_median_sec": 0.1069,
             "ci_vs_imm": {
               "mean": -839.8,
               "ci95_low": -1299.63,
@@ -1473,7 +1473,7 @@
           "DegreeDiscount": {
             "spread_mean": 36600.42,
             "spread_std": 9.9,
-            "time_median_sec": 0.2949,
+            "time_median_sec": 0.2788,
             "ci_vs_imm": {
               "mean": -626.68,
               "ci95_low": -651.12,
@@ -1489,7 +1489,7 @@
           "Adaptive-V1": {
             "spread_mean": 37207.05,
             "spread_std": 27.81,
-            "time_median_sec": 0.4227,
+            "time_median_sec": 0.3823,
             "ci_vs_imm": {
               "mean": -20.05,
               "ci95_low": -52.16,
@@ -1505,7 +1505,7 @@
           "Confidence-RR": {
             "spread_mean": 36856.18,
             "spread_std": 341.63,
-            "time_median_sec": 0.1549,
+            "time_median_sec": 0.1781,
             "ci_vs_imm": {
               "mean": -370.92,
               "ci95_low": -808.25,
@@ -1516,12 +1516,12 @@
               "ci95_low": 82.21,
               "ci95_high": 855.56
             },
-            "mean_rr": 5400.0
+            "mean_rr": 8100.0
           },
           "4Hop-RR": {
             "spread_mean": 37152.09,
             "spread_std": 18.08,
-            "time_median_sec": 0.3492,
+            "time_median_sec": 0.3293,
             "ci_vs_imm": {
               "mean": -75.01,
               "ci95_low": -103.56,
@@ -1537,7 +1537,7 @@
           "GLIE-GT-RR": {
             "spread_mean": 37152.09,
             "spread_std": 18.08,
-            "time_median_sec": 0.3553,
+            "time_median_sec": 0.3366,
             "ci_vs_imm": {
               "mean": -75.01,
               "ci95_low": -103.56,
@@ -1560,7 +1560,7 @@
           "IMM-8T": {
             "spread_mean": 7161.15,
             "spread_std": 23.68,
-            "time_median_sec": 1.1478,
+            "time_median_sec": 1.0547,
             "ci_vs_imm": {
               "mean": 0.0,
               "ci95_low": 0.0,
@@ -1576,7 +1576,7 @@
           "OPIM-C-8T": {
             "spread_mean": 7057.86,
             "spread_std": 21.44,
-            "time_median_sec": 0.3645,
+            "time_median_sec": 0.3287,
             "ci_vs_imm": {
               "mean": -103.28,
               "ci95_low": -123.08,
@@ -1592,7 +1592,7 @@
           "DegreeDiscount": {
             "spread_mean": 7020.34,
             "spread_std": 4.37,
-            "time_median_sec": 0.2709,
+            "time_median_sec": 0.2543,
             "ci_vs_imm": {
               "mean": -140.81,
               "ci95_low": -155.39,
@@ -1608,7 +1608,7 @@
           "Adaptive-V1": {
             "spread_mean": 7189.04,
             "spread_std": 15.81,
-            "time_median_sec": 0.3613,
+            "time_median_sec": 0.3067,
             "ci_vs_imm": {
               "mean": 27.9,
               "ci95_low": 12.21,
@@ -1624,7 +1624,7 @@
           "Confidence-RR": {
             "spread_mean": 7116.8,
             "spread_std": 28.59,
-            "time_median_sec": 0.2479,
+            "time_median_sec": 0.3096,
             "ci_vs_imm": {
               "mean": -44.35,
               "ci95_low": -66.02,
@@ -1635,12 +1635,12 @@
               "ci95_low": 43.06,
               "ci95_high": 74.81
             },
-            "mean_rr": 25200.0
+            "mean_rr": 37800.0
           },
           "4Hop-RR": {
             "spread_mean": 7169.74,
             "spread_std": 21.34,
-            "time_median_sec": 0.3068,
+            "time_median_sec": 0.265,
             "ci_vs_imm": {
               "mean": 8.59,
               "ci95_low": -11.48,
@@ -1656,7 +1656,7 @@
           "GLIE-GT-RR": {
             "spread_mean": 7169.74,
             "spread_std": 21.34,
-            "time_median_sec": 0.2948,
+            "time_median_sec": 0.2636,
             "ci_vs_imm": {
               "mean": 8.59,
               "ci95_low": -11.48,
@@ -1678,14 +1678,14 @@
       "k=5": {
         "IMM-8T": {
           "spread_mean": 122.61,
-          "time_median_sec": 0.011,
+          "time_median_sec": 0.0107,
           "pool_mean": 0,
           "rr_mean": 80000.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 119.46,
-          "time_median_sec": 0.0056,
+          "time_median_sec": 0.0054,
           "pool_mean": 0,
           "rr_mean": 44800.0,
           "swaps_mean": 0
@@ -1699,21 +1699,21 @@
         },
         "Adaptive-V1": {
           "spread_mean": 119.89,
-          "time_median_sec": 0.0085,
+          "time_median_sec": 0.0083,
           "pool_mean": 300.0,
           "rr_mean": 40000.0,
           "swaps_mean": 0.0
         },
         "Confidence-RR": {
           "spread_mean": 121.48,
-          "time_median_sec": 0.0097,
+          "time_median_sec": 0.0125,
           "pool_mean": 300.0,
-          "rr_mean": 48000.0,
+          "rr_mean": 72000.0,
           "swaps_mean": 0.0
         },
         "CELF++": {
           "spread_mean": 123.54,
-          "time_median_sec": 0.2777,
+          "time_median_sec": 0.263,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
@@ -1722,42 +1722,42 @@
       "k=10": {
         "IMM-8T": {
           "spread_mean": 213.79,
-          "time_median_sec": 0.0114,
+          "time_median_sec": 0.0111,
           "pool_mean": 0,
           "rr_mean": 80000.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 203.84,
-          "time_median_sec": 0.0061,
+          "time_median_sec": 0.0057,
           "pool_mean": 0,
           "rr_mean": 32000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 204.34,
-          "time_median_sec": 0.0026,
+          "time_median_sec": 0.0025,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 211.77,
-          "time_median_sec": 0.0092,
+          "time_median_sec": 0.0083,
           "pool_mean": 300.0,
           "rr_mean": 40000.0,
           "swaps_mean": 0.0
         },
         "Confidence-RR": {
           "spread_mean": 207.95,
-          "time_median_sec": 0.0076,
+          "time_median_sec": 0.0084,
           "pool_mean": 300.0,
-          "rr_mean": 28800.0,
+          "rr_mean": 43200.0,
           "swaps_mean": 0.0
         },
         "CELF++": {
           "spread_mean": 210.59,
-          "time_median_sec": 0.2824,
+          "time_median_sec": 0.2636,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
@@ -1766,42 +1766,42 @@
       "k=20": {
         "IMM-8T": {
           "spread_mean": 359.2,
-          "time_median_sec": 0.0117,
+          "time_median_sec": 0.0111,
           "pool_mean": 0,
           "rr_mean": 80000.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 341.32,
-          "time_median_sec": 0.007,
+          "time_median_sec": 0.0065,
           "pool_mean": 0,
           "rr_mean": 25600.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 348.31,
-          "time_median_sec": 0.004,
+          "time_median_sec": 0.0038,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 357.57,
-          "time_median_sec": 0.0088,
+          "time_median_sec": 0.0083,
           "pool_mean": 300.0,
           "rr_mean": 40000.0,
           "swaps_mean": 0.2
         },
         "Confidence-RR": {
           "spread_mean": 347.55,
-          "time_median_sec": 0.0072,
+          "time_median_sec": 0.0084,
           "pool_mean": 300.0,
-          "rr_mean": 24000.0,
+          "rr_mean": 36000.0,
           "swaps_mean": 0.0
         },
         "CELF++": {
           "spread_mean": 357.33,
-          "time_median_sec": 0.2917,
+          "time_median_sec": 0.2783,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
@@ -1810,42 +1810,42 @@
       "k=50": {
         "IMM-8T": {
           "spread_mean": 666.07,
-          "time_median_sec": 0.012,
+          "time_median_sec": 0.0114,
           "pool_mean": 0,
           "rr_mean": 80000.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 621.37,
-          "time_median_sec": 0.0058,
+          "time_median_sec": 0.0055,
           "pool_mean": 0,
           "rr_mean": 20000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 646.0,
-          "time_median_sec": 0.007,
+          "time_median_sec": 0.0066,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 657.12,
-          "time_median_sec": 0.009,
+          "time_median_sec": 0.0084,
           "pool_mean": 300.0,
           "rr_mean": 40000.0,
           "swaps_mean": 0.4
         },
         "Confidence-RR": {
           "spread_mean": 644.32,
-          "time_median_sec": 0.0072,
+          "time_median_sec": 0.0083,
           "pool_mean": 300.0,
-          "rr_mean": 33600.0,
+          "rr_mean": 50400.0,
           "swaps_mean": 0.0
         },
         "CELF++": {
           "spread_mean": 665.56,
-          "time_median_sec": 0.3542,
+          "time_median_sec": 0.332,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
@@ -1854,42 +1854,42 @@
       "k=100": {
         "IMM-8T": {
           "spread_mean": 1001.19,
-          "time_median_sec": 0.0122,
+          "time_median_sec": 0.0117,
           "pool_mean": 0,
           "rr_mean": 80000.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 929.53,
-          "time_median_sec": 0.0066,
+          "time_median_sec": 0.0063,
           "pool_mean": 0,
           "rr_mean": 20000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 983.4,
-          "time_median_sec": 0.0103,
+          "time_median_sec": 0.0097,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 991.68,
-          "time_median_sec": 0.0087,
+          "time_median_sec": 0.0085,
           "pool_mean": 300.0,
           "rr_mean": 38232.6,
           "swaps_mean": 1.4
         },
         "Confidence-RR": {
           "spread_mean": 957.89,
-          "time_median_sec": 0.0067,
+          "time_median_sec": 0.008,
           "pool_mean": 300.0,
-          "rr_mean": 19200.0,
+          "rr_mean": 28800.0,
           "swaps_mean": 0.0
         },
         "CELF++": {
           "spread_mean": 998.76,
-          "time_median_sec": 0.3295,
+          "time_median_sec": 0.3158,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
@@ -1898,37 +1898,37 @@
       "k=200": {
         "IMM-8T": {
           "spread_mean": 1462.72,
-          "time_median_sec": 0.0137,
+          "time_median_sec": 0.013,
           "pool_mean": 0,
           "rr_mean": 80000.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 1346.07,
-          "time_median_sec": 0.0072,
+          "time_median_sec": 0.0068,
           "pool_mean": 0,
           "rr_mean": 20000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 1447.84,
-          "time_median_sec": 0.0169,
+          "time_median_sec": 0.0168,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 1432.08,
-          "time_median_sec": 0.0076,
+          "time_median_sec": 0.0073,
           "pool_mean": 300.0,
           "rr_mean": 28575.0,
           "swaps_mean": 1.2
         },
         "Confidence-RR": {
           "spread_mean": 1417.41,
-          "time_median_sec": 0.0066,
+          "time_median_sec": 0.0077,
           "pool_mean": 300.0,
-          "rr_mean": 24000.0,
+          "rr_mean": 36000.0,
           "swaps_mean": 0.0
         }
       }
@@ -1937,222 +1937,222 @@
       "k=5": {
         "IMM-8T": {
           "spread_mean": 9381.42,
-          "time_median_sec": 0.1104,
+          "time_median_sec": 0.1038,
           "pool_mean": 0,
           "rr_mean": 7650.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 9346.58,
-          "time_median_sec": 0.0305,
+          "time_median_sec": 0.0295,
           "pool_mean": 0,
           "rr_mean": 2000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 9308.94,
-          "time_median_sec": 0.108,
+          "time_median_sec": 0.1034,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 9381.67,
-          "time_median_sec": 0.0971,
+          "time_median_sec": 0.0907,
           "pool_mean": 300.0,
           "rr_mean": 5409.4,
           "swaps_mean": 0.6
         },
         "Confidence-RR": {
-          "spread_mean": 9381.46,
-          "time_median_sec": 0.0624,
+          "spread_mean": 9374.93,
+          "time_median_sec": 0.0799,
           "pool_mean": 300.0,
-          "rr_mean": 3000.0,
-          "swaps_mean": 0.2
+          "rr_mean": 4500.0,
+          "swaps_mean": 0.0
         }
       },
       "k=10": {
         "IMM-8T": {
           "spread_mean": 9581.29,
-          "time_median_sec": 0.1589,
+          "time_median_sec": 0.1478,
           "pool_mean": 0,
           "rr_mean": 11121.8,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 9482.91,
-          "time_median_sec": 0.0311,
+          "time_median_sec": 0.0294,
           "pool_mean": 0,
           "rr_mean": 2000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 9414.93,
-          "time_median_sec": 0.1694,
+          "time_median_sec": 0.1643,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 9598.84,
-          "time_median_sec": 0.1206,
+          "time_median_sec": 0.1105,
           "pool_mean": 300.0,
           "rr_mean": 7024.6,
           "swaps_mean": 0.6
         },
         "Confidence-RR": {
-          "spread_mean": 9567.57,
-          "time_median_sec": 0.0646,
+          "spread_mean": 9554.97,
+          "time_median_sec": 0.0798,
           "pool_mean": 300.0,
-          "rr_mean": 3000.0,
-          "swaps_mean": 0.2
+          "rr_mean": 4500.0,
+          "swaps_mean": 0.0
         }
       },
       "k=20": {
         "IMM-8T": {
           "spread_mean": 9876.85,
-          "time_median_sec": 0.2416,
+          "time_median_sec": 0.2216,
           "pool_mean": 0,
           "rr_mean": 16882.6,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 9662.94,
-          "time_median_sec": 0.0301,
+          "time_median_sec": 0.0304,
           "pool_mean": 0,
           "rr_mean": 2400.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 9636.62,
-          "time_median_sec": 0.2955,
+          "time_median_sec": 0.2876,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 9872.58,
-          "time_median_sec": 0.1511,
+          "time_median_sec": 0.1412,
           "pool_mean": 300.0,
           "rr_mean": 9410.0,
           "swaps_mean": 0.8
         },
         "Confidence-RR": {
           "spread_mean": 9779.44,
-          "time_median_sec": 0.0634,
+          "time_median_sec": 0.0801,
           "pool_mean": 300.0,
-          "rr_mean": 3000.0,
+          "rr_mean": 4500.0,
           "swaps_mean": 0.0
         }
       },
       "k=50": {
         "IMM-8T": {
           "spread_mean": 10522.67,
-          "time_median_sec": 0.4293,
+          "time_median_sec": 0.3981,
           "pool_mean": 0,
           "rr_mean": 30561.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 10239.79,
-          "time_median_sec": 0.0699,
+          "time_median_sec": 0.0647,
           "pool_mean": 0,
           "rr_mean": 5000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 10311.84,
-          "time_median_sec": 0.5445,
+          "time_median_sec": 0.5179,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 10484.04,
-          "time_median_sec": 0.203,
+          "time_median_sec": 0.197,
           "pool_mean": 300.0,
           "rr_mean": 13627.4,
           "swaps_mean": 0.6
         },
         "Confidence-RR": {
-          "spread_mean": 10378.0,
-          "time_median_sec": 0.0983,
+          "spread_mean": 10376.18,
+          "time_median_sec": 0.1351,
           "pool_mean": 300.0,
-          "rr_mean": 6000.0,
-          "swaps_mean": 0.2
+          "rr_mean": 9000.0,
+          "swaps_mean": 0.0
         }
       },
       "k=100": {
         "IMM-8T": {
           "spread_mean": 11199.29,
-          "time_median_sec": 0.6641,
+          "time_median_sec": 0.6354,
           "pool_mean": 0,
           "rr_mean": 48410.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 10890.83,
-          "time_median_sec": 0.1354,
+          "time_median_sec": 0.1278,
           "pool_mean": 0,
           "rr_mean": 10000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 10977.98,
-          "time_median_sec": 0.8177,
+          "time_median_sec": 0.8341,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 11146.62,
-          "time_median_sec": 0.2473,
+          "time_median_sec": 0.2395,
           "pool_mean": 300.0,
           "rr_mean": 16834.4,
           "swaps_mean": 0.6
         },
         "Confidence-RR": {
           "spread_mean": 11080.09,
-          "time_median_sec": 0.1809,
+          "time_median_sec": 0.2494,
           "pool_mean": 300.0,
-          "rr_mean": 12000.0,
+          "rr_mean": 18000.0,
           "swaps_mean": 0.0
         }
       },
       "k=200": {
         "IMM-8T": {
           "spread_mean": 11941.01,
-          "time_median_sec": 1.1025,
+          "time_median_sec": 1.0402,
           "pool_mean": 0,
           "rr_mean": 80000.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 11591.5,
-          "time_median_sec": 0.2728,
+          "time_median_sec": 0.2546,
           "pool_mean": 0,
           "rr_mean": 20000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 11831.86,
-          "time_median_sec": 1.1281,
+          "time_median_sec": 1.0703,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 11887.01,
-          "time_median_sec": 0.2416,
+          "time_median_sec": 0.2258,
           "pool_mean": 300.0,
           "rr_mean": 15905.0,
           "swaps_mean": 0.6
         },
         "Confidence-RR": {
           "spread_mean": 11745.78,
-          "time_median_sec": 0.3479,
+          "time_median_sec": 0.4749,
           "pool_mean": 200.0,
-          "rr_mean": 24000.0,
+          "rr_mean": 36000.0,
           "swaps_mean": 0.0
         }
       }
@@ -2161,222 +2161,222 @@
       "k=5": {
         "IMM-8T": {
           "spread_mean": 39625.47,
-          "time_median_sec": 0.1883,
+          "time_median_sec": 0.1569,
           "pool_mean": 0,
           "rr_mean": 13506.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 39100.25,
-          "time_median_sec": 0.0594,
+          "time_median_sec": 0.0523,
           "pool_mean": 0,
           "rr_mean": 4000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 38618.03,
-          "time_median_sec": 0.1438,
+          "time_median_sec": 0.1362,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 39665.58,
-          "time_median_sec": 0.2225,
+          "time_median_sec": 0.1983,
           "pool_mean": 300.0,
           "rr_mean": 8799.8,
           "swaps_mean": 0.6
         },
         "Confidence-RR": {
-          "spread_mean": 39078.44,
-          "time_median_sec": 0.1591,
+          "spread_mean": 39131.42,
+          "time_median_sec": 0.1574,
           "pool_mean": 100.0,
-          "rr_mean": 3000.0,
-          "swaps_mean": 0.0
+          "rr_mean": 4500.0,
+          "swaps_mean": 0.2
         }
       },
       "k=10": {
         "IMM-8T": {
           "spread_mean": 40998.94,
-          "time_median_sec": 0.2514,
+          "time_median_sec": 0.2287,
           "pool_mean": 0,
           "rr_mean": 19876.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 39854.75,
-          "time_median_sec": 0.056,
+          "time_median_sec": 0.0522,
           "pool_mean": 0,
           "rr_mean": 4000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 39572.56,
-          "time_median_sec": 0.2296,
+          "time_median_sec": 0.2258,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 40891.61,
-          "time_median_sec": 0.2421,
+          "time_median_sec": 0.2226,
           "pool_mean": 300.0,
           "rr_mean": 11159.0,
           "swaps_mean": 0.6
         },
         "Confidence-RR": {
           "spread_mean": 40306.74,
-          "time_median_sec": 0.152,
+          "time_median_sec": 0.1566,
           "pool_mean": 100.0,
-          "rr_mean": 3000.0,
+          "rr_mean": 4500.0,
           "swaps_mean": 0.0
         }
       },
       "k=20": {
         "IMM-8T": {
           "spread_mean": 42690.28,
-          "time_median_sec": 0.3714,
+          "time_median_sec": 0.3508,
           "pool_mean": 0,
           "rr_mean": 30461.2,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 41457.71,
-          "time_median_sec": 0.0573,
+          "time_median_sec": 0.0537,
           "pool_mean": 0,
           "rr_mean": 4000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 41045.47,
-          "time_median_sec": 0.3811,
+          "time_median_sec": 0.3623,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 42487.68,
-          "time_median_sec": 0.2785,
+          "time_median_sec": 0.2554,
           "pool_mean": 300.0,
           "rr_mean": 14640.6,
           "swaps_mean": 0.2
         },
         "Confidence-RR": {
           "spread_mean": 41807.88,
-          "time_median_sec": 0.1504,
+          "time_median_sec": 0.1608,
           "pool_mean": 300.0,
-          "rr_mean": 4200.0,
+          "rr_mean": 6300.0,
           "swaps_mean": 0.0
         }
       },
       "k=50": {
         "IMM-8T": {
           "spread_mean": 45898.32,
-          "time_median_sec": 0.8269,
+          "time_median_sec": 0.7315,
           "pool_mean": 0,
           "rr_mean": 66577.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 43350.18,
-          "time_median_sec": 0.0629,
+          "time_median_sec": 0.0537,
           "pool_mean": 0,
           "rr_mean": 5000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 44483.2,
-          "time_median_sec": 0.6384,
+          "time_median_sec": 0.6264,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 45680.71,
-          "time_median_sec": 0.3422,
+          "time_median_sec": 0.3171,
           "pool_mean": 300.0,
           "rr_mean": 21161.0,
           "swaps_mean": 0.2
         },
         "Confidence-RR": {
           "spread_mean": 44981.28,
-          "time_median_sec": 0.1759,
+          "time_median_sec": 0.1965,
           "pool_mean": 300.0,
-          "rr_mean": 6000.0,
+          "rr_mean": 9000.0,
           "swaps_mean": 0.0
         }
       },
       "k=100": {
         "IMM-8T": {
           "spread_mean": 49029.37,
-          "time_median_sec": 0.9521,
+          "time_median_sec": 0.8858,
           "pool_mean": 0,
           "rr_mean": 80000.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 46692.26,
-          "time_median_sec": 0.1178,
+          "time_median_sec": 0.1007,
           "pool_mean": 0,
           "rr_mean": 10000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 48128.31,
-          "time_median_sec": 0.8859,
+          "time_median_sec": 0.8374,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 48834.48,
-          "time_median_sec": 0.4278,
+          "time_median_sec": 0.3857,
           "pool_mean": 300.0,
           "rr_mean": 29110.0,
           "swaps_mean": 0.2
         },
         "Confidence-RR": {
           "spread_mean": 48291.94,
-          "time_median_sec": 0.2498,
+          "time_median_sec": 0.282,
           "pool_mean": 300.0,
-          "rr_mean": 12000.0,
+          "rr_mean": 18000.0,
           "swaps_mean": 0.0
         }
       },
       "k=200": {
         "IMM-8T": {
           "spread_mean": 52592.95,
-          "time_median_sec": 0.938,
+          "time_median_sec": 0.8762,
           "pool_mean": 0,
           "rr_mean": 80000.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 50720.21,
-          "time_median_sec": 0.2159,
+          "time_median_sec": 0.1952,
           "pool_mean": 0,
           "rr_mean": 20000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 52295.52,
-          "time_median_sec": 1.1195,
+          "time_median_sec": 1.0556,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 52538.48,
-          "time_median_sec": 0.3629,
+          "time_median_sec": 0.3334,
           "pool_mean": 300.0,
           "rr_mean": 24502.0,
           "swaps_mean": 0.0
         },
         "Confidence-RR": {
           "spread_mean": 52291.84,
-          "time_median_sec": 0.3723,
+          "time_median_sec": 0.4533,
           "pool_mean": 300.0,
-          "rr_mean": 24000.0,
+          "rr_mean": 36000.0,
           "swaps_mean": 0.0
         }
       }
@@ -2385,222 +2385,222 @@
       "k=5": {
         "IMM-8T": {
           "spread_mean": 269440.57,
-          "time_median_sec": 8.2714,
+          "time_median_sec": 7.173,
           "pool_mean": 0,
           "rr_mean": 16838.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 269142.9,
-          "time_median_sec": 1.8862,
+          "time_median_sec": 1.5969,
           "pool_mean": 0,
           "rr_mean": 3333.3,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 268988.18,
-          "time_median_sec": 0.7694,
+          "time_median_sec": 0.7439,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 269391.62,
-          "time_median_sec": 5.2597,
+          "time_median_sec": 4.7132,
           "pool_mean": 300.0,
           "rr_mean": 10142.3,
           "swaps_mean": 0.67
         },
         "Confidence-RR": {
           "spread_mean": 269103.69,
-          "time_median_sec": 2.1663,
+          "time_median_sec": 2.5501,
           "pool_mean": 100.0,
-          "rr_mean": 4000.0,
+          "rr_mean": 6000.0,
           "swaps_mean": 0.0
         }
       },
       "k=10": {
         "IMM-8T": {
           "spread_mean": 269831.35,
-          "time_median_sec": 11.9537,
+          "time_median_sec": 10.904,
           "pool_mean": 0,
           "rr_mean": 25582.7,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 269066.11,
-          "time_median_sec": 1.6194,
+          "time_median_sec": 1.5915,
           "pool_mean": 0,
           "rr_mean": 3333.3,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 268810.82,
-          "time_median_sec": 1.1118,
+          "time_median_sec": 1.0994,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 270069.66,
-          "time_median_sec": 6.0584,
+          "time_median_sec": 5.7673,
           "pool_mean": 300.0,
           "rr_mean": 13201.7,
           "swaps_mean": 0.67
         },
         "Confidence-RR": {
           "spread_mean": 269700.88,
-          "time_median_sec": 2.0016,
+          "time_median_sec": 2.5461,
           "pool_mean": 300.0,
-          "rr_mean": 4000.0,
+          "rr_mean": 6000.0,
           "swaps_mean": 0.0
         }
       },
       "k=20": {
         "IMM-8T": {
           "spread_mean": 271166.85,
-          "time_median_sec": 18.2952,
+          "time_median_sec": 17.4409,
           "pool_mean": 0,
           "rr_mean": 40977.3,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 269495.29,
-          "time_median_sec": 1.6574,
+          "time_median_sec": 1.6997,
           "pool_mean": 0,
           "rr_mean": 4000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 269053.98,
-          "time_median_sec": 1.4145,
+          "time_median_sec": 1.3502,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 271099.85,
-          "time_median_sec": 7.4445,
+          "time_median_sec": 7.5396,
           "pool_mean": 300.0,
           "rr_mean": 17547.7,
           "swaps_mean": 0.67
         },
         "Confidence-RR": {
           "spread_mean": 270328.92,
-          "time_median_sec": 2.0098,
+          "time_median_sec": 2.5682,
           "pool_mean": 300.0,
-          "rr_mean": 4000.0,
+          "rr_mean": 6000.0,
           "swaps_mean": 0.0
         }
       },
       "k=50": {
         "IMM-8T": {
           "spread_mean": 274256.99,
-          "time_median_sec": 35.8383,
+          "time_median_sec": 35.3856,
           "pool_mean": 0,
           "rr_mean": 80000.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 270171.29,
-          "time_median_sec": 1.9386,
+          "time_median_sec": 1.9302,
           "pool_mean": 0,
           "rr_mean": 5000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 269591.05,
-          "time_median_sec": 1.9755,
+          "time_median_sec": 1.9737,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 273251.48,
-          "time_median_sec": 10.8037,
+          "time_median_sec": 10.6855,
           "pool_mean": 300.0,
           "rr_mean": 26381.0,
           "swaps_mean": 0.0
         },
         "Confidence-RR": {
           "spread_mean": 270823.13,
-          "time_median_sec": 3.131,
+          "time_median_sec": 4.2187,
           "pool_mean": 300.0,
-          "rr_mean": 6000.0,
+          "rr_mean": 9000.0,
           "swaps_mean": 0.0
         }
       },
       "k=100": {
         "IMM-8T": {
           "spread_mean": 277896.77,
-          "time_median_sec": 36.3696,
+          "time_median_sec": 36.2955,
           "pool_mean": 0,
           "rr_mean": 80000.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 272013.28,
-          "time_median_sec": 3.8332,
+          "time_median_sec": 3.7497,
           "pool_mean": 0,
           "rr_mean": 10000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 270929.79,
-          "time_median_sec": 2.9785,
+          "time_median_sec": 2.9036,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 274896.36,
-          "time_median_sec": 13.3872,
+          "time_median_sec": 13.5701,
           "pool_mean": 300.0,
           "rr_mean": 33952.7,
           "swaps_mean": 0.0
         },
         "Confidence-RR": {
           "spread_mean": 272131.68,
-          "time_median_sec": 5.3804,
+          "time_median_sec": 7.5729,
           "pool_mean": 300.0,
-          "rr_mean": 12000.0,
+          "rr_mean": 18000.0,
           "swaps_mean": 0.0
         }
       },
       "k=200": {
         "IMM-8T": {
           "spread_mean": 283349.96,
-          "time_median_sec": 35.4448,
+          "time_median_sec": 35.1355,
           "pool_mean": 0,
           "rr_mean": 80000.0,
           "swaps_mean": 0
         },
         "OPIM-C-8T": {
           "spread_mean": 275152.12,
-          "time_median_sec": 7.4698,
+          "time_median_sec": 7.51,
           "pool_mean": 0,
           "rr_mean": 20000.0,
           "swaps_mean": 0
         },
         "DegreeDiscount": {
           "spread_mean": 274824.01,
-          "time_median_sec": 4.2654,
+          "time_median_sec": 4.2182,
           "pool_mean": 0,
           "rr_mean": 0,
           "swaps_mean": 0
         },
         "Adaptive-V1": {
           "spread_mean": 275203.44,
-          "time_median_sec": 13.4545,
+          "time_median_sec": 13.3975,
           "pool_mean": 300.0,
           "rr_mean": 33952.7,
           "swaps_mean": 0.0
         },
         "Confidence-RR": {
           "spread_mean": 274322.59,
-          "time_median_sec": 9.7441,
+          "time_median_sec": 14.2344,
           "pool_mean": 300.0,
-          "rr_mean": 24000.0,
+          "rr_mean": 36000.0,
           "swaps_mean": 0.0
         }
       }

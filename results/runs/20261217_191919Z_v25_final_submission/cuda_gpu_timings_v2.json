@@ -1,0 +1,477 @@
+{
+  "device": "Tesla T4",
+  "cpu_count": 2,
+  "cpu_threads": 2,
+  "torch_version": "2.14.1+cu130",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "static_wc_k20": {
+    "ego-Facebook": {
+      "num_nodes": 4039,
+      "num_edges": 176468,
+      "methods": {
+        "Degree": {
+          "median_sec": 0.1035,
+          "iqr_sec": 0.015,
+          "cuda_peak_mb": 17.0,
+          "spread": 1184.18
+        },
+        "IMM (C++ -O3)": {
+          "median_sec": 1.2343,
+          "iqr_sec": 0.2552,
+          "cuda_peak_mb": 17.0,
+          "spread": 1201.31
+        },
+        "IMM-CSR": {
+          "median_sec": 0.5072,
+          "iqr_sec": 0.0216,
+          "cuda_peak_mb": 17.0,
+          "spread": 1202.02
+        },
+        "Adaptive V1": {
+          "median_sec": 0.5233,
+          "iqr_sec": 0.2427,
+          "cuda_peak_mb": 17.0,
+          "spread": 1200.72
+        },
+        "Adaptive V2": {
+          "median_sec": 0.6786,
+          "iqr_sec": 0.0887,
+          "cuda_peak_mb": 17.0,
+          "spread": 1206.74
+        },
+        "CELF (FW)": {
+          "median_sec": 10.14,
+          "iqr_sec": 1.157,
+          "cuda_peak_mb": 17.0,
+          "spread": 1209.26
+        },
+        "GLIE (Adapt)": {
+          "median_sec": 1.1265,
+          "iqr_sec": 0.1396,
+          "cuda_peak_mb": 742.48,
+          "spread": 1194.07
+        },
+        "GLIE-GT (b=1)": {
+          "median_sec": 3.549,
+          "iqr_sec": 0.2959,
+          "cuda_peak_mb": 1622.28,
+          "spread": 1187.1
+        },
+        "GLIE-GT (b=4)": {
+          "median_sec": 1.2119,
+          "iqr_sec": 0.2772,
+          "cuda_peak_mb": 1622.28,
+          "spread": 1186.98
+        },
+        "GLIE-GT (Adapt)": {
+          "median_sec": 2.7081,
+          "iqr_sec": 0.0377,
+          "cuda_peak_mb": 1622.28,
+          "spread": 1187.1
+        },
+        "GLIE-GT-Lite (Adapt)": {
+          "median_sec": 1.175,
+          "iqr_sec": 0.0469,
+          "cuda_peak_mb": 823.48,
+          "spread": 1195.54
+        },
+        "GLIE-GT-Lite (Hybrid)": {
+          "median_sec": 8.026,
+          "iqr_sec": 0.9744,
+          "cuda_peak_mb": 261.45,
+          "spread": 1211.95
+        }
+      }
+    },
+    "Wiki-Vote": {
+      "num_nodes": 7115,
+      "num_edges": 103689,
+      "methods": {
+        "Degree": {
+          "median_sec": 0.0599,
+          "iqr_sec": 0.0012,
+          "cuda_peak_mb": 17.0,
+          "spread": 446.28
+        },
+        "IMM (C++ -O3)": {
+          "median_sec": 0.2398,
+          "iqr_sec": 0.0054,
+          "cuda_peak_mb": 17.0,
+          "spread": 455.12
+        },
+        "IMM-CSR": {
+          "median_sec": 0.0735,
+          "iqr_sec": 0.0048,
+          "cuda_peak_mb": 17.0,
+          "spread": 455.66
+        },
+        "Adaptive V1": {
+          "median_sec": 0.0478,
+          "iqr_sec": 0.0007,
+          "cuda_peak_mb": 17.0,
+          "spread": 450.76
+        },
+        "Adaptive V2": {
+          "median_sec": 0.0312,
+          "iqr_sec": 0.0006,
+          "cuda_peak_mb": 17.0,
+          "spread": 450.95
+        },
+        "CELF (FW)": {
+          "median_sec": 6.5533,
+          "iqr_sec": 0.9646,
+          "cuda_peak_mb": 17.0,
+          "spread": 456.88
+        },
+        "GLIE (Adapt)": {
+          "median_sec": 0.804,
+          "iqr_sec": 0.2421,
+          "cuda_peak_mb": 481.77,
+          "spread": 456.4
+        },
+        "GLIE-GT (b=1)": {
+          "median_sec": 2.6618,
+          "iqr_sec": 0.0412,
+          "cuda_peak_mb": 1140.55,
+          "spread": 457.0
+        },
+        "GLIE-GT (b=4)": {
+          "median_sec": 0.9806,
+          "iqr_sec": 0.1929,
+          "cuda_peak_mb": 1140.55,
+          "spread": 457.67
+        },
+        "GLIE-GT (Adapt)": {
+          "median_sec": 2.6708,
+          "iqr_sec": 0.0572,
+          "cuda_peak_mb": 1140.55,
+          "spread": 457.0
+        },
+        "GLIE-GT-Lite (Adapt)": {
+          "median_sec": 1.1404,
+          "iqr_sec": 0.0407,
+          "cuda_peak_mb": 581.26,
+          "spread": 456.96
+        },
+        "GLIE-GT-Lite (Hybrid)": {
+          "median_sec": 6.3764,
+          "iqr_sec": 1.2648,
+          "cuda_peak_mb": 179.84,
+          "spread": 445.74
+        }
+      }
+    },
+    "CA-HepTh": {
+      "num_nodes": 9875,
+      "num_edges": 51946,
+      "methods": {
+        "Degree": {
+          "median_sec": 0.044,
+          "iqr_sec": 0.0124,
+          "cuda_peak_mb": 17.0,
+          "spread": 410.1
+        },
+        "IMM (C++ -O3)": {
+          "median_sec": 0.1945,
+          "iqr_sec": 0.0161,
+          "cuda_peak_mb": 17.0,
+          "spread": 489.89
+        },
+        "IMM-CSR": {
+          "median_sec": 0.0788,
+          "iqr_sec": 0.0029,
+          "cuda_peak_mb": 17.0,
+          "spread": 492.48
+        },
+        "Adaptive V1": {
+          "median_sec": 0.0606,
+          "iqr_sec": 0.0045,
+          "cuda_peak_mb": 17.0,
+          "spread": 486.62
+        },
+        "Adaptive V2": {
+          "median_sec": 0.0449,
+          "iqr_sec": 0.0036,
+          "cuda_peak_mb": 17.0,
+          "spread": 480.86
+        },
+        "CELF (FW)": {
+          "median_sec": 10.2933,
+          "iqr_sec": 1.1501,
+          "cuda_peak_mb": 17.0,
+          "spread": 488.98
+        },
+        "GLIE (Adapt)": {
+          "median_sec": 0.7168,
+          "iqr_sec": 0.0287,
+          "cuda_peak_mb": 304.29,
+          "spread": 486.45
+        },
+        "GLIE-GT (b=1)": {
+          "median_sec": 2.0045,
+          "iqr_sec": 0.0077,
+          "cuda_peak_mb": 823.08,
+          "spread": 479.2
+        },
+        "GLIE-GT (b=4)": {
+          "median_sec": 0.6392,
+          "iqr_sec": 0.0074,
+          "cuda_peak_mb": 823.08,
+          "spread": 478.37
+        },
+        "GLIE-GT (Adapt)": {
+          "median_sec": 0.7359,
+          "iqr_sec": 0.0176,
+          "cuda_peak_mb": 823.08,
+          "spread": 464.12
+        },
+        "GLIE-GT-Lite (Adapt)": {
+          "median_sec": 0.3083,
+          "iqr_sec": 0.053,
+          "cuda_peak_mb": 422.59,
+          "spread": 478.95
+        },
+        "GLIE-GT-Lite (Hybrid)": {
+          "median_sec": 9.6821,
+          "iqr_sec": 0.9426,
+          "cuda_peak_mb": 121.36,
+          "spread": 490.1
+        }
+      }
+    },
+    "CA-GrQc": {
+      "num_nodes": 5241,
+      "num_edges": 28968,
+      "methods": {
+        "Degree": {
+          "median_sec": 0.0239,
+          "iqr_sec": 0.0019,
+          "cuda_peak_mb": 17.0,
+          "spread": 344.36
+        },
+        "IMM (C++ -O3)": {
+          "median_sec": 0.1385,
+          "iqr_sec": 0.0078,
+          "cuda_peak_mb": 17.0,
+          "spread": 361.75
+        },
+        "IMM-CSR": {
+          "median_sec": 0.0775,
+          "iqr_sec": 0.0072,
+          "cuda_peak_mb": 17.0,
+          "spread": 357.51
+        },
+        "Adaptive V1": {
+          "median_sec": 0.0494,
+          "iqr_sec": 0.0036,
+          "cuda_peak_mb": 17.0,
+          "spread": 356.8
+        },
+        "Adaptive V2": {
+          "median_sec": 0.0662,
+          "iqr_sec": 0.0041,
+          "cuda_peak_mb": 17.0,
+          "spread": 358.84
+        },
+        "CELF (FW)": {
+          "median_sec": 6.6537,
+          "iqr_sec": 0.9322,
+          "cuda_peak_mb": 17.0,
+          "spread": 357.21
+        },
+        "GLIE (Adapt)": {
+          "median_sec": 0.3747,
+          "iqr_sec": 0.0072,
+          "cuda_peak_mb": 173.61,
+          "spread": 355.77
+        },
+        "GLIE-GT (b=1)": {
+          "median_sec": 1.1302,
+          "iqr_sec": 0.0136,
+          "cuda_peak_mb": 453.77,
+          "spread": 353.65
+        },
+        "GLIE-GT (b=4)": {
+          "median_sec": 0.3536,
+          "iqr_sec": 0.0369,
+          "cuda_peak_mb": 453.77,
+          "spread": 345.61
+        },
+        "GLIE-GT (Adapt)": {
+          "median_sec": 0.4817,
+          "iqr_sec": 0.0173,
+          "cuda_peak_mb": 453.77,
+          "spread": 348.3
+        },
+        "GLIE-GT-Lite (Adapt)": {
+          "median_sec": 0.1882,
+          "iqr_sec": 0.0057,
+          "cuda_peak_mb": 238.93,
+          "spread": 339.14
+        },
+        "GLIE-GT-Lite (Hybrid)": {
+          "median_sec": 5.4636,
+          "iqr_sec": 0.6633,
+          "cuda_peak_mb": 75.74,
+          "spread": 356.8
+        }
+      }
+    },
+    "Email-Enron": {
+      "num_nodes": 36692,
+      "num_edges": 367662,
+      "methods": {
+        "Degree": {
+          "median_sec": 0.2531,
+          "iqr_sec": 0.0104,
+          "cuda_peak_mb": 17.0,
+          "spread": 10669.03
+        },
+        "IMM (C++ -O3)": {
+          "median_sec": 11.7627,
+          "iqr_sec": 0.283,
+          "cuda_peak_mb": 17.0,
+          "spread": 11168.97
+        },
+        "IMM-CSR": {
+          "median_sec": 6.5244,
+          "iqr_sec": 1.24,
+          "cuda_peak_mb": 17.0,
+          "spread": 11162.2
+        },
+        "Adaptive V1": {
+          "median_sec": 2.756,
+          "iqr_sec": 0.6956,
+          "cuda_peak_mb": 17.0,
+          "spread": 11170.72
+        },
+        "Adaptive V2": {
+          "median_sec": 4.0977,
+          "iqr_sec": 0.09,
+          "cuda_peak_mb": 17.0,
+          "spread": 11190.17
+        },
+        "CELF (FW)": {
+          "median_sec": 35.3499,
+          "iqr_sec": 0.3456,
+          "cuda_peak_mb": 17.0,
+          "spread": 11209.41
+        },
+        "GLIE (Adapt)": {
+          "median_sec": 3.0457,
+          "iqr_sec": 0.1583,
+          "cuda_peak_mb": 1758.05,
+          "spread": 10623.52
+        },
+        "GLIE-GT (b=1)": {
+          "median_sec": 10.8084,
+          "iqr_sec": 0.2068,
+          "cuda_peak_mb": 4429.52,
+          "spread": 10581.49
+        },
+        "GLIE-GT (b=4)": {
+          "median_sec": 3.5145,
+          "iqr_sec": 0.5834,
+          "cuda_peak_mb": 4429.52,
+          "spread": 10602.75
+        },
+        "GLIE-GT (Adapt)": {
+          "median_sec": 2.8351,
+          "iqr_sec": 0.2599,
+          "cuda_peak_mb": 4429.52,
+          "spread": 10664.98
+        },
+        "GLIE-GT-Lite (Adapt)": {
+          "median_sec": 1.8337,
+          "iqr_sec": 0.6959,
+          "cuda_peak_mb": 2233.32,
+          "spread": 10687.67
+        },
+        "GLIE-GT-Lite (Hybrid)": {
+          "median_sec": 22.5707,
+          "iqr_sec": 0.889,
+          "cuda_peak_mb": 628.73,
+          "spread": 11172.83
+        }
+      }
+    },
+    "soc-Epinions1": {
+      "num_nodes": 75879,
+      "num_edges": 508837,
+      "methods": {
+        "Degree": {
+          "median_sec": 0.415,
+          "iqr_sec": 0.0204,
+          "cuda_peak_mb": 17.0,
+          "spread": 8599.74
+        },
+        "IMM (C++ -O3)": {
+          "median_sec": 7.2668,
+          "iqr_sec": 0.3845,
+          "cuda_peak_mb": 17.0,
+          "spread": 8706.63
+        },
+        "IMM-CSR": {
+          "median_sec": 2.9934,
+          "iqr_sec": 0.1138,
+          "cuda_peak_mb": 17.0,
+          "spread": 8719.61
+        },
+        "Adaptive V1": {
+          "median_sec": 1.7808,
+          "iqr_sec": 0.5541,
+          "cuda_peak_mb": 17.0,
+          "spread": 8684.47
+        },
+        "Adaptive V2": {
+          "median_sec": 0.7852,
+          "iqr_sec": 0.0062,
+          "cuda_peak_mb": 17.0,
+          "spread": 8689.26
+        },
+        "CELF (FW)": {
+          "median_sec": 35.9172,
+          "iqr_sec": 1.4334,
+          "cuda_peak_mb": 17.0,
+          "spread": 8717.03
+        },
+        "GLIE (Adapt)": {
+          "median_sec": 3.5156,
+          "iqr_sec": 0.0124,
+          "cuda_peak_mb": 1339.65,
+          "spread": 8525.44
+        },
+        "GLIE-GT (b=1)": {
+          "median_sec": 12.5718,
+          "iqr_sec": 0.6206,
+          "cuda_peak_mb": 3598.14,
+          "spread": 8506.55
+        },
+        "GLIE-GT (b=4)": {
+          "median_sec": 4.6546,
+          "iqr_sec": 0.9827,
+          "cuda_peak_mb": 3598.14,
+          "spread": 8506.55
+        },
+        "GLIE-GT (Adapt)": {
+          "median_sec": 6.4883,
+          "iqr_sec": 0.1141,
+          "cuda_peak_mb": 7069.85,
+          "spread": 8504.88
+        },
+        "GLIE-GT-Lite (Adapt)": {
+          "median_sec": 4.1049,
+          "iqr_sec": 0.5109,
+          "cuda_peak_mb": 3561.92,
+          "spread": 8531.35
+        },
+        "GLIE-GT-Lite (Hybrid)": {
+          "median_sec": 26.3118,
+          "iqr_sec": 0.102,
+          "cuda_peak_mb": 955.99,
+          "spread": 8696.38
+        }
+      }
+    }
+  }
+}

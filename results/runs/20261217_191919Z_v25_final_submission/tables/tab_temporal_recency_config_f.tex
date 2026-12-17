@@ -1,0 +1,29 @@
+% Run-ID: 20261217_191919Z_v25_final_submission
+\begin{table*}[t]
+\centering
+\caption{Temporal IM Rigor: (a) Non-Neural Recency Baselines vs.\ Learned \texttt{Config F} \& Dormancy Correlation $\rho(c_{\mathrm{temp}}, \lambda_v)$; (b) Predetermined Online Rolling Calendar Windows ($30$d / $90$d / $365$d); (c) Controlled $3$-Seed \texttt{Config F} Isolation ($\{42,123,999\}$).}
+\label{tab:temporal_rigor}
+\setlength{\tabcolsep}{2.8pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+\multicolumn{10}{l}{\textit{(a) Training-Free Recency Baselines vs.\ Learned \texttt{Config F} ($k=15$, $400$ Shared Worlds)}} \\
+Dataset & \texttt{Rec-Deg} & \texttt{Slid-PR} & \texttt{Exp-Deg} & \texttt{Exp-IMM} & \texttt{Slid-IMM} & \texttt{Slid-RR} & \texttt{Freq-RR} & \texttt{Config F} & $\rho(c_{\mathrm{temp}},\lambda)$ \\
+\midrule
+\texttt{CollegeMsg} & \textbf{237.2} & 229.7 & 229.7 & 233.9 & 235.9 & 237.0 & 219.2 & 230.1 & $+0.271$ \\
+\texttt{email-Eu-core} & 242.8 & 242.5 & 240.0 & 224.0 & 242.3 & 244.4 & 208.7 & \textbf{247.5} & $+0.374$ \\
+\texttt{sx-mathoverflow} & \textbf{1,920.3} & 1,908.7 & 1,900.4 & 1,741.9 & 1,915.7 & 1,888.2 & 1,596.5 & 1,862.7 & $+0.240$ \\
+\midrule
+\multicolumn{10}{l}{\textit{(b) Predetermined Calendar-Interval Rolling Evaluation (Oblivious to Total Horizon Length; Full Eligible Counts Reported)}} \\
+Dataset (Interval) & Eval / Skipped & \multicolumn{2}{c}{\texttt{Degree}} & \multicolumn{2}{c}{\texttt{IMM}} & \multicolumn{2}{c}{\texttt{GLIE-GT (Adapt)}} & \multicolumn{2}{c}{\texttt{Adaptive V1}} \\
+\midrule
+\texttt{CollegeMsg} (30d) & 5 / 0 & \multicolumn{2}{c}{120.60} & \multicolumn{2}{c}{119.41} & \multicolumn{2}{c}{\textbf{121.33}} & \multicolumn{2}{c}{120.11} \\
+\texttt{email-Eu-core} (90d) & 5 / 0 & \multicolumn{2}{c}{238.19} & \multicolumn{2}{c}{236.32} & \multicolumn{2}{c}{\textbf{240.30}} & \multicolumn{2}{c}{238.24} \\
+\texttt{sx-mathoverflow} (365d) & 5 / 0 & \multicolumn{2}{c}{\textbf{1,463.36}} & \multicolumn{2}{c}{1,322.74} & \multicolumn{2}{c}{1,434.60} & \multicolumn{2}{c}{1,248.65} \\
+\midrule
+\multicolumn{10}{l}{\textit{(c) $3$-Seed Aligned Config F (\texttt{CollegeMsg}, 39.2\% neg $c_{\mathrm{temp}}$):} \texttt{Fixed1.0}: 232.68$\pm$0.61 | \texttt{HandExp}: 232.68$\pm$0.61 | \texttt{ConfigF}: 233.50$\pm$0.22; $\Delta=+0.82$ [-1.01, +2.66]} \\
+\multicolumn{10}{l}{\textit{(c) $3$-Seed Aligned Config F (\texttt{email-Eu-core}, 52.8\% neg $c_{\mathrm{temp}}$):} \texttt{Fixed1.0}: 250.43$\pm$0.27 | \texttt{HandExp}: 250.55$\pm$0.24 | \texttt{ConfigF}: 250.74$\pm$0.00; $\Delta=+0.19$ [-0.41, +0.80]} \\
+\bottomrule
+\end{tabular}}
+\end{table*}

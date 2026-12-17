@@ -1,6 +1,6 @@
 {
   "title": "Genuinely Untouched Holdout Protocol V2 (Frozen Before Downloading Datasets)",
-  "timestamp_utc": "2026-12-14T18:09:09.853434+00:00",
+  "timestamp_utc": "2026-12-14T16:41:00.792467+00:00",
   "frozen_checkpoint_sha256": {
     "glie_gt.pt": "c1b47497836b0a4253b635126516ec21accd649eb0f4cab600d38317bd6b4c37",
     "glie_gt_lite.pt": "cc1d381226c1c41724ecc71c1827236b6546e23381dc4e78af42238c813d36ef"

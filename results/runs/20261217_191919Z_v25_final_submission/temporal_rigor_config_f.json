@@ -1,0 +1,187 @@
+{
+  "recency_baselines": {
+    "CollegeMsg": {
+      "means": {
+        "Recent-Deg (LastWin)": 237.25,
+        "Sliding-PR (LastWin)": 229.68,
+        "ExpDecay-Deg": 229.65,
+        "ExpDecay-IMM": 233.91,
+        "Sliding-IMM (L=1)": 235.89,
+        "Sliding-StructRR (L=1)": 236.97,
+        "FreqWeighted-RR": 219.18,
+        "GLIE-GT (Config F)": 230.14
+      },
+      "lambda_ctemp_corr": 0.2709
+    },
+    "email-Eu-core-temporal": {
+      "means": {
+        "Recent-Deg (LastWin)": 242.81,
+        "Sliding-PR (LastWin)": 242.47,
+        "ExpDecay-Deg": 239.96,
+        "ExpDecay-IMM": 223.96,
+        "Sliding-IMM (L=1)": 242.33,
+        "Sliding-StructRR (L=1)": 244.39,
+        "FreqWeighted-RR": 208.65,
+        "GLIE-GT (Config F)": 247.52
+      },
+      "lambda_ctemp_corr": 0.3742
+    },
+    "sx-mathoverflow": {
+      "means": {
+        "Recent-Deg (LastWin)": 1920.27,
+        "Sliding-PR (LastWin)": 1908.65,
+        "ExpDecay-Deg": 1900.42,
+        "ExpDecay-IMM": 1741.93,
+        "Sliding-IMM (L=1)": 1915.7,
+        "Sliding-StructRR (L=1)": 1888.22,
+        "FreqWeighted-RR": 1596.46,
+        "GLIE-GT (Config F)": 1862.68
+      },
+      "lambda_ctemp_corr": 0.2397
+    }
+  },
+  "rolling_calendar": {
+    "CollegeMsg": {
+      "calendar_days": 30,
+      "full_buckets_total": 6,
+      "steps_evaluated": 5,
+      "all_eligible_steps": 5,
+      "skipped_future_lt50": 0,
+      "max_bucket_days": 30.0,
+      "means": {
+        "Degree": 120.6,
+        "IMM": 119.41,
+        "GLIE-GT (Adapt)": 121.33,
+        "Adaptive-V1": 120.11
+      },
+      "all_eligible_means": {
+        "Degree": 120.6,
+        "IMM": 119.41,
+        "GLIE-GT (Adapt)": 121.33,
+        "Adaptive-V1": 120.11
+      }
+    },
+    "email-Eu-core-temporal": {
+      "calendar_days": 90,
+      "full_buckets_total": 8,
+      "steps_evaluated": 5,
+      "all_eligible_steps": 5,
+      "skipped_future_lt50": 0,
+      "max_bucket_days": 89.92,
+      "means": {
+        "Degree": 238.19,
+        "IMM": 236.32,
+        "GLIE-GT (Adapt)": 240.3,
+        "Adaptive-V1": 238.24
+      },
+      "all_eligible_means": {
+        "Degree": 238.19,
+        "IMM": 236.32,
+        "GLIE-GT (Adapt)": 240.3,
+        "Adaptive-V1": 238.24
+      }
+    },
+    "sx-mathoverflow": {
+      "calendar_days": 365,
+      "full_buckets_total": 6,
+      "steps_evaluated": 5,
+      "all_eligible_steps": 5,
+      "skipped_future_lt50": 0,
+      "max_bucket_days": 365.0,
+      "means": {
+        "Degree": 1463.36,
+        "IMM": 1322.74,
+        "GLIE-GT (Adapt)": 1434.6,
+        "Adaptive-V1": 1248.65
+      },
+      "all_eligible_means": {
+        "Degree": 1463.36,
+        "IMM": 1322.74,
+        "GLIE-GT (Adapt)": 1434.6,
+        "Adaptive-V1": 1248.65
+      }
+    }
+  },
+  "config_f_3seed_isolation": {
+    "FixedDecay1.0": {
+      "mean": 232.68,
+      "std": 0.61
+    },
+    "HandExpDecay": {
+      "mean": 232.68,
+      "std": 0.61
+    },
+    "LearnedConfigF": {
+      "mean": 233.5,
+      "std": 0.22
+    },
+    "neg_ctemp_fraction": 0.3922,
+    "delta_learned_vs_fixed": {
+      "mean": 0.82,
+      "ci95_low": -1.01,
+      "ci95_high": 2.66
+    },
+    "delta_learned_vs_handexp": {
+      "mean": 0.82,
+      "ci95_low": -1.01,
+      "ci95_high": 2.66
+    }
+  },
+  "config_f_3seed_by_dataset": {
+    "CollegeMsg": {
+      "FixedDecay1.0": {
+        "mean": 232.68,
+        "std": 0.61
+      },
+      "HandExpDecay": {
+        "mean": 232.68,
+        "std": 0.61
+      },
+      "LearnedConfigF": {
+        "mean": 233.5,
+        "std": 0.22
+      },
+      "neg_ctemp_fraction": 0.3922,
+      "delta_learned_vs_fixed": {
+        "mean": 0.82,
+        "ci95_low": -1.01,
+        "ci95_high": 2.66
+      },
+      "delta_learned_vs_handexp": {
+        "mean": 0.82,
+        "ci95_low": -1.01,
+        "ci95_high": 2.66
+      }
+    },
+    "email-Eu-core-temporal": {
+      "FixedDecay1.0": {
+        "mean": 250.43,
+        "std": 0.27
+      },
+      "HandExpDecay": {
+        "mean": 250.55,
+        "std": 0.24
+      },
+      "LearnedConfigF": {
+        "mean": 250.74,
+        "std": 0.0
+      },
+      "neg_ctemp_fraction": 0.5279,
+      "delta_learned_vs_fixed": {
+        "mean": 0.31,
+        "ci95_low": -0.36,
+        "ci95_high": 0.98
+      },
+      "delta_learned_vs_handexp": {
+        "mean": 0.19,
+        "ci95_low": -0.41,
+        "ci95_high": 0.8
+      }
+    }
+  },
+  "neg_ctemp_by_dataset": {
+    "CollegeMsg": 0.3922,
+    "email-Eu-core-temporal": 0.5279
+  },
+  "mean_negative_ctemp_fraction": 0.4601
+}

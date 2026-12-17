@@ -1,0 +1,25 @@
+% Run-ID: 20261217_191919Z_v25_final_submission
+\begin{table*}[t]
+\centering
+\caption{Multi-Seed Matched $8$-Thread Evaluation on Five Large Networks ($k=20$, $10$ Selection Seeds on \emph{all} Five Graphs, $1{,}000$ Shared Worlds): Direct Comparison of \texttt{IMM (8T)}, No-Neural \texttt{Struct-RR}, \textbf{Training-Free \texttt{4Hop-RR (+Swap)}}, Untrained \texttt{RandInit-RR (+Swap)}, and Trained \texttt{GLIE-GT-RR (+Swap)}. `Cold/Warm' reports symmetric uncached first-pass time vs.\ multi-seed cached median time. Note \texttt{GT-RR} ties \texttt{4Hop-RR} on $50/50$ selections and \texttt{GT+Swap} ties \texttt{4Hop+Swap} on $48/50$ ($40/40$ on four graphs; $8/10$ on \texttt{YouTube}, $p>0.05$).}
+\label{tab:large_rr}
+\setlength{\tabcolsep}{2.5pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccccc}
+\toprule
+Network ($|V|, |E|$, Seeds) & Metric & \texttt{IMM (8T)} & \texttt{Struct-RR} & \texttt{4Hop-RR} & \texttt{4Hop+Swap} & \texttt{Rand-RR} & \texttt{Rand+Swap} & \texttt{GT-RR} & \texttt{GT+Swap} \\
+\midrule
+\texttt{MathOverflow} & Spread & \textbf{9,877.0} & 9,856.8 & 9,857.2 & 9,875.9 & 9,857.2 & 9,875.9 & 9,857.2 & 9,875.9 \\
+\quad (24.8K, 228K, 10s) & Cold/Warm(s) & 0.220 & 0.147/0.131 & 0.146/0.129 & 0.566/0.515 & 0.250/0.126 & 0.842/0.726 & 0.235/0.130 & 0.840/0.801 \\
+\texttt{AskUbuntu} & Spread & \textbf{42,705.4} & 42,563.3 & 42,540.0 & 42,558.7 & 42,540.0 & 42,558.7 & 42,540.0 & 42,558.7 \\
+\quad (157K, 545K, 10s) & Cold/Warm(s) & 0.347 & 0.250/0.155 & 0.258/0.156 & 1.61/2.09 & 0.580/0.384 & 2.53/4.48 & 0.588/0.363 & 2.55/3.95 \\
+\texttt{WikiTalk-tail1M} & Spread & 77,459.4 & 77,331.6 & 77,331.6 & \textbf{77,540.9} & 77,331.6 & \textbf{77,540.9} & 77,331.6 & \textbf{77,540.9} \\
+\quad (311K, 521K, 10s) & Cold/Warm(s) & 0.008 & 0.178/0.012 & 0.197/0.014 & 2.99/1.48 & 1.14/0.01 & 5.43/2.47 & 0.985/0.017 & 5.48/2.39 \\
+\texttt{Email-EuAll} & Spread & \textbf{12,086.4} & 12,011.3 & 12,005.4 & 12,085.0 & 12,005.4 & 12,085.0 & 12,005.4 & 12,085.0 \\
+\quad (265K, 419K, 10s) & Cold/Warm(s) & 0.086 & 0.113/0.058 & 0.120/0.061 & 0.467/0.421 & 0.502/0.062 & 1.69/1.23 & 0.505/0.063 & 1.69/1.25 \\
+\texttt{YouTube} & Spread & 271,342.1 & \textbf{271,377.5} & 271,310.0 & 271,308.0 & 271,301.3 & 271,299.4 & 271,310.0 & 271,310.8 \\
+\quad (1.13M, 5.98M, 10s) & Cold/Warm(s) & 19.10 & 7.65/6.93 & 7.60/6.98 & 22.35/22.35 & 11.19/12.19 & 32.35/46.12 & 10.89/12.49 & 33.03/50.37 \\
+\bottomrule
+\end{tabular}}
+\end{table*}

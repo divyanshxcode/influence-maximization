@@ -1,0 +1,1088 @@
+{
+  "CollegeMsg-W2": {
+    "CELF (250, 120MC)": {
+      "mean": 324.02,
+      "se": 0.69,
+      "time_sec": 0.3749,
+      "overlap_vs_unrest_celf": 13
+    },
+    "CELF (Unrestricted, 1k)": {
+      "mean": 324.62,
+      "se": 0.68,
+      "time_sec": 0.0785,
+      "overlap_vs_unrest_celf": 15
+    },
+    "DegreeDiscount": {
+      "mean": 321.91,
+      "se": 0.69,
+      "time_sec": 0.0051,
+      "overlap_vs_unrest_celf": 12
+    },
+    "MultiSource-RR (100/150/25/25)": {
+      "mean": 323.66,
+      "se": 0.7,
+      "time_sec": 0.0148,
+      "overlap_vs_unrest_celf": 12
+    },
+    "CELF (Unrest-Py, 1k)": {
+      "mean": 324.49,
+      "se": 0.69,
+      "time_sec": 7.212,
+      "overlap_vs_unrest_celf": 14
+    },
+    "Degree::Sequential": {
+      "mean": 321.91,
+      "se": 0.69,
+      "time_sec": 0.0136,
+      "overlap_vs_unrest_celf": 12
+    },
+    "Degree::AdaptiveBlock": {
+      "mean": 321.91,
+      "se": 0.69,
+      "time_sec": 0.0126,
+      "overlap_vs_unrest_celf": 12,
+      "blocks": [
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "Degree::CandidateRR (NoSwap)": {
+      "mean": 323.66,
+      "se": 0.7,
+      "time_sec": 0.0055,
+      "overlap_vs_unrest_celf": 12
+    },
+    "Degree::CandidateRR (CommonSwap)": {
+      "mean": 324.13,
+      "se": 0.69,
+      "time_sec": 0.009,
+      "overlap_vs_unrest_celf": 13,
+      "exited_initial_shortlist": false
+    },
+    "Degree::CandidateRR+Swap": {
+      "mean": 324.13,
+      "se": 0.69,
+      "time_sec": 0.0092,
+      "overlap_vs_unrest_celf": 13
+    },
+    "TwoHop::Sequential": {
+      "mean": 324.29,
+      "se": 0.68,
+      "time_sec": 0.0205,
+      "overlap_vs_unrest_celf": 14
+    },
+    "TwoHop::AdaptiveBlock": {
+      "mean": 324.29,
+      "se": 0.68,
+      "time_sec": 0.0191,
+      "overlap_vs_unrest_celf": 14,
+      "blocks": [
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "TwoHop::CandidateRR (NoSwap)": {
+      "mean": 323.66,
+      "se": 0.7,
+      "time_sec": 0.0056,
+      "overlap_vs_unrest_celf": 12
+    },
+    "TwoHop::CandidateRR (CommonSwap)": {
+      "mean": 324.13,
+      "se": 0.69,
+      "time_sec": 0.009,
+      "overlap_vs_unrest_celf": 13,
+      "exited_initial_shortlist": false
+    },
+    "TwoHop::CandidateRR+Swap": {
+      "mean": 324.13,
+      "se": 0.69,
+      "time_sec": 0.009,
+      "overlap_vs_unrest_celf": 13
+    },
+    "FourHop::Sequential": {
+      "mean": 323.18,
+      "se": 0.68,
+      "time_sec": 0.042,
+      "overlap_vs_unrest_celf": 13
+    },
+    "FourHop::AdaptiveBlock": {
+      "mean": 323.18,
+      "se": 0.68,
+      "time_sec": 0.0375,
+      "overlap_vs_unrest_celf": 13,
+      "blocks": [
+        1,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "FourHop::CandidateRR (NoSwap)": {
+      "mean": 323.66,
+      "se": 0.7,
+      "time_sec": 0.0055,
+      "overlap_vs_unrest_celf": 12
+    },
+    "FourHop::CandidateRR (CommonSwap)": {
+      "mean": 324.13,
+      "se": 0.69,
+      "time_sec": 0.0091,
+      "overlap_vs_unrest_celf": 13,
+      "exited_initial_shortlist": false
+    },
+    "FourHop::CandidateRR+Swap": {
+      "mean": 324.13,
+      "se": 0.69,
+      "time_sec": 0.011,
+      "overlap_vs_unrest_celf": 13
+    },
+    "Trained-GLIE-GT::Sequential": {
+      "mean": 324.49,
+      "se": 0.69,
+      "time_sec": 0.793,
+      "overlap_vs_unrest_celf": 14
+    },
+    "Trained-GLIE-GT::AdaptiveBlock": {
+      "mean": 324.49,
+      "se": 0.69,
+      "time_sec": 0.6901,
+      "overlap_vs_unrest_celf": 14,
+      "blocks": [
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "Trained-GLIE-GT::CandidateRR (NoSwap)": {
+      "mean": 323.66,
+      "se": 0.7,
+      "time_sec": 0.0122,
+      "overlap_vs_unrest_celf": 12
+    },
+    "Trained-GLIE-GT::CandidateRR (CommonSwap)": {
+      "mean": 324.13,
+      "se": 0.69,
+      "time_sec": 0.0154,
+      "overlap_vs_unrest_celf": 13,
+      "exited_initial_shortlist": false
+    },
+    "Trained-GLIE-GT::CandidateRR+Swap": {
+      "mean": 324.13,
+      "se": 0.69,
+      "time_sec": 0.0235,
+      "overlap_vs_unrest_celf": 13
+    },
+    "RandomInit-GT::Sequential": {
+      "mean": 323.18,
+      "init_std": 0.0,
+      "se": 0.68,
+      "time_sec": 0.7945
+    },
+    "Delta_GT_minus_FourHop::Sequential": {
+      "mean": 1.32,
+      "ci95_low": 0.81,
+      "ci95_high": 1.82
+    },
+    "RandomInit-GT::AdaptiveBlock": {
+      "mean": 323.18,
+      "init_std": 0.0,
+      "se": 0.68,
+      "time_sec": 0.6887
+    },
+    "Delta_GT_minus_FourHop::AdaptiveBlock": {
+      "mean": 1.32,
+      "ci95_low": 0.81,
+      "ci95_high": 1.82
+    },
+    "RandomInit-GT::CandidateRR (NoSwap)": {
+      "mean": 323.66,
+      "init_std": 0.0,
+      "se": 0.7,
+      "time_sec": 0.0122
+    },
+    "Delta_GT_minus_FourHop::CandidateRR (NoSwap)": {
+      "mean": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+    },
+    "RandomInit-GT::CandidateRR (CommonSwap)": {
+      "mean": 324.13,
+      "init_std": 0.0,
+      "se": 0.69,
+      "time_sec": 0.0156
+    },
+    "Delta_GT_minus_FourHop::CandidateRR (CommonSwap)": {
+      "mean": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+    },
+    "Delta_GT_minus_RandInit_CommonSwap": {
+      "mean": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+    },
+    "RandomInit-GT::CandidateRR+Swap": {
+      "mean": 324.13,
+      "init_std": 0.0,
+      "se": 0.69,
+      "time_sec": 0.0239
+    },
+    "Delta_GT_minus_FourHop::CandidateRR+Swap": {
+      "mean": 0.0,
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+    },
+    "Degree::AdaptiveRetentionPct": 100.0,
+    "TwoHop::AdaptiveRetentionPct": 100.0,
+    "FourHop::AdaptiveRetentionPct": 100.0,
+    "RandomInit-GT::AdaptiveRetentionPct": 100.0,
+    "Trained-GLIE-GT::AdaptiveRetentionPct": 100.0
+  },
+  "CA-GrQc-WC": {
+    "CELF (250, 120MC)": {
+      "mean": 359.21,
+      "se": 1.2,
+      "time_sec": 0.4247,
+      "overlap_vs_unrest_celf": 15
+    },
+    "CELF (Unrestricted, 1k)": {
+      "mean": 361.95,
+      "se": 1.15,
+      "time_sec": 0.7828,
+      "overlap_vs_unrest_celf": 20
+    },
+    "DegreeDiscount": {
+      "mean": 349.39,
+      "se": 1.14,
+      "time_sec": 0.016,
+      "overlap_vs_unrest_celf": 13
+    },
+    "MultiSource-RR (100/150/25/25)": {
+      "mean": 355.84,
+      "se": 1.2,
+      "time_sec": 0.0243,
+      "overlap_vs_unrest_celf": 14
+    },
+    "Degree::Sequential": {
+      "mean": 349.39,
+      "se": 1.14,
+      "time_sec": 0.1376,
+      "overlap_vs_unrest_celf": 13
+    },
+    "Degree::AdaptiveBlock": {
+      "mean": 349.39,
+      "se": 1.14,
+      "time_sec": 0.0576,
+      "overlap_vs_unrest_celf": 13,
+      "blocks": [
+        1,
+        6,
+        8,
+        5
+      ]
+    },
+    "Degree::CandidateRR (NoSwap)": {
+      "mean": 351.67,
+      "se": 1.18,
+      "time_sec": 0.0045,
+      "overlap_vs_unrest_celf": 12
+    },
+    "Degree::CandidateRR (CommonSwap)": {
+      "mean": 354.42,
+      "se": 1.2,
+      "time_sec": 0.0095,
+      "overlap_vs_unrest_celf": 13,
+      "exited_initial_shortlist": false
+    },
+    "Degree::CandidateRR+Swap": {
+      "mean": 354.42,
+      "se": 1.2,
+      "time_sec": 0.0097,
+      "overlap_vs_unrest_celf": 13
+    },
+    "TwoHop::Sequential": {
+      "mean": 355.64,
+      "se": 1.16,
+      "time_sec": 0.099,
+      "overlap_vs_unrest_celf": 15
+    },
+    "TwoHop::AdaptiveBlock": {
+      "mean": 354.37,
+      "se": 1.15,
+      "time_sec": 0.0628,
+      "overlap_vs_unrest_celf": 15,
+      "blocks": [
+        3,
+        5,
+        8,
+        4
+      ]
+    },
+    "TwoHop::CandidateRR (NoSwap)": {
+      "mean": 351.67,
+      "se": 1.18,
+      "time_sec": 0.0045,
+      "overlap_vs_unrest_celf": 12
+    },
+    "TwoHop::CandidateRR (CommonSwap)": {
+      "mean": 354.42,
+      "se": 1.2,
+      "time_sec": 0.0096,
+      "overlap_vs_unrest_celf": 13,
+      "exited_initial_shortlist": false
+    },
+    "TwoHop::CandidateRR+Swap": {
+      "mean": 354.42,
+      "se": 1.2,
+      "time_sec": 0.0095,
+      "overlap_vs_unrest_celf": 13
+    },
+    "FourHop::Sequential": {
+      "mean": 357.21,
+      "se": 1.16,
+      "time_sec": 0.1904,
+      "overlap_vs_unrest_celf": 16
+    },
+    "FourHop::AdaptiveBlock": {
+      "mean": 347.86,
+      "se": 1.15,
+      "time_sec": 0.0852,
+      "overlap_vs_unrest_celf": 12,
+      "blocks": [
+        3,
+        4,
+        4,
+        3,
+        6
+      ]
+    },
+    "FourHop::CandidateRR (NoSwap)": {
+      "mean": 351.67,
+      "se": 1.18,
+      "time_sec": 0.0044,
+      "overlap_vs_unrest_celf": 12
+    },
+    "FourHop::CandidateRR (CommonSwap)": {
+      "mean": 354.42,
+      "se": 1.2,
+      "time_sec": 0.0096,
+      "overlap_vs_unrest_celf": 13,
+      "exited_initial_shortlist": false
+    },
+    "FourHop::CandidateRR+Swap": {
+      "mean": 354.42,
+      "se": 1.2,
+      "time_sec": 0.0144,
+      "overlap_vs_unrest_celf": 13
+    },
+    "Trained-GLIE-GT::Sequential": {
+      "mean": 355.38,
+      "se": 1.2,
+      "time_sec": 6.779,
+      "overlap_vs_unrest_celf": 15
+    },
+    "Trained-GLIE-GT::AdaptiveBlock": {
+      "mean": 352.65,
+      "se": 1.18,
+      "time_sec": 2.4325,
+      "overlap_vs_unrest_celf": 14,
+      "blocks": [
+        4,
+        2,
+        2,
+        6,
+        2,
+        3,
+        1
+      ]
+    },
+    "Trained-GLIE-GT::CandidateRR (NoSwap)": {
+      "mean": 356.91,
+      "se": 1.17,
+      "time_sec": 0.0432,
+      "overlap_vs_unrest_celf": 15
+    },
+    "Trained-GLIE-GT::CandidateRR (CommonSwap)": {
+      "mean": 358.84,
+      "se": 1.16,
+      "time_sec": 0.0495,
+      "overlap_vs_unrest_celf": 16,
+      "exited_initial_shortlist": false
+    },
+    "Trained-GLIE-GT::CandidateRR+Swap": {
+      "mean": 358.84,
+      "se": 1.16,
+      "time_sec": 0.0927,
+      "overlap_vs_unrest_celf": 16
+    },
+    "RandomInit-GT::Sequential": {
+      "mean": 357.21,
+      "init_std": 0.0,
+      "se": 1.16,
+      "time_sec": 6.7656
+    },
+    "Delta_GT_minus_FourHop::Sequential": {
+      "mean": -1.83,
+      "ci95_low": -3.51,
+      "ci95_high": -0.15
+    },
+    "RandomInit-GT::AdaptiveBlock": {
+      "mean": 347.86,
+      "init_std": 0.0,
+      "se": 1.15,
+      "time_sec": 1.7532
+    },
+    "Delta_GT_minus_FourHop::AdaptiveBlock": {
+      "mean": 4.79,
+      "ci95_low": 3.44,
+      "ci95_high": 6.13
+    },
+    "RandomInit-GT::CandidateRR (NoSwap)": {
+      "mean": 351.67,
+      "init_std": 0.0,
+      "se": 1.18,
+      "time_sec": 0.0433
+    },
+    "Delta_GT_minus_FourHop::CandidateRR (NoSwap)": {
+      "mean": 5.24,
+      "ci95_low": 4.0,
+      "ci95_high": 6.48
+    },
+    "RandomInit-GT::CandidateRR (CommonSwap)": {
+      "mean": 354.42,
+      "init_std": 0.0,
+      "se": 1.2,
+      "time_sec": 0.0484
+    },
+    "Delta_GT_minus_FourHop::CandidateRR (CommonSwap)": {
+      "mean": 4.42,
+      "ci95_low": 3.14,
+      "ci95_high": 5.69
+    },
+    "Delta_GT_minus_RandInit_CommonSwap": {
+      "mean": 4.42,
+      "ci95_low": 3.14,
+      "ci95_high": 5.69
+    },
+    "RandomInit-GT::CandidateRR+Swap": {
+      "mean": 354.42,
+      "init_std": 0.0,
+      "se": 1.2,
+      "time_sec": 0.092
+    },
+    "Delta_GT_minus_FourHop::CandidateRR+Swap": {
+      "mean": 4.42,
+      "ci95_low": 3.14,
+      "ci95_high": 5.69
+    },
+    "Degree::AdaptiveRetentionPct": 100.0,
+    "TwoHop::AdaptiveRetentionPct": 99.64,
+    "FourHop::AdaptiveRetentionPct": 97.38,
+    "RandomInit-GT::AdaptiveRetentionPct": 97.38,
+    "Trained-GLIE-GT::AdaptiveRetentionPct": 99.23
+  },
+  "CA-GrQc-Const010": {
+    "CELF (250, 120MC)": {
+      "mean": 452.83,
+      "se": 0.84,
+      "time_sec": 0.6899,
+      "overlap_vs_unrest_celf": 10
+    },
+    "CELF (Unrestricted, 1k)": {
+      "mean": 466.65,
+      "se": 0.95,
+      "time_sec": 1.8823,
+      "overlap_vs_unrest_celf": 20
+    },
+    "DegreeDiscount": {
+      "mean": 382.03,
+      "se": 0.86,
+      "time_sec": 0.024,
+      "overlap_vs_unrest_celf": 4
+    },
+    "MultiSource-RR (100/150/25/25)": {
+      "mean": 454.62,
+      "se": 0.9,
+      "time_sec": 0.0449,
+      "overlap_vs_unrest_celf": 6
+    },
+    "Degree::Sequential": {
+      "mean": 395.59,
+      "se": 0.85,
+      "time_sec": 0.0753,
+      "overlap_vs_unrest_celf": 5
+    },
+    "Degree::AdaptiveBlock": {
+      "mean": 395.59,
+      "se": 0.85,
+      "time_sec": 0.0674,
+      "overlap_vs_unrest_celf": 5,
+      "blocks": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        2,
+        6,
+        1,
+        1
+      ]
+    },
+    "Degree::CandidateRR (NoSwap)": {
+      "mean": 456.98,
+      "se": 0.93,
+      "time_sec": 0.0101,
+      "overlap_vs_unrest_celf": 7
+    },
+    "Degree::CandidateRR (CommonSwap)": {
+      "mean": 456.98,
+      "se": 0.93,
+      "time_sec": 0.0287,
+      "overlap_vs_unrest_celf": 7,
+      "exited_initial_shortlist": false
+    },
+    "Degree::CandidateRR+Swap": {
+      "mean": 456.98,
+      "se": 0.93,
+      "time_sec": 0.0284,
+      "overlap_vs_unrest_celf": 7
+    },
+    "TwoHop::Sequential": {
+      "mean": 429.96,
+      "se": 0.83,
+      "time_sec": 0.1013,
+      "overlap_vs_unrest_celf": 9
+    },
+    "TwoHop::AdaptiveBlock": {
+      "mean": 429.01,
+      "se": 0.84,
+      "time_sec": 0.0763,
+      "overlap_vs_unrest_celf": 8,
+      "blocks": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        5,
+        1,
+        2,
+        6,
+        1
+      ]
+    },
+    "TwoHop::CandidateRR (NoSwap)": {
+      "mean": 458.59,
+      "se": 0.87,
+      "time_sec": 0.0103,
+      "overlap_vs_unrest_celf": 6
+    },
+    "TwoHop::CandidateRR (CommonSwap)": {
+      "mean": 458.59,
+      "se": 0.87,
+      "time_sec": 0.029,
+      "overlap_vs_unrest_celf": 6,
+      "exited_initial_shortlist": false
+    },
+    "TwoHop::CandidateRR+Swap": {
+      "mean": 458.59,
+      "se": 0.87,
+      "time_sec": 0.0281,
+      "overlap_vs_unrest_celf": 6
+    },
+    "FourHop::Sequential": {
+      "mean": 458.41,
+      "se": 0.87,
+      "time_sec": 0.2305,
+      "overlap_vs_unrest_celf": 10
+    },
+    "FourHop::AdaptiveBlock": {
+      "mean": 458.41,
+      "se": 0.87,
+      "time_sec": 0.1498,
+      "overlap_vs_unrest_celf": 10,
+      "blocks": [
+        1,
+        1,
+        1,
+        2,
+        1,
+        3,
+        2,
+        1,
+        1,
+        2,
+        1,
+        1,
+        2,
+        1
+      ]
+    },
+    "FourHop::CandidateRR (NoSwap)": {
+      "mean": 423.82,
+      "se": 0.85,
+      "time_sec": 0.0102,
+      "overlap_vs_unrest_celf": 4
+    },
+    "FourHop::CandidateRR (CommonSwap)": {
+      "mean": 423.82,
+      "se": 0.85,
+      "time_sec": 0.0282,
+      "overlap_vs_unrest_celf": 4,
+      "exited_initial_shortlist": false
+    },
+    "FourHop::CandidateRR+Swap": {
+      "mean": 431.87,
+      "se": 0.87,
+      "time_sec": 0.0319,
+      "overlap_vs_unrest_celf": 5
+    },
+    "Trained-GLIE-GT::Sequential": {
+      "mean": 459.67,
+      "se": 0.88,
+      "time_sec": 6.8117,
+      "overlap_vs_unrest_celf": 10
+    },
+    "Trained-GLIE-GT::AdaptiveBlock": {
+      "mean": 459.67,
+      "se": 0.88,
+      "time_sec": 4.832,
+      "overlap_vs_unrest_celf": 10,
+      "blocks": [
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        2,
+        1,
+        2,
+        1,
+        1,
+        1,
+        3,
+        2
+      ]
+    },
+    "Trained-GLIE-GT::CandidateRR (NoSwap)": {
+      "mean": 417.74,
+      "se": 0.84,
+      "time_sec": 0.0503,
+      "overlap_vs_unrest_celf": 4
+    },
+    "Trained-GLIE-GT::CandidateRR (CommonSwap)": {
+      "mean": 417.74,
+      "se": 0.84,
+      "time_sec": 0.0705,
+      "overlap_vs_unrest_celf": 4,
+      "exited_initial_shortlist": false
+    },
+    "Trained-GLIE-GT::CandidateRR+Swap": {
+      "mean": 422.75,
+      "se": 0.85,
+      "time_sec": 0.1145,
+      "overlap_vs_unrest_celf": 4
+    },
+    "RandomInit-GT::Sequential": {
+      "mean": 458.2,
+      "init_std": 0.47,
+      "se": 0.87,
+      "time_sec": 6.8109
+    },
+    "Delta_GT_minus_FourHop::Sequential": {
+      "mean": 1.26,
+      "ci95_low": 0.67,
+      "ci95_high": 1.86
+    },
+    "RandomInit-GT::AdaptiveBlock": {
+      "mean": 458.17,
+      "init_std": 0.52,
+      "se": 0.87,
+      "time_sec": 5.1237
+    },
+    "Delta_GT_minus_FourHop::AdaptiveBlock": {
+      "mean": 1.26,
+      "ci95_low": 0.67,
+      "ci95_high": 1.86
+    },
+    "RandomInit-GT::CandidateRR (NoSwap)": {
+      "mean": 424.85,
+      "init_std": 2.51,
+      "se": 0.83,
+      "time_sec": 0.0488
+    },
+    "Delta_GT_minus_FourHop::CandidateRR (NoSwap)": {
+      "mean": -6.08,
+      "ci95_low": -6.89,
+      "ci95_high": -5.27
+    },
+    "RandomInit-GT::CandidateRR (CommonSwap)": {
+      "mean": 424.85,
+      "init_std": 2.51,
+      "se": 0.83,
+      "time_sec": 0.0669
+    },
+    "Delta_GT_minus_FourHop::CandidateRR (CommonSwap)": {
+      "mean": -6.08,
+      "ci95_low": -6.89,
+      "ci95_high": -5.27
+    },
+    "Delta_GT_minus_RandInit_CommonSwap": {
+      "mean": -5.29,
+      "ci95_low": -6.0,
+      "ci95_high": -4.58
+    },
+    "RandomInit-GT::CandidateRR+Swap": {
+      "mean": 430.8,
+      "init_std": 2.24,
+      "se": 0.86,
+      "time_sec": 0.1095
+    },
+    "Delta_GT_minus_FourHop::CandidateRR+Swap": {
+      "mean": -9.12,
+      "ci95_low": -10.13,
+      "ci95_high": -8.11
+    },
+    "Degree::AdaptiveRetentionPct": 100.0,
+    "TwoHop::AdaptiveRetentionPct": 99.78,
+    "FourHop::AdaptiveRetentionPct": 100.0,
+    "RandomInit-GT::AdaptiveRetentionPct": 99.99,
+    "Trained-GLIE-GT::AdaptiveRetentionPct": 100.0
+  },
+  "ego-Facebook-WC": {
+    "CELF (250, 120MC)": {
+      "mean": 1201.32,
+      "se": 3.25,
+      "time_sec": 1.1162,
+      "overlap_vs_unrest_celf": 14
+    },
+    "CELF (Unrestricted, 1k)": {
+      "mean": 1206.64,
+      "se": 3.17,
+      "time_sec": 2.6477,
+      "overlap_vs_unrest_celf": 20
+    },
+    "DegreeDiscount": {
+      "mean": 1195.69,
+      "se": 3.31,
+      "time_sec": 0.1839,
+      "overlap_vs_unrest_celf": 13
+    },
+    "MultiSource-RR (100/150/25/25)": {
+      "mean": 1201.17,
+      "se": 3.12,
+      "time_sec": 0.2777,
+      "overlap_vs_unrest_celf": 15
+    },
+    "Degree::Sequential": {
+      "mean": 1195.69,
+      "se": 3.31,
+      "time_sec": 0.3502,
+      "overlap_vs_unrest_celf": 13
+    },
+    "Degree::AdaptiveBlock": {
+      "mean": 1195.69,
+      "se": 3.31,
+      "time_sec": 0.3297,
+      "overlap_vs_unrest_celf": 13,
+      "blocks": [
+        4,
+        1,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "Degree::CandidateRR (NoSwap)": {
+      "mean": 1204.95,
+      "se": 3.11,
+      "time_sec": 0.0833,
+      "overlap_vs_unrest_celf": 16
+    },
+    "Degree::CandidateRR (CommonSwap)": {
+      "mean": 1205.24,
+      "se": 3.12,
+      "time_sec": 0.2116,
+      "overlap_vs_unrest_celf": 16,
+      "exited_initial_shortlist": false
+    },
+    "Degree::CandidateRR+Swap": {
+      "mean": 1205.24,
+      "se": 3.12,
+      "time_sec": 0.2121,
+      "overlap_vs_unrest_celf": 16
+    },
+    "TwoHop::Sequential": {
+      "mean": 1196.5,
+      "se": 2.94,
+      "time_sec": 0.558,
+      "overlap_vs_unrest_celf": 14
+    },
+    "TwoHop::AdaptiveBlock": {
+      "mean": 1196.5,
+      "se": 2.94,
+      "time_sec": 0.4682,
+      "overlap_vs_unrest_celf": 14,
+      "blocks": [
+        3,
+        1,
+        1,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "TwoHop::CandidateRR (NoSwap)": {
+      "mean": 1205.91,
+      "se": 3.13,
+      "time_sec": 0.0833,
+      "overlap_vs_unrest_celf": 16
+    },
+    "TwoHop::CandidateRR (CommonSwap)": {
+      "mean": 1206.19,
+      "se": 3.13,
+      "time_sec": 0.2119,
+      "overlap_vs_unrest_celf": 16,
+      "exited_initial_shortlist": false
+    },
+    "TwoHop::CandidateRR+Swap": {
+      "mean": 1206.19,
+      "se": 3.13,
+      "time_sec": 0.2115,
+      "overlap_vs_unrest_celf": 16
+    },
+    "FourHop::Sequential": {
+      "mean": 1190.0,
+      "se": 2.91,
+      "time_sec": 0.8657,
+      "overlap_vs_unrest_celf": 14
+    },
+    "FourHop::AdaptiveBlock": {
+      "mean": 1190.0,
+      "se": 2.91,
+      "time_sec": 0.806,
+      "overlap_vs_unrest_celf": 14,
+      "blocks": [
+        1,
+        2,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "FourHop::CandidateRR (NoSwap)": {
+      "mean": 1206.96,
+      "se": 3.14,
+      "time_sec": 0.0837,
+      "overlap_vs_unrest_celf": 15
+    },
+    "FourHop::CandidateRR (CommonSwap)": {
+      "mean": 1207.23,
+      "se": 3.15,
+      "time_sec": 0.2132,
+      "overlap_vs_unrest_celf": 15,
+      "exited_initial_shortlist": false
+    },
+    "FourHop::CandidateRR+Swap": {
+      "mean": 1207.23,
+      "se": 3.15,
+      "time_sec": 0.2272,
+      "overlap_vs_unrest_celf": 15
+    },
+    "Trained-GLIE-GT::Sequential": {
+      "mean": 1182.5,
+      "se": 2.9,
+      "time_sec": 23.279,
+      "overlap_vs_unrest_celf": 14
+    },
+    "Trained-GLIE-GT::AdaptiveBlock": {
+      "mean": 1182.5,
+      "se": 2.9,
+      "time_sec": 18.6908,
+      "overlap_vs_unrest_celf": 14,
+      "blocks": [
+        1,
+        3,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "Trained-GLIE-GT::CandidateRR (NoSwap)": {
+      "mean": 1204.18,
+      "se": 3.13,
+      "time_sec": 0.2594,
+      "overlap_vs_unrest_celf": 15
+    },
+    "Trained-GLIE-GT::CandidateRR (CommonSwap)": {
+      "mean": 1204.67,
+      "se": 3.14,
+      "time_sec": 0.3804,
+      "overlap_vs_unrest_celf": 15,
+      "exited_initial_shortlist": false
+    },
+    "Trained-GLIE-GT::CandidateRR+Swap": {
+      "mean": 1200.05,
+      "se": 3.15,
+      "time_sec": 0.5571,
+      "overlap_vs_unrest_celf": 15
+    },
+    "RandomInit-GT::Sequential": {
+      "mean": 1190.0,
+      "init_std": 0.0,
+      "se": 2.91,
+      "time_sec": 23.278
+    },
+    "Delta_GT_minus_FourHop::Sequential": {
+      "mean": -7.5,
+      "ci95_low": -9.0,
+      "ci95_high": -6.0
+    },
+    "RandomInit-GT::AdaptiveBlock": {
+      "mean": 1190.0,
+      "init_std": 0.0,
+      "se": 2.91,
+      "time_sec": 19.9237
+    },
+    "Delta_GT_minus_FourHop::AdaptiveBlock": {
+      "mean": -7.5,
+      "ci95_low": -9.0,
+      "ci95_high": -6.0
+    },
+    "RandomInit-GT::CandidateRR (NoSwap)": {
+      "mean": 1206.93,
+      "init_std": 0.07,
+      "se": 3.14,
+      "time_sec": 0.262
+    },
+    "Delta_GT_minus_FourHop::CandidateRR (NoSwap)": {
+      "mean": -2.79,
+      "ci95_low": -4.02,
+      "ci95_high": -1.55
+    },
+    "RandomInit-GT::CandidateRR (CommonSwap)": {
+      "mean": 1207.2,
+      "init_std": 0.07,
+      "se": 3.15,
+      "time_sec": 0.3806
+    },
+    "Delta_GT_minus_FourHop::CandidateRR (CommonSwap)": {
+      "mean": -2.56,
+      "ci95_low": -3.84,
+      "ci95_high": -1.28
+    },
+    "Delta_GT_minus_RandInit_CommonSwap": {
+      "mean": -2.56,
+      "ci95_low": -3.84,
+      "ci95_high": -1.28
+    },
+    "RandomInit-GT::CandidateRR+Swap": {
+      "mean": 1207.2,
+      "init_std": 0.07,
+      "se": 3.15,
+      "time_sec": 0.5597
+    },
+    "Delta_GT_minus_FourHop::CandidateRR+Swap": {
+      "mean": -7.18,
+      "ci95_low": -9.56,
+      "ci95_high": -4.81
+    },
+    "Degree::AdaptiveRetentionPct": 100.0,
+    "TwoHop::AdaptiveRetentionPct": 100.0,
+    "FourHop::AdaptiveRetentionPct": 100.0,
+    "RandomInit-GT::AdaptiveRetentionPct": 100.0,
+    "Trained-GLIE-GT::AdaptiveRetentionPct": 100.0
+  }
+}

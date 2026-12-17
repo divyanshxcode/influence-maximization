@@ -1,0 +1,47 @@
+% Run-ID: 20261217_191919Z_v25_final_submission
+\begin{table*}[t]
+\centering
+\caption{Upstream \texttt{tangj90/OPIM} Pareto Sweep (incl.\ \texttt{V1 4K}), $5$-Split \texttt{SNAP Higgs} Replay, Matched $3$-Seed \texttt{DeepWalkNeg}, \& Candidate Diversity Recovery.}
+\label{tab:official_opim_higgs}
+\setlength{\tabcolsep}{2.5pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+\multicolumn{7}{l}{\textit{(a) Upstream \texttt{OPIM-C} (\texttt{tangj90/OPIM}, $1$T) vs.\ Local \texttt{OPIM-C} \& \texttt{Adaptive V1} ($4$K vs.\ $40$K Cap, $8$T) Pareto Trade-Off ($k=20$, Weighted Export, $1{,}000$ Worlds)}} \\
+Dataset & Mode & \texttt{Official OPIM (1T, .35)} & \texttt{Official OPIM (1T, .15)} & \texttt{Local OPIM (8T, .15)} & \texttt{V1 (8T, 4k)} & \texttt{V1 (8T, 40k)} \\
+\midrule
+\texttt{CA-GrQc} & Clip WC & 320.0 (0.004s) & 345.7 (0.008s) & 336.6 (0.006s) & 314.0 (0.004s) & \textbf{357.5 (0.008s)} \\
+\texttt{ego-Facebook} & Clip WC & 1,054.0 (0.010s) & 1,167.5 (0.040s) & 1,176.9 (0.011s) & 1,193.5 (0.019s) & \textbf{1,198.3 (0.044s)} \\
+\texttt{AskUbuntu} & Clip WC & 39,940.4 (0.059s) & 41,386.6 (0.125s) & 41,649.4 (0.059s) & 42,026.5 (0.153s) & \textbf{42,581.9 (0.292s)} \\
+\texttt{YouTube} & Clip WC & 269,006.6 (3.47s) & 269,355.4 (5.71s) & 269,544.6 (1.74s) & 270,892.6 (2.38s) & \textbf{271,153.6 (8.30s)} \\
+\texttt{YouTube} & Unclip $1/d_{\mathrm{in}}$ & 97,894.8 (0.034s) & 102,184.3 (0.063s) & 102,037.0 (0.058s) & 100,765.1 (0.888s) & \textbf{105,551.2 (0.953s)} \\
+\midrule
+\multicolumn{7}{l}{\textit{(b) \texttt{SNAP Higgs Twitter} Temporal Reachability Replay ($60\%$ Prefix $\to$ Held-Out RT; Weight $1-0.85^c$; $5$-Split Winners Below; Non-Independent Overlapping Cuts)}} \\
+Policy & Sel / Prep+Sel (s) & Replay Reach & Downstream & Non-Direct & Fut.\ Wtd.\ IC ($\pm$ SE) & Role / Verdict \\
+\multicolumn{1}{l}{\texttt{Degree (Prefix)}} & 0.17 / 1.28 & 13,671 & +13,651 & 2,367 & 1,973.3$\pm$2.06 & Prefix baseline \\
+\multicolumn{1}{l}{\texttt{DegreeDiscount}} & 0.08 / 1.19 & \textbf{14,376} & +14,356 & 2,447 & 2,051.2$\pm$2.21 & Top $60\%$ replay/IC \\
+\multicolumn{1}{l}{\texttt{Recent-Event-Deg}} & 0.00 / 1.11 & 14,172 & +14,152 & 2,431 & 2,029.8$\pm$2.23 & Wins $50\%$ \& $70\%$ \\
+\multicolumn{1}{l}{\texttt{IMM (8T)}} & 0.01 / 1.12 & 13,835 & +13,815 & 2,377 & 1,982.7$\pm$2.05 & Fast RR parity \\
+\multicolumn{1}{l}{\texttt{Adaptive V1 (8T)}} & 0.06 / 1.17 & 13,835 & +13,815 & 2,377 & 1,982.7$\pm$2.05 & Fast RR parity \\
+\multicolumn{1}{l}{\texttt{4Hop-RR (8T)}} & 0.38 / 1.49 & 13,842 & +13,822 & \textbf{2,452} & 1,954.4$\pm$2.17 & Max non-direct \\
+\multicolumn{1}{l}{\texttt{GLIE-GT-RR (8T)}} & 0.48 / 1.59 & 13,835 & +13,815 & 2,377 & 1,982.7$\pm$2.05 & Fast RR parity \\
+\multicolumn{1}{l}{\texttt{GLIE-GT-Lite}} & 11.02 / 12.13 & 13,842 & +13,822 & \textbf{2,452} & 1,954.4$\pm$2.17 & Max non-direct \\
+\multicolumn{1}{l}{\texttt{GLIE-GT (Adapt)}} & 56.33 / 57.44 & 13,842 & +13,822 & \textbf{2,452} & 1,954.4$\pm$2.17 & Max non-direct \\
+\multicolumn{7}{l}{\textit{Multi-split \texttt{Higgs} replay winners ($40\% \dots 80\%$):} $40\%$: \texttt{GLIE-GT-Lite} (25,826); $50\%$: \texttt{Recent-Event-Deg} (20,243); $60\%$: \texttt{DegreeDiscount} (14,376); $70\%$: \texttt{Recent-Event-Deg} (8,221); $80\%$: \texttt{Degree} (4,998).} \\
+\midrule
+\multicolumn{7}{l}{\textit{(c) \texttt{ToupleGDD} (\texttt{Tripling}, $k=20$): Matched $3$-Seed \texttt{ep=0} vs.\ \texttt{DeepWalkNeg} ($10$ Ep., $\{42,123,999\}$; $\pm$ Between-Seed Std)}} \\
+Dataset & Metric & \texttt{CA-GrQc} & \texttt{CA-HepTh} & \texttt{Wiki-Vote} & \texttt{ego-Facebook} & Takeaway \\
+\texttt{ep=0} / \texttt{DW-3seed} & Mean$\pm$Std & 340.3$\pm$2.3 / 340.1$\pm$2.8 & 398.3$\pm$3.3 / 400.4$\pm$6.2 & 451.0$\pm$2.7 / 452.2$\pm$0.0 & 1164.0$\pm$4.2 / 1168.0$\pm$1.4 & $\Delta \in [-0.21, +4.04]$ (+36--113s) \\
+\midrule
+\multicolumn{7}{l}{\textit{(d) Candidate Diversity \& Shortlist Recovery on \texttt{CA-GrQc Const-0.10} ($2{,}000$ Worlds, \texttt{NoSwap}): \texttt{Trained-GLIE-GT} vs.\ \texttt{Rand-1200} \& Training-Free MMR}} \\
+Ranker / Shortlist Pool & Recall ($/20$) & Pool Edges & $1$-Hop Union & Spread & \multicolumn{2}{l}{Paired Delta / Attribution Note} \\
+\texttt{GLIE-GT (Raw-300)} & 8/20 & 7,796 & 508 & 418.19 & \multicolumn{2}{l}{Core-packed baseline ($s=0$)} \\
+\texttt{GLIE-GT (Rand300-1.2K)} & 3/20 & 898 & 498 & 445.20 & \multicolumn{2}{l}{Expanding pool w/o MMR} \\
+\texttt{Degree (MMR-300)} & 18/20 & 4,906 & 646 & 459.22 & \multicolumn{2}{l}{Training-free MMR control} \\
+\texttt{4Hop (MMR-300)} & 18/20 & 5,640 & 634 & 461.07 & \multicolumn{2}{l}{Training-free MMR control} \\
+\texttt{2Hop (MMR-300)} & 19/20 & 5,484 & 645 & \textbf{461.34} & \multicolumn{2}{l}{Best training-free MMR control} \\
+\texttt{GLIE-GT (MMR-300)} & 16/20 & 5,622 & 634 & 460.95 & \multicolumn{2}{l}{$\Delta_{\text{MMR}}=+42.76$ vs.\ Raw} \\
+\bottomrule
+\end{tabular}}
+\end{table*}

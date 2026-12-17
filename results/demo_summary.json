@@ -1,8 +1,8 @@
 {
-  "run_id": "20261214_150500Z_master_conference_revision",
+  "run_id": "20261217_191919Z_v25_final_submission",
   "git": {
-    "commit": "d210816499e6c5d20675550b04e910d4d177baeb",
-    "dirty": false
+    "commit": "c5ac6b915f5f4faa334236347399f2ac5c792627",
+    "dirty": true
   },
   "hardware": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",

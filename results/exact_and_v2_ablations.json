@@ -1,20 +1,23 @@
 {
   "exact_small_graph_opt": {
     "enumeration_mode": "exact_2_to_E_live_edge_universe",
-    "num_graphs": 6,
-    "mean_q_C": 1.0,
+    "num_graphs": 7,
+    "mean_q_C": 0.9264,
+    "min_q_C": 0.7351,
+    "max_q_C": 1.0,
     "v1_mean_in_pool_ratio": 1.0,
-    "opim_bound_exact_coverage": "6/6",
-    "confidence_rr_pool_bound_exact_coverage": "6/6",
-    "tiny_cap_un_certified_count": "6/6",
+    "opim_bound_exact_coverage": "7/7",
+    "confidence_rr_pool_bound_exact_coverage": "7/7",
+    "confidence_rr_global_bound_exact_coverage": "5/7",
+    "tiny_cap_un_certified_count": "7/7",
     "mean_opt_ratio": {
-      "IMM": 0.9962,
-      "OPIM-C": 1.0,
+      "IMM": 1.0,
+      "OPIM-C": 0.9986,
       "CELF (1k)": 1.0,
-      "GLIE-GT (Adapt)": 0.9863,
-      "V1-NoSwap": 1.0,
-      "Adaptive-V1": 1.0,
-      "Confidence-RR": 0.9962
+      "GLIE-GT (Adapt)": 0.9882,
+      "V1-NoSwap": 0.9264,
+      "Adaptive-V1": 0.9264,
+      "Confidence-RR": 0.9264
     },
     "per_graph": [
       {
@@ -25,6 +28,8 @@
         "exact_opt": 4.25,
         "pool_opt": 4.25,
         "q_C": 1.0,
+        "conf_sigma_lower": 3.6503,
+        "conf_sigma_upper": 4.7822,
         "scores": {
           "IMM": 4.25,
           "OPIM-C": 4.25,
@@ -43,6 +48,8 @@
         "exact_opt": 3.845,
         "pool_opt": 3.845,
         "q_C": 1.0,
+        "conf_sigma_lower": 3.3938,
+        "conf_sigma_upper": 4.1228,
         "scores": {
           "IMM": 3.845,
           "OPIM-C": 3.845,
@@ -54,21 +61,43 @@
         }
       },
       {
-        "topology": "DenseClusterTrap",
-        "nodes": 8,
-        "edges": 9,
-        "exact_worlds": 512,
-        "exact_opt": 4.0345,
-        "pool_opt": 4.0345,
-        "q_C": 1.0,
+        "topology": "CorePackTrap (qC<1)",
+        "nodes": 10,
+        "edges": 14,
+        "exact_worlds": 16384,
+        "exact_opt": 4.7129,
+        "pool_opt": 3.4643,
+        "q_C": 0.7351,
+        "conf_sigma_lower": 3.0568,
+        "conf_sigma_upper": 4.5514,
         "scores": {
-          "IMM": 3.9434,
-          "OPIM-C": 4.0345,
-          "CELF (1k)": 4.0345,
-          "GLIE-GT (Adapt)": 4.0345,
-          "V1-NoSwap": 4.0345,
-          "Adaptive-V1": 4.0345,
-          "Confidence-RR": 3.9434
+          "IMM": 4.7129,
+          "OPIM-C": 4.7129,
+          "CELF (1k)": 4.7129,
+          "GLIE-GT (Adapt)": 4.7129,
+          "V1-NoSwap": 3.4643,
+          "Adaptive-V1": 3.4643,
+          "Confidence-RR": 3.4643
+        }
+      },
+      {
+        "topology": "DenseCycleTrap (qC<1)",
+        "nodes": 10,
+        "edges": 14,
+        "exact_worlds": 16384,
+        "exact_opt": 5.0342,
+        "pool_opt": 3.7726,
+        "q_C": 0.7494,
+        "conf_sigma_lower": 3.2619,
+        "conf_sigma_upper": 4.7216,
+        "scores": {
+          "IMM": 5.0342,
+          "OPIM-C": 4.9842,
+          "CELF (1k)": 5.0342,
+          "GLIE-GT (Adapt)": 5.0342,
+          "V1-NoSwap": 3.7726,
+          "Adaptive-V1": 3.7726,
+          "Confidence-RR": 3.7726
         }
       },
       {
@@ -79,6 +108,8 @@
         "exact_opt": 4.1969,
         "pool_opt": 4.1969,
         "q_C": 1.0,
+        "conf_sigma_lower": 3.6201,
+        "conf_sigma_upper": 4.8103,
         "scores": {
           "IMM": 4.1969,
           "OPIM-C": 4.1969,
@@ -97,6 +128,8 @@
         "exact_opt": 4.0876,
         "pool_opt": 4.0876,
         "q_C": 1.0,
+        "conf_sigma_lower": 3.4852,
+        "conf_sigma_upper": 4.8419,
         "scores": {
           "IMM": 4.0876,
           "OPIM-C": 4.0876,
@@ -115,6 +148,8 @@
         "exact_opt": 4.118,
         "pool_opt": 4.118,
         "q_C": 1.0,
+        "conf_sigma_lower": 3.7511,
+        "conf_sigma_upper": 5.4951,
         "scores": {
           "IMM": 4.118,
           "OPIM-C": 4.118,
@@ -138,35 +173,35 @@
         "methods": {
           "Fixed300_Fixed22k_NoSwap": {
             "spread": 9602.15,
-            "time_sec": 0.3098
+            "time_sec": 0.3024
           },
           "Fixed300_Fixed22k_Swap": {
             "spread": 9610.0,
-            "time_sec": 0.3054
+            "time_sec": 0.2943
           },
           "Fixed300_AdpStop_NoSwap": {
             "spread": 9575.68,
-            "time_sec": 0.2056
+            "time_sec": 0.2003
           },
           "Fixed300_AdpStop_Swap": {
             "spread": 9603.0,
-            "time_sec": 0.2256
+            "time_sec": 0.2218
           },
           "AdpPool_Fixed22k_NoSwap": {
             "spread": 9602.15,
-            "time_sec": 0.3046
+            "time_sec": 0.2971
           },
           "AdpPool_Fixed22k_Swap": {
             "spread": 9610.0,
-            "time_sec": 0.3023
+            "time_sec": 0.3085
           },
           "AdpPool_AdpStop_NoSwap": {
             "spread": 9575.68,
-            "time_sec": 0.2062
+            "time_sec": 0.2004
           },
           "AdpPool_AdpStop_Swap": {
             "spread": 9603.0,
-            "time_sec": 0.2257
+            "time_sec": 0.2227
           }
         }
       },
@@ -179,35 +214,35 @@
         "methods": {
           "Fixed300_Fixed22k_NoSwap": {
             "spread": 9917.37,
-            "time_sec": 0.3103
+            "time_sec": 0.2976
           },
           "Fixed300_Fixed22k_Swap": {
             "spread": 9922.83,
-            "time_sec": 0.3107
+            "time_sec": 0.2993
           },
           "Fixed300_AdpStop_NoSwap": {
             "spread": 9904.49,
-            "time_sec": 0.2693
+            "time_sec": 0.2551
           },
           "Fixed300_AdpStop_Swap": {
             "spread": 9929.36,
-            "time_sec": 0.2891
+            "time_sec": 0.2699
           },
           "AdpPool_Fixed22k_NoSwap": {
             "spread": 9917.37,
-            "time_sec": 0.3135
+            "time_sec": 0.2979
           },
           "AdpPool_Fixed22k_Swap": {
             "spread": 9922.83,
-            "time_sec": 0.3149
+            "time_sec": 0.3048
           },
           "AdpPool_AdpStop_NoSwap": {
             "spread": 9904.49,
-            "time_sec": 0.269
+            "time_sec": 0.2628
           },
           "AdpPool_AdpStop_Swap": {
             "spread": 9929.36,
-            "time_sec": 0.2832
+            "time_sec": 0.2654
           }
         }
       },
@@ -220,35 +255,35 @@
         "methods": {
           "Fixed300_Fixed22k_NoSwap": {
             "spread": 10524.29,
-            "time_sec": 0.3141
+            "time_sec": 0.2916
           },
           "Fixed300_Fixed22k_Swap": {
             "spread": 10525.99,
-            "time_sec": 0.3279
+            "time_sec": 0.3046
           },
           "Fixed300_AdpStop_NoSwap": {
             "spread": 10515.83,
-            "time_sec": 0.2793
+            "time_sec": 0.2537
           },
           "Fixed300_AdpStop_Swap": {
             "spread": 10521.29,
-            "time_sec": 0.2927
+            "time_sec": 0.2782
           },
           "AdpPool_Fixed22k_NoSwap": {
             "spread": 10524.29,
-            "time_sec": 0.3099
+            "time_sec": 0.2919
           },
           "AdpPool_Fixed22k_Swap": {
             "spread": 10525.99,
-            "time_sec": 0.3264
+            "time_sec": 0.3011
           },
           "AdpPool_AdpStop_NoSwap": {
             "spread": 10515.83,
-            "time_sec": 0.2976
+            "time_sec": 0.2554
           },
           "AdpPool_AdpStop_Swap": {
             "spread": 10521.29,
-            "time_sec": 0.3004
+            "time_sec": 0.2819
           }
         }
       }
@@ -263,35 +298,35 @@
         "methods": {
           "Fixed300_Fixed22k_NoSwap": {
             "spread": 40955.14,
-            "time_sec": 0.3389
+            "time_sec": 0.3164
           },
           "Fixed300_Fixed22k_Swap": {
             "spread": 40955.14,
-            "time_sec": 0.3421
+            "time_sec": 0.3123
           },
           "Fixed300_AdpStop_NoSwap": {
             "spread": 40947.72,
-            "time_sec": 0.3056
+            "time_sec": 0.2911
           },
           "Fixed300_AdpStop_Swap": {
             "spread": 40970.05,
-            "time_sec": 0.3579
+            "time_sec": 0.3343
           },
           "AdpPool_Fixed22k_NoSwap": {
             "spread": 40955.14,
-            "time_sec": 0.3329
+            "time_sec": 0.3083
           },
           "AdpPool_Fixed22k_Swap": {
             "spread": 40955.14,
-            "time_sec": 0.336
+            "time_sec": 0.308
           },
           "AdpPool_AdpStop_NoSwap": {
             "spread": 40947.72,
-            "time_sec": 0.2986
+            "time_sec": 0.2898
           },
           "AdpPool_AdpStop_Swap": {
             "spread": 40970.05,
-            "time_sec": 0.3458
+            "time_sec": 0.3245
           }
         }
       },
@@ -304,35 +339,35 @@
         "methods": {
           "Fixed300_Fixed22k_NoSwap": {
             "spread": 42540.97,
-            "time_sec": 0.3407
+            "time_sec": 0.315
           },
           "Fixed300_Fixed22k_Swap": {
             "spread": 42540.97,
-            "time_sec": 0.3389
+            "time_sec": 0.3181
           },
           "Fixed300_AdpStop_NoSwap": {
             "spread": 42549.93,
-            "time_sec": 0.3103
+            "time_sec": 0.2848
           },
           "Fixed300_AdpStop_Swap": {
             "spread": 42555.24,
-            "time_sec": 0.3552
+            "time_sec": 0.3278
           },
           "AdpPool_Fixed22k_NoSwap": {
             "spread": 42540.97,
-            "time_sec": 0.3437
+            "time_sec": 0.3125
           },
           "AdpPool_Fixed22k_Swap": {
             "spread": 42540.97,
-            "time_sec": 0.3406
+            "time_sec": 0.3249
           },
           "AdpPool_AdpStop_NoSwap": {
             "spread": 42549.93,
-            "time_sec": 0.3067
+            "time_sec": 0.2923
           },
           "AdpPool_AdpStop_Swap": {
             "spread": 42555.24,
-            "time_sec": 0.3519
+            "time_sec": 0.3318
           }
         }
       },
@@ -345,35 +380,35 @@
         "methods": {
           "Fixed300_Fixed22k_NoSwap": {
             "spread": 45713.18,
-            "time_sec": 0.3354
+            "time_sec": 0.3151
           },
           "Fixed300_Fixed22k_Swap": {
             "spread": 45713.18,
-            "time_sec": 0.3338
+            "time_sec": 0.3127
           },
           "Fixed300_AdpStop_NoSwap": {
             "spread": 45701.33,
-            "time_sec": 0.3492
+            "time_sec": 0.3271
           },
           "Fixed300_AdpStop_Swap": {
             "spread": 45701.33,
-            "time_sec": 0.3523
+            "time_sec": 0.3298
           },
           "AdpPool_Fixed22k_NoSwap": {
             "spread": 45713.18,
-            "time_sec": 0.3362
+            "time_sec": 0.3169
           },
           "AdpPool_Fixed22k_Swap": {
             "spread": 45713.18,
-            "time_sec": 0.331
+            "time_sec": 0.3161
           },
           "AdpPool_AdpStop_NoSwap": {
             "spread": 45701.33,
-            "time_sec": 0.3454
+            "time_sec": 0.3295
           },
           "AdpPool_AdpStop_Swap": {
             "spread": 45701.33,
-            "time_sec": 0.3533
+            "time_sec": 0.332
           }
         }
       }
@@ -388,35 +423,35 @@
         "methods": {
           "Fixed300_Fixed22k_NoSwap": {
             "spread": 10289.77,
-            "time_sec": 0.0912
+            "time_sec": 0.0861
           },
           "Fixed300_Fixed22k_Swap": {
             "spread": 10289.77,
-            "time_sec": 0.1004
+            "time_sec": 0.0977
           },
           "Fixed300_AdpStop_NoSwap": {
             "spread": 10289.77,
-            "time_sec": 0.0949
+            "time_sec": 0.0912
           },
           "Fixed300_AdpStop_Swap": {
             "spread": 10289.77,
-            "time_sec": 0.1061
+            "time_sec": 0.1008
           },
           "AdpPool_Fixed22k_NoSwap": {
             "spread": 10289.77,
-            "time_sec": 0.0909
+            "time_sec": 0.0873
           },
           "AdpPool_Fixed22k_Swap": {
             "spread": 10289.77,
-            "time_sec": 0.1027
+            "time_sec": 0.0971
           },
           "AdpPool_AdpStop_NoSwap": {
             "spread": 10289.77,
-            "time_sec": 0.0967
+            "time_sec": 0.0927
           },
           "AdpPool_AdpStop_Swap": {
             "spread": 10289.77,
-            "time_sec": 0.1077
+            "time_sec": 0.102
           }
         }
       },
@@ -429,35 +464,35 @@
         "methods": {
           "Fixed300_Fixed22k_NoSwap": {
             "spread": 11972.25,
-            "time_sec": 0.0911
+            "time_sec": 0.0842
           },
           "Fixed300_Fixed22k_Swap": {
             "spread": 11977.52,
-            "time_sec": 0.1026
+            "time_sec": 0.097
           },
           "Fixed300_AdpStop_NoSwap": {
             "spread": 11972.25,
-            "time_sec": 0.0946
+            "time_sec": 0.0908
           },
           "Fixed300_AdpStop_Swap": {
             "spread": 11977.52,
-            "time_sec": 0.1074
+            "time_sec": 0.1026
           },
           "AdpPool_Fixed22k_NoSwap": {
             "spread": 11972.25,
-            "time_sec": 0.091
+            "time_sec": 0.0874
           },
           "AdpPool_Fixed22k_Swap": {
             "spread": 11977.52,
-            "time_sec": 0.1053
+            "time_sec": 0.0989
           },
           "AdpPool_AdpStop_NoSwap": {
             "spread": 11972.25,
-            "time_sec": 0.0967
+            "time_sec": 0.0925
           },
           "AdpPool_AdpStop_Swap": {
             "spread": 11977.52,
-            "time_sec": 0.1102
+            "time_sec": 0.1044
           }
         }
       },
@@ -470,35 +505,35 @@
         "methods": {
           "Fixed300_Fixed22k_NoSwap": {
             "spread": 14884.81,
-            "time_sec": 0.0918
+            "time_sec": 0.0858
           },
           "Fixed300_Fixed22k_Swap": {
             "spread": 14892.5,
-            "time_sec": 0.1056
+            "time_sec": 0.1006
           },
           "Fixed300_AdpStop_NoSwap": {
             "spread": 14884.81,
-            "time_sec": 0.0949
+            "time_sec": 0.0905
           },
           "Fixed300_AdpStop_Swap": {
             "spread": 14892.5,
-            "time_sec": 0.1103
+            "time_sec": 0.107
           },
           "AdpPool_Fixed22k_NoSwap": {
             "spread": 14884.81,
-            "time_sec": 0.0934
+            "time_sec": 0.0859
           },
           "AdpPool_Fixed22k_Swap": {
             "spread": 14892.5,
-            "time_sec": 0.1082
+            "time_sec": 0.102
           },
           "AdpPool_AdpStop_NoSwap": {
             "spread": 14884.81,
-            "time_sec": 0.0979
+            "time_sec": 0.0914
           },
           "AdpPool_AdpStop_Swap": {
             "spread": 14892.5,
-            "time_sec": 0.1109
+            "time_sec": 0.1072
           }
         }
       }

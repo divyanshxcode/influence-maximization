@@ -1,0 +1,138 @@
+{
+  "protocol": {
+    "title": "Genuinely Untouched Holdout Protocol V2 (Frozen Before Downloading Datasets)",
+    "timestamp_utc": "2026-12-14T16:41:00.792467+00:00",
+    "frozen_checkpoint_sha256": {
+      "glie_gt.pt": "c1b47497836b0a4253b635126516ec21accd649eb0f4cab600d38317bd6b4c37",
+      "glie_gt_lite.pt": "cc1d381226c1c41724ecc71c1827236b6546e23381dc4e78af42238c813d36ef"
+    },
+    "eval_seed": 9801,
+    "paired_mc_trials": 1000,
+    "edge_clipping": [
+      0.01,
+      0.5
+    ],
+    "pass_fail_criteria": {
+      "H_hold_A": "Adaptive V1 achieves >= 99.0% of IMM spread on p2p-Gnutella09 (WC k=20).",
+      "H_hold_B": "GLIE-GT Hybrid achieves >= 99.0% of Unrestricted CELF spread on p2p-Gnutella09 at lower runtime.",
+      "H_hold_C": "Trained GLIE-GT outperforms Degree on temporal signed soc-sign-bitcoinalpha (k=15)."
+    }
+  },
+  "protocol_sha256": "60bafb0060a3d4741f78aa14bd8b105b87ac5245bafdc1d51543066b711f9b42",
+  "amendments": {
+    "title": "Amendments to Preregistered Holdout Protocol V2",
+    "original_protocol_file": "results/preregistered_holdout_v2_protocol.json",
+    "original_commit": "79ff0bf73da4b544b01e60925fde0a9dea23bbfe",
+    "original_timestamp_utc": "2026-12-14T16:41:00.792467+00:00",
+    "original_protocol_sha256": "60bafb0060a3d4741f78aa14bd8b105b87ac5245bafdc1d51543066b711f9b42",
+    "amendments": [
+      {
+        "id": "A1-v2.3-timestamp-restore",
+        "description": "Commit d210816 inadvertently re-stamped timestamp_utc during a v2.3 rerun without modifying frozen_checkpoint_sha256, eval_seed, paired_mc_trials, edge_clipping, or pass_fail_criteria. Restored verbatim original file from commit 79ff0bf in v2.5."
+      },
+      {
+        "id": "A2-v2.4-timing-reps",
+        "description": "Increased timing repetitions per method on p2p-Gnutella09 and soc-sign-bitcoinalpha from 1 run to 5 repetitions reporting median and IQR under identical frozen checkpoints, seeds, and 1,000 paired evaluation worlds."
+      }
+    ]
+  },
+  "amendments_sha256": "2108f2145d6632694f8c3886ba49b5848315175f8f25a32338cca26cf69406f9",
+  "p2p-Gnutella09": {
+    "num_nodes": 8114,
+    "num_edges": 26013,
+    "methods": {
+      "Degree": {
+        "spread": 772.51,
+        "se": 4.42,
+        "time_sec": 0.0117,
+        "time_iqr_sec": 0.0
+      },
+      "DegreeDiscount": {
+        "spread": 772.51,
+        "se": 4.42,
+        "time_sec": 0.0026,
+        "time_iqr_sec": 0.0001
+      },
+      "IMM": {
+        "spread": 881.47,
+        "se": 5.1,
+        "time_sec": 0.0103,
+        "time_iqr_sec": 0.0004
+      },
+      "OPIM-C": {
+        "spread": 854.92,
+        "se": 4.94,
+        "time_sec": 0.0089,
+        "time_iqr_sec": 0.0002
+      },
+      "CELF-Unrest": {
+        "spread": 901.94,
+        "se": 4.87,
+        "time_sec": 0.9247,
+        "time_iqr_sec": 0.0182
+      },
+      "Adaptive-V1": {
+        "spread": 888.58,
+        "se": 4.98,
+        "time_sec": 0.0083,
+        "time_iqr_sec": 0.0002
+      },
+      "GLIE-GT (Seq)": {
+        "spread": 891.59,
+        "se": 5.0,
+        "time_sec": 7.9615,
+        "time_iqr_sec": 0.0272
+      },
+      "GLIE-GT (Adapt)": {
+        "spread": 860.45,
+        "se": 4.78,
+        "time_sec": 2.4229,
+        "time_iqr_sec": 0.0081
+      },
+      "GLIE-GT Hybrid": {
+        "spread": 900.0,
+        "se": 4.91,
+        "time_sec": 0.9007,
+        "time_iqr_sec": 0.0027
+      }
+    },
+    "paired_ci": {
+      "V1_minus_IMM": {
+        "mean": 7.11,
+        "ci95_low": 2.42,
+        "ci95_high": 11.8
+      },
+      "Hybrid_minus_CELF": {
+        "mean": -1.94,
+        "ci95_low": -5.41,
+        "ci95_high": 1.54
+      }
+    }
+  },
+  "soc-sign-bitcoinalpha": {
+    "num_nodes": 3683,
+    "methods": {
+      "Degree": {
+        "spread": 30.63,
+        "time_sec": 0.0044
+      },
+      "IMM": {
+        "spread": 28.36,
+        "time_sec": 0.0056
+      },
+      "Adaptive-V1": {
+        "spread": 28.36,
+        "time_sec": 0.0071
+      },
+      "GLIE-GT (Adapt)": {
+        "spread": 30.25,
+        "time_sec": 1.3491
+      }
+    }
+  },
+  "outcomes": {
+    "H_hold_A": true,
+    "H_hold_B": true,
+    "H_hold_C": false
+  }
+}
