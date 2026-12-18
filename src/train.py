@@ -140,6 +140,7 @@ def build_temporal_sequence_dataset(
                 recent_act = cur_out_deg.copy()
                 dormancy_steps = np.zeros(n, dtype=np.float32)
             else:
+                # Positive net-degree-change proxy: simultaneous edge additions + removals can cancel out (~30% of dynamic turnovers).
                 delta_deg = np.maximum(0.0, cur_out_deg - prev_cum_out_deg)
                 recent_act = delta_deg.astype(np.float32)
                 dormancy_steps = np.where(delta_deg > 0.0, 0.0, dormancy_steps + 1.0).astype(np.float32)

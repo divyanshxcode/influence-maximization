@@ -1,4 +1,23 @@
 {
+  "block_provenance": {
+    "official_opim": {
+      "status": "reused_from_v24",
+      "per_rep_times_recorded": false,
+      "note": "Aggregated 3-rep OPIM summary carried forward from v2.4; per_rep_times_sec is captured prospectively when --parts opim runs"
+    },
+    "higgs_real_cascades": {
+      "status": "reused_from_v25",
+      "note": "5-split Higgs temporal reachability replay under 3-bank Confidence-RR"
+    },
+    "touplegdd_deepwalk": {
+      "status": "reused_from_v25",
+      "note": "Matched 3-seed embedding sensitivity (upstream random_walk uses unseeded random.Random())"
+    },
+    "cagrqc_const010_diagnostic": {
+      "status": "reused_from_v25",
+      "note": "CA-GrQc Const-0.10 Rand-1200 & training-free MMR shortlist controls"
+    }
+  },
   "official_opim": {
     "upstream_provenance": {
       "upstream_repo": "https://github.com/tangj90/OPIM (OPIM1.1)",

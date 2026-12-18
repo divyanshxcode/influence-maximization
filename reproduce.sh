@@ -24,13 +24,17 @@ echo "[reproduce ($MODE)] 2/4 Run automated unit, causality, exact-opt, & hygien
 "$PY" -m unittest discover -s tests -v
 
 if [[ "$MODE" == "--full" ]]; then
-  echo "[reproduce (--full)] 3/4 Creating fresh immutable run directory & regenerating full benchmark suite..."
-  RUN_DIR="$("$PY" -c 'from src.run_manifest import create_run_dir, collect_hardware_env; import json; rd = create_run_dir("full_reproduce", set_as_paper_run=True); (rd / "environment.json").write_text(json.dumps(collect_hardware_env(), indent=2)); print(rd)')"
-  "$PY" -m src.master_revision_suite
-  RUN_DIR="$("$PY" -c 'from src.run_manifest import resolve_paper_run_dir; print(resolve_paper_run_dir())')"
+  echo "[reproduce (--full)] 3/5 Creating fresh immutable run directory & regenerating full benchmark suite..."
+  RUN_DIR="$("$PY" -c 'from src.run_manifest import create_run_dir, collect_hardware_env; import json; rd = create_run_dir("full_reproduce", set_as_paper_run=False); (rd / "environment.json").write_text(json.dumps(collect_hardware_env(), indent=2)); print(rd)')"
+  "$PY" -m src.master_revision_suite --run-dir "$RUN_DIR" --skip-manifest
+  "$PY" -m src.large_network_rr_benchmark --run-dir "$RUN_DIR"
+  "$PY" -m src.residual_and_regime_check --run-dir "$RUN_DIR"
+  "$PY" -m src.askubuntu_recall_diagnostic --run-dir "$RUN_DIR"
   "$PY" -m src.peer_review_experiments --part all --run-dir "$RUN_DIR"
   "$PY" -m src.top_venue_additions --parts all --run-dir "$RUN_DIR"
-  echo "[reproduce (--full)] 4/4 Rebuild LaTeX tables, figures, DOCX, PPTX, & run_dir artifacts..."
+  echo "[reproduce (--full)] 4/5 Finalize run manifest & publish PAPER_RUN_ID.txt..."
+  "$PY" -m src.run_manifest --run-dir "$RUN_DIR" --tag full_reproduce --strict-artifacts --publish
+  echo "[reproduce (--full)] 5/5 Rebuild LaTeX tables, figures, DOCX, PPTX, & run_dir artifacts..."
   "$PY" -m src.build_all_artifacts --run-dir "$RUN_DIR"
 else
   echo "[reproduce (--quick)] 3/4 Run quick smoke benchmark..."

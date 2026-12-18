@@ -1,0 +1,50 @@
+% Run-ID: 20261218_151030Z_v26_final_submission
+\begin{table*}[t]
+\centering
+\caption{Matched Single-Thread Apple M4 CPU Headline Benchmarks ($k=20$, 10,000 Shared Live-Edge Worlds per Graph) with Paired $\Delta$ vs.\ Fixed-World CELF ($\pm$ SE), Median Runtime [IQR], and Process-Wide OS Peak RSS (\texttt{ru\_maxrss}). Full 15-method breakdown in \appor{Appendix~\ref{app:static_factorial}}{Supplementary Material~A}.}
+\label{tab:matched_static}
+\setlength{\tabcolsep}{2.8pt}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccccc}
+\toprule
+Graph & Method & Mean 10K & $\Delta$ vs.\ CELF ($\pm$ SE) & $p$-val & Prep(s) & Sel(s) & Median [IQR] (s) & RSS (MB) \\
+\midrule
+\texttt{ego-Facebook} & Degree & 1183.47 & -20.94 ($\pm$0.80) & 0.002 & 0.000 & 0.049 & 0.049 [0.000] & 185.1 \\
+ & CELF (Fixed-World) & 1204.41 & 0.00 (ref) & -- & 0.000 & 1.377 & 1.379 [0.004] & 213.0 \\
+ & IMM (C++ -O3) & 1205.17 & +0.76 ($\pm$0.86) & 0.275 & 0.098 & 0.306 & 0.407 [0.002] & 198.0 \\
+ & GLIE-Adapted (Adapt) & 1194.25 & -10.16 ($\pm$0.63) & 0.002 & 0.174 & 1.873 & 2.047 [0.002] & 479.9 \\
+ & GLIE-GT (b=1) & 1186.28 & -18.13 ($\pm$0.66) & 0.002 & 0.180 & 23.079 & 23.258 [0.083] & 2607.2 \\
+ & GLIE-GT (Adaptive) & 1186.28 & -18.13 ($\pm$0.66) & 0.002 & 0.202 & 16.117 & 16.319 [0.085] & 2610.4 \\
+ & GLIE-GT-Lite (Adaptive) & 1195.66 & -8.75 ($\pm$0.63) & 0.002 & 0.199 & 6.147 & 6.347 [0.030] & 1794.1 \\
+ & GLIE-GT-Lite (Hybrid) & \textbf{1206.81} & +2.40 ($\pm$0.58) & 0.006 & 0.000 & 2.045 & 2.045 [0.008] & 638.8 \\
+\midrule
+\texttt{Wiki-Vote} & Degree & 443.76 & -11.21 ($\pm$0.17) & 0.002 & 0.000 & 0.033 & 0.033 [0.001] & 142.4 \\
+ & CELF (Fixed-World) & 454.97 & 0.00 (ref) & -- & 0.000 & 0.636 & 0.637 [0.003] & 160.6 \\
+ & IMM (C++ -O3) & 452.82 & -2.15 ($\pm$0.14) & 0.002 & 0.059 & 0.056 & 0.117 [0.001] & 149.3 \\
+ & GLIE-Adapted (Adapt) & 455.00 & +0.03 ($\pm$0.12) & 0.846 & 0.114 & 1.529 & 1.643 [0.042] & 508.9 \\
+ & GLIE-GT (b=1) & 455.15 & +0.18 ($\pm$0.15) & 0.375 & 0.119 & 16.716 & 16.837 [0.372] & 1820.0 \\
+ & GLIE-GT (Adaptive) & 455.15 & +0.18 ($\pm$0.15) & 0.375 & 0.134 & 15.727 & 15.864 [0.012] & 1807.6 \\
+ & GLIE-GT-Lite (Adaptive) & \textbf{455.21} & +0.24 ($\pm$0.09) & 0.065 & 0.133 & 5.284 & 5.418 [0.111] & 1283.5 \\
+ & GLIE-GT-Lite (Hybrid) & 444.06 & -10.91 ($\pm$0.26) & 0.002 & 0.000 & 1.240 & 1.241 [0.012] & 467.7 \\
+\midrule
+\texttt{CA-HepTh} & Degree & 409.90 & -78.25 ($\pm$0.85) & 0.002 & 0.000 & 0.020 & 0.020 [0.000] & 103.9 \\
+ & CELF (Fixed-World) & 488.15 & 0.00 (ref) & -- & 0.000 & 0.810 & 0.811 [0.003] & 132.1 \\
+ & IMM (C++ -O3) & \textbf{489.71} & +1.56 ($\pm$0.86) & 0.160 & 0.031 & 0.056 & 0.089 [0.001] & 104.7 \\
+ & GLIE-Adapted (Adapt) & 486.01 & -2.13 ($\pm$0.82) & 0.027 & 0.070 & 1.409 & 1.479 [0.076] & 537.4 \\
+ & GLIE-GT (b=1) & 480.05 & -8.09 ($\pm$0.95) & 0.002 & 0.071 & 13.227 & 13.299 [0.124] & 1486.7 \\
+ & GLIE-GT (Adaptive) & 466.42 & -21.72 ($\pm$0.71) & 0.002 & 0.085 & 2.760 & 2.862 [0.061] & 1471.4 \\
+ & GLIE-GT-Lite (Adaptive) & 472.46 & -15.69 ($\pm$0.81) & 0.002 & 0.084 & 0.688 & 0.781 [0.071] & 840.9 \\
+ & GLIE-GT-Lite (Hybrid) & 489.08 & +0.94 ($\pm$0.37) & 0.065 & 0.000 & 1.486 & 1.487 [0.030] & 419.4 \\
+\midrule
+\texttt{CA-GrQc} & Degree & 348.49 & -9.08 ($\pm$0.30) & 0.002 & 0.000 & 0.011 & 0.011 [0.000] & 83.4 \\
+ & CELF (Fixed-World) & 357.57 & 0.00 (ref) & -- & 0.000 & 0.513 & 0.514 [0.003] & 99.5 \\
+ & IMM (C++ -O3) & 357.86 & +0.30 ($\pm$0.37) & 0.432 & 0.017 & 0.043 & 0.062 [0.001] & 85.0 \\
+ & GLIE-Adapted (Adapt) & 358.24 & +0.67 ($\pm$0.42) & 0.084 & 0.037 & 0.686 & 0.722 [0.003] & 396.4 \\
+ & GLIE-GT (b=1) & 355.82 & -1.75 ($\pm$0.36) & 0.002 & 0.038 & 6.673 & 6.712 [0.131] & 910.7 \\
+ & GLIE-GT (Adaptive) & 349.86 & -7.71 ($\pm$0.37) & 0.002 & 0.045 & 1.698 & 1.744 [0.013] & 913.7 \\
+ & GLIE-GT-Lite (Adaptive) & 349.98 & -7.59 ($\pm$0.30) & 0.002 & 0.045 & 0.639 & 0.685 [0.008] & 542.2 \\
+ & GLIE-GT-Lite (Hybrid) & \textbf{359.04} & +1.47 ($\pm$0.26) & 0.002 & 0.000 & 0.830 & 0.831 [0.002] & 327.1 \\
+\bottomrule
+\end{tabular}}
+\end{table*}

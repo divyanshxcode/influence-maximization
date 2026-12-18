@@ -21,6 +21,7 @@ data/*.csv.gz
 data/cache_csr/
 *.zip
 !paper/GLIE_GT_Conference_Paper.zip
+!paper/GLIE_GT_DoubleBlind_Submission.zip
 
 # External baseline clones (cloned locally for optional verification)
 external_baselines/ToupleGDD/

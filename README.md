@@ -4,24 +4,24 @@
 
 ### A Controlled Study of Graph Transformers (`GLIE-GT`, `Mem-F`, `Lite`), Analytical Propagation, and Adaptive Reverse Reachable Sampling (`4Hop-RR`, `Adaptive V1`, `Confidence-RR`)
 
-[![Release](https://img.shields.io/badge/Release-v2.5--paper-2563eb?style=for-the-badge)](https://github.com/divyanshxcode/influence-maximization/releases/tag/v2.5-paper)
+[![Release](https://img.shields.io/badge/Release-v2.6--paper-2563eb?style=for-the-badge)](https://github.com/divyanshxcode/influence-maximization/releases/tag/v2.6-paper)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-3776ab?style=for-the-badge&logo=python&logoColor=white)](requirements.txt)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.x-ee4c2c?style=for-the-badge&logo=pytorch&logoColor=white)](src/models.py)
 [![C++17](https://img.shields.io/badge/C%2B%2B17--O3-Pthreads-00599c?style=for-the-badge&logo=cplusplus&logoColor=white)](src/cpp_imm/)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-30%20%2F%2030%20Passing-16a34a?style=for-the-badge)](tests/)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-32%20%2F%2032%20Passing-16a34a?style=for-the-badge)](tests/)
 [![Paper](https://img.shields.io/badge/IEEEtran-8p%20Sub%20%2B%2017p%20%2B%2010p%20App-b91c1c?style=for-the-badge)](paper/main.pdf)
 
 **Delhi Technological University (DTU) — B.Tech Major Project (`DTU/CSE/BTP/GP067`)**  
 **Divyansh Singh** · **Garvit Gandhi** · **Kartikey Jindal**  
 *Supervised by **Dr. Sanjay Kumar**, Department of Computer Science & Engineering, DTU*
 
-[Full Monograph (17 pp)](paper/main.pdf) · [Conference Submission PDF (8 pp)](paper/main_8page_submission.pdf) · [Supplementary Appendix (10 pp)](paper/supplementary_appendix.pdf) · [Overleaf Source (.zip)](paper/GLIE_GT_Conference_Paper.zip) · [Presentation (13 Slides)](BTP_Phase1_Presentation_GP067.pptx) · [Project Report (.docx)](BTP_Phase1_Report_GP067.docx) · [Ripple Live Web UI](ripple_live/) · [Standalone Adaptive V1/V2](standalone_adaptive_rr/)
+[Full Monograph (17 pp)](paper/main.pdf) · [Conference Submission PDF (8 pp)](paper/main_8page_submission.pdf) · [Supplementary Appendix (10 pp)](paper/supplementary_appendix.pdf) · [Overleaf Source (.zip)](paper/GLIE_GT_Conference_Paper.zip) · [Double-Blind Source (.zip)](paper/GLIE_GT_DoubleBlind_Submission.zip) · [Presentation (13 Slides)](BTP_Phase1_Presentation_GP067.pptx) · [Project Report (.docx)](BTP_Phase1_Report_GP067.docx) · [Ripple Live Web UI](ripple_live/) · [Standalone Adaptive V1/V2](standalone_adaptive_rr/)
 
 </div>
 
 ---
 
-> **100% Single-Source Reproducibility (`PAPER_RUN_ID`):** Every LaTeX table ([`paper/tables/*.tex`](paper/tables/)), macro ([`paper/generated_tables.tex`](paper/generated_tables.tex)), vector figure ([`paper/figures/`](paper/figures/)), Word report, PowerPoint slide deck, and Streamlit provenance card ([`results/demo_summary.json`](results/demo_summary.json)) is generated deterministically from the clean-commit immutable archive [`results/runs/20261217_191919Z_v25_final_submission`](results/runs/20261217_191919Z_v25_final_submission) (`"dirty": false`) pointed to by [`results/PAPER_RUN_ID.txt`](results/PAPER_RUN_ID.txt).
+> **100% Single-Source Reproducibility (`PAPER_RUN_ID`):** Every LaTeX table ([`paper/tables/*.tex`](paper/tables/)), macro ([`paper/generated_tables.tex`](paper/generated_tables.tex)), vector figure ([`paper/figures/`](paper/figures/)), Word report, PowerPoint slide deck, and Streamlit provenance card ([`results/demo_summary.json`](results/demo_summary.json)) is generated deterministically from the clean-commit immutable archive [`results/runs/20261218_151030Z_v26_final_submission`](results/runs/20261218_151030Z_v26_final_submission) (`"dirty": false`) pointed to by [`results/PAPER_RUN_ID.txt`](results/PAPER_RUN_ID.txt).
 
 ---
 
@@ -51,9 +51,9 @@ Influence Maximization (IM) selects $k$ seed nodes in a diffusion network $G=(V,
 This repository conducts a rigorous, end-to-end investigation across **18+ real-world networks** (up to **1.13M nodes**, plus 5-split **`SNAP Higgs Twitter`** temporal reachability replay, unmodified official **`tangj90/OPIM`** C++ Pareto sweep, and 3-seed **`DeepWalkNeg`** ablations), **30 automated unit/causality/certification/hygiene tests**, **C++17 (`-O3`) multithreaded RR solvers**, and **Holm-Bonferroni corrected statistical audits**, yielding four central scientific findings (`RQ1–RQ4`):
 
 1. **Where Training-Free Structure, Upstream `OPIM-C`, & C++ RR Dominate (Clipped vs. Unclipped WC):** Replacing neural inference + CELF with analytical finite-hop propagation + parallel C++ RR + instant in-store `refine.hpp` swaps (**`Adaptive Structural-RR V1`**) achieves **`271,292.2`** spread on **`YouTube (1.13M N)`** in **`7.60 s`** (8T; and **`270,892.6`** in **`2.38 s`** at `4K` cap) — no statistically clear difference in spread vs.\ `IMM` (`271,212.4`, `95% CI [-286.4, +446.1]`) at **`2.39×` lower latency**, beating local `OPIM-C` (`269,554.5`), weighted `Degree Discount` (`269,159.2`), and Tang et al.'s unmodified official **`tangj90/OPIM` (`SIGMOD'18` Pareto sweep $\varepsilon \in \{0.35, 0.25, 0.15\}$: `269,355.4` in `5.71 s` vs `V1 (8T, 40K)` `271,153.6` in `8.30 s`)**. Exact $2^{|E|}$ live-edge enumeration across `7` topologies (including nontrivial `q_C < 1` `CorePackTrap` `0.7351`, `0` MC error) confirms `q_C in [0.7351, 1.0000]` (mean `0.9264`), `OPIM-C` `7/7`, and pool-scoped 3-bank `Confidence-RR` covering **`7/7` pool bounds vs.\ `5/7` global bounds** (`cap=50` uncertified `7/7`, independent `bank3` per-stage $\alpha=0.05$ swap check). In exploratory unified `2×2×2` V2 ablations, verified swaps lift `MathOverflow` (`9,929.36` vs `9,904.49`). Under **unclipped Weighted Cascade ($1/d_{\mathrm{in}}$)** and large budgets (**`k = 200`**, Prop. 1), full-graph `IMM` / official `OPIM-C` remain sub-second (`0.147 s` / `0.063 s`).
-2. **When Learned `GLIE-GT` Weights Help vs. Unrestricted CELF & Analytical Priors:** Across our de-confounded **`5 × 4` Learning-vs-Structure factorial matrix (`fixed_rr=24000`, `NoSwap` & `CommonSwap` with zero shortlist exits)**, **Unrestricted `1,000`-MC `CELF`** leads 3 of 4 graphs (`324.62` / `361.95` / `466.65` / `1,206.64`), while `Trained-GLIE-GT::AdaptiveBlock` recovers `14/15` identical seeds to `Unrestricted CELF` on **`CollegeMsg-W2`** (`324.49` vs `324.62` in `0.69 s` PyTorch vs `0.08 s` C++ `CELF`), outperforms controls under `Candidate-RR` on **`CA-GrQc WC`** (`358.84` vs `354.42`, `CommonSwap`), and leads `Sequential`/`Adaptive` on **`CA-GrQc Const-0.10`** (`459.67` vs `458.41`), whereas Candidate Diversity controls (`Rand300-1.2K` `445.20`; training-free `TwoHop-MMR` **`461.34`** & `FourHop-MMR` `461.07` vs `GLIE-GT-MMR` `460.95`, diff `-0.39` `[-1.04, +0.26]`) prove diversification itself—not learned weights—rescues core-packed `Cand-RR` (`418.19`). Pure analytical **`4Hop::Cand-RR (CommonSwap)`** achieves **`1,207.23`** (`0.21 s`) on **`ego-Facebook WC`** (`> CELF 1,206.64`), and matched 3-seed `ToupleGDD` `DeepWalkNeg` shifts `Tripling` by only `Δ in [-0.21, +4.04]`. On `Email-Enron` (`T4 GPU`), `GLIE-GT-Lite` trades `-4.49%` spread for `1.83 s` latency (`6.4×` faster than file-IMM `11.76 s`).
-3. **Temporal Memory (`A–F`), Strict Calendars, & Multi-Split `SNAP Higgs` Replay:** Across fixed calendar intervals (`30.0 d / 89.9 d / 365.0 d`, **all `5/5` eligible steps evaluated, `0` skipped**) and aligned `3`-seed `Config F` features (`39.2%–52.8%` negative $c_{\mathrm{temp}}$), `Config F` beats all 7 recency heuristics on `email-Eu-core` (`247.52` vs `244.39`) and yields modest CIs overlapping zero in 3-seed aligned testing (`CollegeMsg` `233.50±0.22` vs `232.68±0.61`, `Δ=+0.82` `[-1.01, +2.66]`). On **5-split `SNAP Higgs Twitter` temporal reachability replay (`40%..80%`, multiplicity weight $1-0.85^c$, overlapping non-causal cuts)**, `GLIE-GT-Lite` wins `40%` (`25,826`), while cheap heuristics win 4 of 5 splits (`Recent-Event-Deg` `50%` `20,243` & `70%` `8,221`; `DegreeDiscount` `60%` `14,376`; `Degree` `80%` `4,998`).
-4. **Honest Exploratory Checks + Restored Holdout V2 (`5`-Rep Median & IQR):** Preserving verbatim commit `79ff0bf` protocol `60bafb00...` (+ timing/rerun amendments in `preregistered_holdout_v2_amendments.json`) on **`p2p-Gnutella09`** (`5`-rep): `Adaptive V1` (`888.58`, `0.0083 s` > `IMM 881.47`, **`H_hold_A: PASS`**); `GLIE-GT Hybrid` matches `CELF-Unrest` (`900.00` vs `901.94`) at comparable latency (`0.901 s` IQR `0.003 s` vs `0.925 s` IQR `0.018 s`, **`H_hold_B: PASS` within noise**); sparse **`soc-sign-bitcoinalpha`**: `Degree` (`30.63`) > `GLIE-GT` (`30.25`, **`H_hold_C: FAIL`**).
+2. **When Learned `GLIE-GT` Weights Help vs. Unrestricted CELF & Analytical Priors:** Across our de-confounded **`5 × 4` Learning-vs-Structure factorial matrix (`fixed_rr=24000`, `NoSwap` & `CommonSwap` with zero shortlist exits)**, **Unrestricted `1,000`-MC `CELF`** leads 3 of 4 graphs (`324.62` / `361.95` / `466.65` / `1,206.64`), while `Trained-GLIE-GT::AdaptiveBlock` recovers `14/15` identical seeds to `Unrestricted CELF` on **`CollegeMsg-W2`** (`324.49` vs `324.62` in `0.69 s` PyTorch vs `0.08 s` C++ `CELF`), outperforms controls under `Candidate-RR` on **`CA-GrQc WC`** (`358.84` vs `354.42`, `CommonSwap`), and leads `Sequential`/`Adaptive` on **`CA-GrQc Const-0.10`** (`459.67` vs `458.41`), whereas Candidate Diversity controls (`Rand300-1.2K` `445.20`; training-free `TwoHop-MMR` **`461.34`** & `FourHop-MMR` `461.07` vs `GLIE-GT-MMR` `460.95`, diff `-0.39` `[-1.04, +0.26]`) prove diversification itself—not learned weights—rescues core-packed `Cand-RR` (`418.19`). Pure analytical **`4Hop::Cand-RR (CommonSwap)`** achieves **`1,207.23`** (`0.21 s`) on **`ego-Facebook WC`** (`> CELF 1,206.64`), and a `3`-seed `ToupleGDD` `DeepWalkNeg` sensitivity check (`+34–113 s`; upstream `random_walk` uses unseeded `random.Random()`) shifts `Tripling` by only `Δ in [-0.21, +4.04]`. On `Email-Enron` (`T4 GPU`), `GLIE-GT-Lite` trades `-4.49%` spread for `1.83 s` latency (`6.4×` faster than file-IMM `11.76 s`).
+3. **Temporal Memory (`A–F`), Strict Calendars, & Multi-Split `SNAP Higgs` Replay:** Across fixed calendar intervals (`30.0 d / 89.9 d / 365.0 d`, **all `5/5` eligible steps evaluated, `0` skipped**) and aligned `3`-seed `Config F` features (using positive net-degree proxy `max(0, d^+_t - d^+_{t-1})`, leaving `~30.0%` simultaneous balanced swaps at `0` and producing `39.2%–52.8%` negative $c_{\mathrm{temp}}$ vertices), `Config F` beats all 7 recency heuristics on `email-Eu-core` (`247.52` vs `244.39`) while aligned `3`-seed CIs cross zero (`CollegeMsg` `233.50±0.22` vs `232.68±0.61`, `Δ=+0.82` `[-1.01, +2.66]`; `email-Eu-core` `Δ=+0.19` `[-0.41, +0.80]`). On **5-split `SNAP Higgs Twitter` temporal reachability replay (`40%..80%`, multiplicity weight $1-0.85^c$, overlapping non-causal cuts)**, `GLIE-GT-Lite` wins `40%` (`25,826`), while cheap heuristics win 4 of 5 splits (`Recent-Event-Deg` `50%` `20,243` & `70%` `8,221`; `DegreeDiscount` `60%` `14,376`; `Degree` `80%` `4,998`).
+4. **Honest Exploratory Checks + Restored Holdout V2 (`5`-Rep Static & `1`-Pass Temporal):** Preserving verbatim commit `79ff0bf` protocol `60bafb00...` (+ timing/rerun amendments in `preregistered_holdout_v2_amendments.json`, with `5`-rep timings on static `p2p-Gnutella09` vs `1` timing pass/step on chronological `soc-sign-bitcoinalpha`): `Adaptive V1` (`888.58`, `0.0083 s` > `IMM 881.47`, **`H_hold_A: PASS`**); `GLIE-GT Hybrid` matches `CELF-Unrest` (`900.00` vs `901.94`, `0.901 s` IQR `0.003 s` vs `0.925 s` IQR `0.018 s` archived, passing **`H_hold_B`** within run-to-run variance—independent rerun tied at `0.891 s` vs `0.887 s`); sparse **`soc-sign-bitcoinalpha`**: `Degree` (`30.63`) > `GLIE-GT` (`30.25`, **`H_hold_C: FAIL`**).
 
 <p align="center">
   <img src="paper/figures/system_pipeline_diagram.png" width="48%" alt="System Pipeline Architecture" />
@@ -120,7 +120,7 @@ Crossing **5 Pure Single-Rankers** (`Degree`, `TwoHop`, `FourHop`, 5-init `Rando
 - **Same-VM Google Colab Tesla T4 GPU vs. 2-vCPU C++ ([`results/cuda_gpu_timings_v2.json`](results/cuda_gpu_timings_v2.json)):**
   - **`Email-Enron`** (`36.7K N`, `367.7K E`): GPU **`GLIE-GT-Lite (Adapt)`** trades `-4.49%` spread (`10,687.7`) for **`1.83 s`** throughput vs file-based `C++ IMM` (`11.76 s`, `11,169.0`), while 2-thread **`Adaptive V2`** leads spread (`11,190.2` in `4.10 s`; note historical `CELF` T4 runs shared `seed=42`, now separated to `seed=9100` in [`colab_gpu_benchmark.py`](src/colab_gpu_benchmark.py)).
   - **`soc-Epinions1`** (`75.9K N`, `508.8K E`): 2-thread **`Adaptive V2`** finishes in **`0.79 s`** (`8,689.3` spread) vs T4 GPU `Lite` (`4.10 s`, `3,562 MB` VRAM).
-- **Process-Wide Subprocess OS Peak RSS (`ru_maxrss`, [`results/sweeps_and_rss.json`](results/runs/20261217_191919Z_v25_final_submission/sweeps_and_rss.json)):** Full `GLIE-GT` process RSS reaches `1.81–2.61 GB` on `Wiki-Vote` / `ego-Facebook`, vs `1.28–1.79 GB` (`Lite`), `468–639 MB` (`Lite-Hybrid`), and `85–213 MB` (`C++ IMM` / `CELF`).
+- **Process-Wide Subprocess OS Peak RSS (`ru_maxrss`, [`results/runs/20261218_151030Z_v26_final_submission/sweeps_and_rss.json`](results/runs/20261218_151030Z_v26_final_submission/sweeps_and_rss.json)):** Full `GLIE-GT` process RSS reaches `1.81–2.61 GB` on `Wiki-Vote` / `ego-Facebook`, vs `1.28–1.79 GB` (`Lite`), `468–639 MB` (`Lite-Hybrid`), and `85–213 MB` (`C++ IMM` / `CELF`).
 
 ---
 
@@ -190,7 +190,8 @@ influence-maximization/
 │   ├── supplementary_appendix.tex/.pdf # 10-page standalone Supplementary Appendices A–B
 │   ├── generated_tables.tex / tables/  # Single-source LaTeX tables generated from PAPER_RUN_ID
 │   ├── figures/                        # High-DPI vector PDF & PNG plots rendered throughout paper & README
-│   └── GLIE_GT_Conference_Paper.zip    # Overleaf-ready source & PDF submission archive
+│   ├── GLIE_GT_Conference_Paper.zip    # Overleaf-ready source & PDF submission archive
+│   └── GLIE_GT_DoubleBlind_Submission.zip # PII-stripped double-blind submission archive (0 author/DTU strings)
 ├── src/
 │   ├── cpp_imm/                        # C++17 (-O3) native solvers: imm_solver.cpp, rr_solver.cpp, refine.hpp
 │   ├── rr_native.py                    # Zero-copy ctypes wrapper (IMM, OPIM-C, Confidence-RR, V1/V2, paired MC)
@@ -215,7 +216,7 @@ influence-maximization/
 ├── checkpoints/                        # 32 SHA-256 locked checkpoints (GLIE, GLIE-GT, Lite, RR, Mem-F, 5-seed sets)
 ├── external_baselines/                 # ToupleGDD evaluation & fine-tuning wrappers (`eval_touplegdd.py`, etc.)
 ├── results/
-│   ├── PAPER_RUN_ID.txt                # Pinned immutable run: 20261217_191919Z_v25_final_submission
+│   ├── PAPER_RUN_ID.txt                # Pinned immutable run: 20261218_151030Z_v26_final_submission
 │   ├── demo_summary.json               # Precomputed provenance payload powering Streamlit Studio
 │   └── runs/<run_id>/                  # Complete stamped JSONs + manifest.json + environment + tables + figures
 ├── standalone_adaptive_rr/             # Standalone training-free Adaptive Structural-RR V1 & V2 packages + 660-run CSVs
@@ -233,11 +234,20 @@ cd influence-maximization
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-# 2. Verify all 30 unit, causality, dormancy, Confidence-RR, exact 2^|E|, chron-WikiTalk, OPIM-C & LaTeX hygiene tests
+# 2. Verify all 32 unit, causality, dormancy, Confidence-RR, exact 2^|E|, chron-WikiTalk, OPIM-C, double-blind PII & LaTeX hygiene tests
 python -m unittest discover -s tests -v
 
-# Or run the one-command end-to-end artifact reproducer (`--quick` for CI/tests+smoke; `--full` for full tables/figs)
+# Or run the one-command end-to-end artifact reproducer (`--quick` for CI/tests+smoke; `--full` runs all suites into one RUN_DIR, builds tables/figs, and publishes PAPER_RUN_ID at the end)
 ./reproduce.sh --quick
+
+# Optional: pinned third-party external baselines (gitignored directories under external_baselines/)
+# 1. Official SIGMOD 2018 OPIM-C:
+#    git clone https://github.com/tangj90/OPIM external_baselines/OPIM1.1
+#    g++ -O3 -std=c++17 external_baselines/OPIM1.1/OPIM.cpp -o external_baselines/OPIM1.1/opim_bin
+# 2. Official ToupleGDD (pinned commit 8ee2620c7c938ce7740698ef3247bcc43428e4fb):
+#    git clone https://github.com/Dtrycode/ToupleGDD external_baselines/ToupleGDD
+#    git -C external_baselines/ToupleGDD checkout 8ee2620c7c938ce7740698ef3247bcc43428e4fb
+#    Place upstream `trained_ckpt_tripling.pt` inside `external_baselines/ToupleGDD/` before running `--parts deepwalk`.
 
 # 3. Compile native C++17 (-O3) RR/IMM/OPIM-C/V1/V2 shared libraries (macOS / Linux)
 #    (Note: src.rr_native also auto-compiles cleanly on first import.)
@@ -276,7 +286,7 @@ cd paper && tectonic -X compile main.tex && tectonic -X compile main_8page_submi
 
 ## 8. Pre-Trained Checkpoints & Provenance
 
-All **32 neural checkpoints** (`checkpoints/`) and **30 datasets / cached CSR files** (`data/`) alongside **31 saved result JSONs** are version-locked via SHA-256 in [`manifest.json`](results/runs/20261214_150500Z_master_conference_revision/manifest.json):
+All **32 neural checkpoints** (`checkpoints/`) and **30 datasets / cached CSR files** (`data/`) alongside **33 canonical paper JSONs** are version-locked via SHA-256 in [`manifest.json`](results/runs/20261218_151030Z_v26_final_submission/manifest.json):
 
 - **Core Architectures:** `glie.pt` (`33,537` params), `glie_orig.pt` (authentic 2-layer readout GLIE baseline), `glie_gt.pt` (`129,929` params), `glie_gt_k50.pt`, `glie_gt_lite.pt` (`24,665` params), `glie_gt_lite_distilled.pt`, `glie_gt_lite_rr.pt`, `gnn_rank.pt`.
 - **Ablation & Objective Variants:** `glie_gt_h2.pt`, `glie_gt_h4.pt`, `glie_gt_h6.pt` (hop-depth gate sweeps), `glie_gt_tomorrow.pt`, `glie_gt_tomorrow_marginal.pt` (`G_{t+1}` contrastive marginal training), `glie_gt_mem_f.pt` (`129,996` params, learned decay gate).

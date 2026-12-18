@@ -7,9 +7,11 @@ expansion closes the gap against IMM-8T with V1 (`refine.hpp`) swaps.
 
 from __future__ import annotations
 
+import argparse
 import json
 import time
-from typing import Dict, List
+from pathlib import Path
+from typing import Dict, List, Optional
 
 import numpy as np
 
@@ -81,7 +83,10 @@ def _solve_v1_on_pool(rev_csr, pool: List[int], k: int, seed: int, max_rr: int, 
     return out[k:].tolist(), time.perf_counter() - t0, int(rr_used)
 
 
-def main() -> None:
+def main(argv: Optional[List[str]] = None) -> None:
+    parser = argparse.ArgumentParser(description="Shortlist recall & pool scaling diagnostic")
+    parser.add_argument("--run-dir", type=str, default=None, help="Optional run directory to write askubuntu_recall_diagnostic.json")
+    args = parser.parse_args(argv)
     seeds = list(range(42, 52))
     out: Dict[str, object] = {"seeds": seeds, "networks": {}}
 
@@ -162,10 +167,16 @@ def main() -> None:
             },
         }
 
+    out_text = json.dumps(out, indent=2)
     p = RESULTS_DIR / "askubuntu_recall_diagnostic.json"
-    p.write_text(json.dumps(out, indent=2), encoding="utf-8")
+    p.write_text(out_text, encoding="utf-8")
+    if args.run_dir:
+        rd_p = Path(args.run_dir) / "askubuntu_recall_diagnostic.json"
+        rd_p.parent.mkdir(parents=True, exist_ok=True)
+        rd_p.write_text(out_text, encoding="utf-8")
+        print("DONE ->", rd_p)
     print("DONE ->", p)
-    print(json.dumps(out, indent=2))
+    print(out_text)
 
 
 if __name__ == "__main__":

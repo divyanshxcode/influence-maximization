@@ -723,8 +723,13 @@ def main() -> None:
     out_path = RESULTS_DIR / "external_and_real_cascade.json"
     existing = json.loads(out_path.read_text(encoding="utf-8")) if out_path.exists() else {}
 
+    block_provenance: Dict[str, Any] = existing.get("block_provenance", {}) if isinstance(existing.get("block_provenance"), dict) else {}
     if "opim" in parts or "official_opim" not in existing:
         opim_res = benchmark_official_opim()
+        block_provenance["official_opim"] = {
+            "status": "fresh",
+            "per_rep_times_recorded": True,
+        }
     else:
         opim_res = existing["official_opim"]
         for dk, dv in opim_res.get("datasets", {}).items():
@@ -732,12 +737,34 @@ def main() -> None:
                 if "time_iqr_sec" in av and "time_range_sec" not in av:
                     av["time_range_sec"] = av.pop("time_iqr_sec")
                 av.setdefault("rng_mode", "time(nullptr)_upstream_seed" if "Official" in ak else "deterministic_splitmix64")
+        block_provenance["official_opim"] = {
+            "status": "reused_from_v24",
+            "per_rep_times_recorded": False,
+            "note": "Aggregated 3-rep OPIM summary carried forward from v2.4; per_rep_times_sec is captured prospectively when --parts opim runs",
+        }
+
+    higgs_res = benchmark_higgs_real_cascades() if "higgs" in parts else existing["higgs_real_cascades"]
+    block_provenance["higgs_real_cascades"] = {
+        "status": "fresh" if "higgs" in parts else block_provenance.get("higgs_real_cascades", {}).get("status", "reused"),
+        "note": "5-split Higgs temporal reachability replay under 3-bank Confidence-RR",
+    }
+    dw_res = benchmark_touplegdd_deepwalk() if "deepwalk" in parts else existing["touplegdd_deepwalk"]
+    block_provenance["touplegdd_deepwalk"] = {
+        "status": "fresh" if "deepwalk" in parts else block_provenance.get("touplegdd_deepwalk", {}).get("status", "reused"),
+        "note": "Matched 3-seed embedding sensitivity (upstream random_walk uses unseeded random.Random())",
+    }
+    mmr_res = diagnose_cagrqc_const010_collapse() if "mmr" in parts else existing["cagrqc_const010_diagnostic"]
+    block_provenance["cagrqc_const010_diagnostic"] = {
+        "status": "fresh" if "mmr" in parts else block_provenance.get("cagrqc_const010_diagnostic", {}).get("status", "reused"),
+        "note": "CA-GrQc Const-0.10 Rand-1200 & training-free MMR shortlist controls",
+    }
 
     payload = {
+        "block_provenance": block_provenance,
         "official_opim": opim_res,
-        "higgs_real_cascades": benchmark_higgs_real_cascades() if "higgs" in parts else existing["higgs_real_cascades"],
-        "touplegdd_deepwalk": benchmark_touplegdd_deepwalk() if "deepwalk" in parts else existing["touplegdd_deepwalk"],
-        "cagrqc_const010_diagnostic": diagnose_cagrqc_const010_collapse() if "mmr" in parts else existing["cagrqc_const010_diagnostic"],
+        "higgs_real_cascades": higgs_res,
+        "touplegdd_deepwalk": dw_res,
+        "cagrqc_const010_diagnostic": mmr_res,
     }
     raw = json.dumps(payload, indent=2)
     out_path.write_text(raw, encoding="utf-8")

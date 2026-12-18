@@ -758,10 +758,17 @@ def main() -> None:
     lite_meta = train_glie_gt_lite_and_distilled(force_retrain=need_diverse_retrain, epochs=35, seed=42)
     rr_lite_meta = train_glie_gt_rr_lite(force_retrain=False, epochs=35, seed=42)
     mem_f_meta = train_learned_decay_memory_model(force_retrain=False, epochs=35, seed=42)
-    import sys
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Run master conference revision benchmark suite")
+    parser.add_argument("--fast-resume", action="store_true", help="Reuse cached five_seed & prospective JSONs")
+    parser.add_argument("--run-dir", type=str, default=None, help="Existing run directory to write artifacts into")
+    parser.add_argument("--skip-manifest", action="store_true", help="Defer manifest.json and PAPER_RUN_ID.txt publishing to downstream run_manifest CLI")
+    cli_args, _ = parser.parse_known_args()
+
     reuse_1 = RESULTS_DIR / "runs" / "20261212_173626Z_master_conference_revision"
     reuse_2 = RESULTS_DIR / "runs" / "20261213_093432Z_master_conference_revision"
-    fast_resume = "--fast-resume" in sys.argv
+    fast_resume = bool(cli_args.fast_resume)
     fs_cache = RESULTS_DIR / "five_seed_objective_study.json"
     if fast_resume and fs_cache.exists():
         five_seed_obj = json.loads(fs_cache.read_text(encoding="utf-8"))
@@ -770,9 +777,13 @@ def main() -> None:
         five_seed_obj = run_controlled_5seed_objective_study(seeds=(42, 123, 456, 789, 999), epochs=35)
         fs_cache.write_text(json.dumps(five_seed_obj, indent=2), encoding="utf-8")
 
-    # Create ONE single immutable master run directory for 100% single-source linkage
+    # Create or target ONE single immutable master run directory for 100% single-source linkage
     prev_run = RESULTS_DIR / "runs" / "20261211_170637Z_full_conference_suite"
-    run_dir = create_run_dir("master_conference_revision", set_as_paper_run=True)
+    if cli_args.run_dir:
+        run_dir = Path(cli_args.run_dir)
+        run_dir.mkdir(parents=True, exist_ok=True)
+    else:
+        run_dir = create_run_dir("master_conference_revision", set_as_paper_run=not cli_args.skip_manifest)
     print(f"[master-suite] Single-source immutable run dir: {run_dir}", flush=True)
 
     # Carry over immutable diagnostic files from prior verified run
@@ -790,7 +801,18 @@ def main() -> None:
         if src_p.exists():
             shutil.copy2(src_p, run_dir / fname)
             artifacts.append(fname)
-    for res_extra in ("three_changes_results.json", "preregistered_unseen_hypotheses.json", "touplegdd_results.json", "touplegdd_finetuned_results.json", "cuda_gpu_timings.json", "cuda_gpu_timings_v2.json", "large_network_rr_benchmark.json"):
+    for res_extra in (
+        "three_changes_results.json",
+        "preregistered_unseen_hypotheses.json",
+        "touplegdd_results.json",
+        "touplegdd_finetuned_results.json",
+        "cuda_gpu_timings.json",
+        "cuda_gpu_timings_v2.json",
+        "large_network_rr_benchmark.json",
+        "adaptive_v1_v2_benchmark.json",
+        "residual_and_regime_check.json",
+        "askubuntu_recall_diagnostic.json",
+    ):
         rp = RESULTS_DIR / res_extra
         if rp.exists():
             shutil.copy2(rp, run_dir / res_extra)
@@ -835,8 +857,18 @@ def main() -> None:
             "win_loss_dissection.json", "fairness_extension.json",
         ):
             artifact_provenance[fname] = {"status": "reused", "source_run": prev_run.name}
+        elif fname in ("adaptive_v1_v2_benchmark.json", "residual_and_regime_check.json", "askubuntu_recall_diagnostic.json"):
+            artifact_provenance[fname] = {
+                "status": "inherited_results_json",
+                "source": f"results/{fname}",
+                "inherited_from_run": "20261214_111257Z_master_conference_revision",
+            }
         elif fname in ("three_changes_results.json", "preregistered_unseen_hypotheses.json", "touplegdd_results.json", "touplegdd_finetuned_results.json", "cuda_gpu_timings.json", "cuda_gpu_timings_v2.json", "large_network_rr_benchmark.json"):
-            artifact_provenance[fname] = {"status": "imported_results_json", "source": f"results/{fname}"}
+            artifact_provenance[fname] = {
+                "status": "inherited_results_json",
+                "source": f"results/{fname}",
+                "inherited_from_run": "20261213_102555Z_master_conference_revision" if fname != "cuda_gpu_timings_v2.json" else "20261213_154500Z_master_conference_revision",
+            }
         else:
             artifact_provenance[fname] = {"status": "fresh", "source_run": run_dir.name}
 
@@ -933,24 +965,26 @@ def main() -> None:
     artifacts.append(_save(run_dir, "unseen_frozen_eval.json", unseen))
 
     total_sec = round(time.perf_counter() - t_start, 2)
-    write_run_manifest(
-        run_dir,
-        tag="master_conference_revision",
-        datasets=[
-            "ego-Facebook", "Wiki-Vote", "CA-HepTh", "CA-GrQc",
-            "CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow",
-            "HighSchool2013", "sx-askubuntu", "email-Eu-core-department-labels",
-            "p2p-Gnutella08", "soc-sign-bitcoinotc", "wiki-talk-temporal",
-        ],
-        config={
-            "torch_num_threads": 1,
-            "static_mc_worlds": 10000,
-            "preregistered_unseen_frozen": True,
-            "total_suite_sec": total_sec,
-        },
-        artifacts=artifacts,
-        artifact_provenance=artifact_provenance,
-    )
+    (run_dir / "_provenance_sidecar.json").write_text(json.dumps(artifact_provenance, indent=2), encoding="utf-8")
+    if not cli_args.skip_manifest:
+        write_run_manifest(
+            run_dir,
+            tag="master_conference_revision",
+            datasets=[
+                "ego-Facebook", "Wiki-Vote", "CA-HepTh", "CA-GrQc",
+                "CollegeMsg", "email-Eu-core-temporal", "sx-mathoverflow",
+                "HighSchool2013", "sx-askubuntu", "email-Eu-core-department-labels",
+                "p2p-Gnutella08", "soc-sign-bitcoinotc", "wiki-talk-temporal",
+            ],
+            config={
+                "torch_num_threads": 1,
+                "static_mc_worlds": 10000,
+                "preregistered_unseen_frozen": True,
+                "total_suite_sec": total_sec,
+            },
+            artifacts=artifacts,
+            artifact_provenance=artifact_provenance,
+        )
     print(f"\n[master-suite] ALL DONE in {total_sec}s -> {run_dir}", flush=True)
 
 

@@ -8,9 +8,11 @@ Targeted Empirical Checks:
 
 from __future__ import annotations
 
+import argparse
 import json
 import time
-from typing import Dict, List
+from pathlib import Path
+from typing import Dict, List, Optional
 
 import numpy as np
 import torch
@@ -74,7 +76,10 @@ def estimate_lt_spread_csr(fwd_csr: csr_matrix, rev_csr: csr_matrix, seeds: List
     return round(total / max(1, trials), 2)
 
 
-def main() -> None:
+def main(argv: Optional[List[str]] = None) -> None:
+    parser = argparse.ArgumentParser(description="Residual neural scaling & cross-regime check")
+    parser.add_argument("--run-dir", type=str, default=None, help="Optional run directory to write residual_and_regime_check.json")
+    args = parser.parse_args(argv)
     ckpt = CKPT_DIR / "glie_gt_lite_rr.pt"
     model = build_glie_gt_lite(gate_hops=4)
     model.load_state_dict(torch.load(ckpt, map_location="cpu"))
@@ -184,10 +189,16 @@ def main() -> None:
             },
         }
 
+    out_text = json.dumps(out, indent=2)
     out_path = RESULTS_DIR / "residual_and_regime_check.json"
-    out_path.write_text(json.dumps(out, indent=2), encoding="utf-8")
+    out_path.write_text(out_text, encoding="utf-8")
+    if args.run_dir:
+        rd_path = Path(args.run_dir) / "residual_and_regime_check.json"
+        rd_path.parent.mkdir(parents=True, exist_ok=True)
+        rd_path.write_text(out_text, encoding="utf-8")
+        print("DONE ->", rd_path)
     print("DONE ->", out_path)
-    print(json.dumps(out, indent=2))
+    print(out_text)
 
 
 if __name__ == "__main__":

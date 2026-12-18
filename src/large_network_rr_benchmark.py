@@ -468,6 +468,7 @@ def run_large_rr_benchmark(
     threads_multi: int = 8,
     multi_seeds_default: Tuple[int, ...] = (42, 43, 44, 45, 46, 47, 48, 49, 50, 51),
     multi_seeds_youtube: Tuple[int, ...] = (42, 43, 44, 45, 46, 47, 48, 49, 50, 51),
+    out_path: Optional[Path] = None,
 ) -> Dict[str, Dict]:
     torch.set_num_threads(1)
     ckpt_p = CKPT_DIR / str(RR_DEFAULT_CONFIG["checkpoint"])
@@ -505,7 +506,8 @@ def run_large_rr_benchmark(
         "networks": {},
     }
 
-    out_path = RESULTS_DIR / "large_network_rr_benchmark.json"
+    resolved_out_path = out_path if out_path is not None else (RESULTS_DIR / "large_network_rr_benchmark.json")
+    out_path = resolved_out_path
     for net_name in networks:
         clear_rr_score_cache()
         print(f"\n[large-rr] Loading {net_name} ...", flush=True)
@@ -742,9 +744,19 @@ def run_large_rr_benchmark(
         }
         out_path.write_text(json.dumps(out, indent=2), encoding="utf-8")
 
+    if resolved_out_path != (RESULTS_DIR / "large_network_rr_benchmark.json"):
+        (RESULTS_DIR / "large_network_rr_benchmark.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
     print(f"\n[large-rr] Saved complete benchmark -> {out_path}", flush=True)
     return out
 
 
 if __name__ == "__main__":
-    run_large_rr_benchmark()
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Run large-network RR benchmark suite")
+    parser.add_argument("--run-dir", type=str, default=None, help="Optional run directory to write large_network_rr_benchmark.json")
+    parser.add_argument("--threads", type=int, default=8, help="Multi-thread worker count")
+    parser.add_argument("--eval-trials", type=int, default=1000, help="MC evaluation trials per seed set")
+    cli_args = parser.parse_args()
+    target_out = (Path(cli_args.run_dir) / "large_network_rr_benchmark.json") if cli_args.run_dir else None
+    run_large_rr_benchmark(eval_trials=cli_args.eval_trials, threads_multi=cli_args.threads, out_path=target_out)

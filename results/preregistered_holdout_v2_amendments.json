@@ -11,7 +11,7 @@
     },
     {
       "id": "A2-v2.4-timing-reps",
-      "description": "Increased timing repetitions per method on p2p-Gnutella09 and soc-sign-bitcoinalpha from 1 run to 5 repetitions reporting median and IQR under identical frozen checkpoints, seeds, and 1,000 paired evaluation worlds."
+      "description": "Increased timing repetitions per method on static p2p-Gnutella09 from 1 run to 5 repetitions reporting median and IQR under identical frozen checkpoints, seeds, and 1,000 paired evaluation worlds (the chronological temporal benchmark soc-sign-bitcoinalpha runs 1 timing pass per sequential temporal window step)."
     }
   ]
 }

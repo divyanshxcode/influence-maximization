@@ -12,7 +12,9 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import shutil
+import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -164,6 +166,7 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         rf"\newcommand{{\YtOpimSpread}}{{{yt_c_m['OPIM-C-8T']['spread_mean']:,.1f}}}",
         rf"\newcommand{{\YtDdSpread}}{{{yt_c_m['DegreeDiscount']['spread_mean']:,.1f}}}",
         rf"\newcommand{{\YtVoneSec}}{{{yt_c_m['Adaptive-V1']['time_median_sec']:.2f}}}",
+        rf"\newcommand{{\YtOffVoneFortySec}}{{{v1_40k['time_median_sec']:.2f}}}",
         rf"\newcommand{{\YtImmSec}}{{{yt_c_m['IMM-8T']['time_median_sec']:.2f}}}",
         rf"\newcommand{{\YtSpeedupVsImm}}{{{yt_speed_imm:.2f}}}",
         rf"\newcommand{{\YtUnclippedVoneSec}}{{{yt_u_m['Adaptive-V1']['time_median_sec']:.3f}}}",
@@ -1586,6 +1589,9 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
     split_win = "; ".join(split_win_parts)
     lines_er.append(rf"\multicolumn{{7}}{{l}}{{\textit{{Multi-split \texttt{{Higgs}} replay winners ($40\% \dots 80\%$):}} {split_win}.}} \\")
     dw_deltas = [dw_d[d_k]["deepwalk_10ep_3seed"]["ci_vs_ep0"]["mean_diff"] for d_k in ("CA-GrQc", "CA-HepTh", "Wiki-Vote", "ego-Facebook")]
+    dw_times = [dw_d[d_k]["deepwalk_10ep_3seed"]["dw_median_sec"] for d_k in ("CA-GrQc", "CA-HepTh", "Wiki-Vote", "ego-Facebook")]
+    dw_t_min = int(round(min(dw_times)))
+    dw_t_max = int(round(max(dw_times)))
     lines_er.extend([
         r"\midrule",
         r"\multicolumn{7}{l}{\textit{(c) \texttt{ToupleGDD} (\texttt{Tripling}, $k=20$): Matched $3$-Seed \texttt{ep=0} vs.\ \texttt{DeepWalkNeg} ($10$ Ep., $\{42,123,999\}$; $\pm$ Between-Seed Std)}} \\",
@@ -1595,7 +1601,7 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
             f"{dw_d[d_k]['num_epochs_0']['spread']:.1f}$\\pm${dw_d[d_k]['num_epochs_0']['spread_std']:.1f} / {dw_d[d_k]['deepwalk_10ep_3seed']['spread_mean']:.1f}$\\pm${dw_d[d_k]['deepwalk_10ep_3seed']['spread_std']:.1f}"
             for d_k in ("CA-GrQc", "CA-HepTh", "Wiki-Vote", "ego-Facebook")
         )
-        + rf" & $\Delta \in [{min(dw_deltas):+.2f}, {max(dw_deltas):+.2f}]$ (+36--113s) \\",
+        + rf" & $\Delta \in [{min(dw_deltas):+.2f}, {max(dw_deltas):+.2f}]$ (+{dw_t_min}--{dw_t_max}s) \\",
     ])
     lines_er.extend([
         r"\midrule",
@@ -2199,6 +2205,60 @@ def main() -> None:
         docx_path = build_report()
         pptx_path = build_ppt()
         print(f"[artifacts] Built report={docx_path.name} and slides={pptx_path.name}", flush=True)
+    build_submission_zips()
+
+
+def strip_tex_double_blind_pii(tex_src: str) -> str:
+    """Remove non-anonymous \\else branches so zipped double-blind TeX files contain zero author/institution PII."""
+    stripped = re.sub(
+        r"\\ifanonymous\s*\n(.*?)\\else\s*\n.*?\\fi",
+        lambda m: m.group(1).rstrip(),
+        tex_src,
+        flags=re.DOTALL,
+    )
+    forbidden = ("divyansh", "garvit", "kartikey", "sanjay", "dtu.ac.in", "delhi technological university", "dtu")
+    lowered = stripped.lower()
+    for tok in forbidden:
+        if tok == "dtu":
+            if re.search(r"\bdtu\b", lowered):
+                raise RuntimeError("Double-blind TeX strip leaked institutional token: DTU")
+        elif tok in lowered:
+            raise RuntimeError(f"Double-blind TeX strip leaked PII token: {tok}")
+    return stripped
+
+
+def build_submission_zips() -> None:
+    """Build Overleaf GLIE_GT_Conference_Paper.zip and strictly PII-free GLIE_GT_DoubleBlind_Submission.zip."""
+    overleaf_zip = PAPER_DIR / "GLIE_GT_Conference_Paper.zip"
+    blind_zip = PAPER_DIR / "GLIE_GT_DoubleBlind_Submission.zip"
+    top_tex = ("main.tex", "main_8page_submission.tex", "supplementary_appendix.tex", "generated_tables.tex", "references.bib")
+    pdfs = ("main.pdf", "main_8page_submission.pdf", "supplementary_appendix.pdf")
+
+    with zipfile.ZipFile(overleaf_zip, "w", compression=zipfile.ZIP_DEFLATED) as z_ov, \
+         zipfile.ZipFile(blind_zip, "w", compression=zipfile.ZIP_DEFLATED) as z_bl:
+        for fn in top_tex:
+            p = PAPER_DIR / fn
+            if p.is_file():
+                z_ov.write(p, arcname=fn)
+                if fn in ("main.tex", "supplementary_appendix.tex"):
+                    z_bl.writestr(fn, strip_tex_double_blind_pii(p.read_text(encoding="utf-8")))
+                else:
+                    z_bl.write(p, arcname=fn)
+        for p in sorted((PAPER_DIR / "tables").glob("tab_*.tex")):
+            arc = f"tables/{p.name}"
+            z_ov.write(p, arcname=arc)
+            z_bl.write(p, arcname=arc)
+        for p in sorted((PAPER_DIR / "figures").glob("*")):
+            if p.is_file() and p.suffix.lower() in (".pdf", ".png"):
+                arc = f"figures/{p.name}"
+                z_ov.write(p, arcname=arc)
+                z_bl.write(p, arcname=arc)
+        for fn in pdfs:
+            p = PAPER_DIR / fn
+            if p.is_file():
+                z_ov.write(p, arcname=fn)
+                z_bl.write(p, arcname=fn)
+    print(f"[artifacts] Packaged {overleaf_zip.name} & {blind_zip.name}", flush=True)
 
 
 if __name__ == "__main__":

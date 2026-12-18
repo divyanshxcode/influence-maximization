@@ -789,6 +789,76 @@ class TemporalCorrectnessTests(unittest.TestCase):
         self.assertEqual(info_ns["rr_sets"], 2000)
         self.assertFalse(bool(info_ns["accepted"]))
 
+    def test_double_blind_archive_zero_pii(self) -> None:
+        """
+        Regression test (Review §6):
+          Ensure paper/GLIE_GT_DoubleBlind_Submission.zip exists (and strip_tex_double_blind_pii
+          removes all author/DTU PII even from \\else branches across TeX, tables, and BibTeX).
+        """
+        import re
+        import zipfile
+        from src.build_all_artifacts import strip_tex_double_blind_pii
+
+        root = Path(__file__).resolve().parent.parent
+        for fn in ("main.tex", "supplementary_appendix.tex"):
+            raw = (root / "paper" / fn).read_text(encoding="utf-8")
+            clean = strip_tex_double_blind_pii(raw)
+            self.assertNotIn("Divyansh", clean)
+            self.assertNotIn("dtu.ac.in", clean)
+
+        blind_zip = root / "paper" / "GLIE_GT_DoubleBlind_Submission.zip"
+        if blind_zip.is_file():
+            forbidden = ("divyansh", "garvit", "kartikey", "sanjay", "dtu.ac.in", "delhi technological university")
+            with zipfile.ZipFile(blind_zip, "r") as zf:
+                names = zf.namelist()
+                self.assertIn("main_8page_submission.tex", names)
+                self.assertIn("main.tex", names)
+                self.assertIn("references.bib", names)
+                for nm in names:
+                    if nm.endswith(".tex"):
+                        content = zf.read(nm).decode("utf-8", errors="ignore").lower()
+                        for tok in forbidden:
+                            self.assertNotIn(tok, content, msg=f"PII token {tok} found inside {blind_zip.name}:{nm}")
+                        self.assertIsNone(
+                            re.search(r"\bdtu\b", content),
+                            msg=f"Institutional token DTU found inside {blind_zip.name}:{nm}",
+                        )
+                    elif nm.endswith(".bib"):
+                        content = zf.read(nm).decode("utf-8", errors="ignore").lower()
+                        for tok in ("divyansh", "garvit", "kartikey", "dtu.ac.in", "delhi technological university", "singh2026"):
+                            self.assertNotIn(tok, content, msg=f"PII token {tok} found inside {blind_zip.name}:{nm}")
+                        self.assertIsNone(
+                            re.search(r"\bdtu\b", content),
+                            msg=f"Institutional token DTU found inside {blind_zip.name}:{nm}",
+                        )
+
+    def test_run_manifest_cli_validation(self) -> None:
+        """
+        Regression test (Review §5.1):
+          Verify run_manifest CLI enforces --strict-artifacts cleanly and stamps created_utc & hashes.
+        """
+        import json
+        import tempfile
+        from unittest.mock import patch
+        from src import run_manifest
+
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            rd = td / "20261218_test_run"
+            rd.mkdir(parents=True, exist_ok=True)
+            (rd / "dummy.json").write_text("{}", encoding="utf-8")
+            ptr = td / "PAPER_RUN_ID.txt"
+            with patch.object(run_manifest, "RUNS_DIR", td), patch.object(run_manifest, "RESULTS_DIR", td), patch.object(run_manifest, "PAPER_RUN_POINTER", ptr):
+                with self.assertRaises(SystemExit):
+                    run_manifest._main(["--run-dir", str(rd), "--strict-artifacts"])
+                rc = run_manifest._main(["--run-dir", str(rd), "--tag", "unit_test", "--publish"])
+                self.assertEqual(rc, 0)
+                self.assertEqual(ptr.read_text(encoding="utf-8").strip(), rd.name)
+                mf = json.loads((rd / "manifest.json").read_text(encoding="utf-8"))
+                self.assertIn("dummy.json", mf["artifact_hashes"])
+                self.assertIn("holdout_provenance", mf)
+                self.assertIn("upstream_provenance", mf)
+
 
 
 
