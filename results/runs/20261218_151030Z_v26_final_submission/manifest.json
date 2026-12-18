@@ -1,11 +1,11 @@
 {
   "run_id": "20261218_151030Z_v26_final_submission",
   "tag": "v26_final_submission",
-  "created_utc": "2026-12-18T15:10:30.604010+00:00",
-  "timestamp_unix": 1797606630.6040242,
+  "created_utc": "2026-12-18T15:16:18.763471+00:00",
+  "timestamp_unix": 1797606978.763593,
   "git": {
-    "commit": "04e7b07bfafc806c66db63ad6c167e51bc74624a",
-    "dirty": true
+    "commit": "c7379f6cb018c408eb4386c16df63378f64440ec",
+    "dirty": false
   },
   "hardware": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",
@@ -384,6 +384,7 @@
     "causal_bridge_validation.json",
     "cuda_gpu_timings.json",
     "cuda_gpu_timings_v2.json",
+    "environment.json",
     "exact_and_v2_ablations.json",
     "external_and_real_cascade.json",
     "factorial_2x2_verdict.json",
@@ -559,6 +560,10 @@
     "win_loss_dissection.json": {
       "status": "inherited",
       "inherited_from_run": "20261213_102555Z_master_conference_revision"
+    },
+    "environment.json": {
+      "status": "fresh",
+      "source_run": "20261218_151030Z_v26_final_submission"
     }
   },
   "artifact_hashes": {
@@ -570,6 +575,7 @@
     "causal_bridge_validation.json": "d7b54991ea3ede9cad43f7416764ccdb4b49bcb7fe300912b5dfa96d4c0a6442",
     "cuda_gpu_timings.json": "6b9e94d9961298800925044086aa6f8f031723fa6ee5a43c6ddbd2899c289fa1",
     "cuda_gpu_timings_v2.json": "f6f8edd357d095b0dcd4add1d308637686961083f145630db1f053d8c7cdda54",
+    "environment.json": "5b2a363134f1fd2ef531098ff97c418a047a31c275690575439b1d54f0ac0175",
     "exact_and_v2_ablations.json": "e390aa049b52c8be874be8d1b56a19ffd1cffed3f709d774b166c135a1edac95",
     "external_and_real_cascade.json": "477ea20cfb3c405e79b5611a695df529d9321425230dec306ce590b7b64d02a5",
     "factorial_2x2_verdict.json": "80a55197696fdb5b3c731f38f4160fcadf85b305b40806cccbb1a15299fafbe7",
