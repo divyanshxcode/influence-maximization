@@ -181,11 +181,11 @@ def _load_opt(path: Path) -> Optional[Dict[str, Any]]:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
-def build_report() -> Path:
+def build_report(run_dir: Optional[Path] = None) -> Path:
     train_hist = json.loads((RESULTS_DIR / "training_history.json").read_text(encoding="utf-8"))
     static_res = json.loads((RESULTS_DIR / "static_results.json").read_text(encoding="utf-8"))
     dynamic_res = json.loads((RESULTS_DIR / "dynamic_results.json").read_text(encoding="utf-8"))
-    run_dir = resolve_paper_run_dir()
+    run_dir = Path(run_dir) if run_dir is not None else resolve_paper_run_dir()
     manifest = _load_opt(run_dir / "manifest.json") if run_dir else None
     matched = _load_opt(run_dir / "matched_benchmarks.json") if run_dir else None
     prosp = _load_opt(run_dir / "prospective_dynamic.json") if run_dir else None

@@ -805,6 +805,11 @@ class TemporalCorrectnessTests(unittest.TestCase):
             clean = strip_tex_double_blind_pii(raw)
             self.assertNotIn("Divyansh", clean)
             self.assertNotIn("dtu.ac.in", clean)
+            self.assertIn(r"\newif\ifanonymous", clean)
+            self.assertIn(r"\anonymoustrue", clean)
+            self.assertNotIn(r"\newif\anonymoustrue", clean)
+            if fn == "main.tex":
+                self.assertIn(r"\ifdefined\BUILDWITHOUTAPPENDIX", clean)
 
         blind_zip = root / "paper" / "GLIE_GT_DoubleBlind_Submission.zip"
         if blind_zip.is_file():
@@ -814,6 +819,12 @@ class TemporalCorrectnessTests(unittest.TestCase):
                 self.assertIn("main_8page_submission.tex", names)
                 self.assertIn("main.tex", names)
                 self.assertIn("references.bib", names)
+                for nm in ("main.tex", "supplementary_appendix.tex"):
+                    raw_zip_tex = zf.read(nm).decode("utf-8", errors="ignore")
+                    self.assertIn(r"\newif\ifanonymous", raw_zip_tex)
+                    self.assertNotIn(r"\newif\anonymoustrue", raw_zip_tex)
+                    if nm == "main.tex":
+                        self.assertIn(r"\ifdefined\BUILDWITHOUTAPPENDIX", raw_zip_tex)
                 for nm in names:
                     if nm.endswith(".tex"):
                         content = zf.read(nm).decode("utf-8", errors="ignore").lower()

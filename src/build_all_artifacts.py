@@ -177,6 +177,7 @@ def write_generated_tables(run_dir: Path, data: Dict[str, Any]) -> None:
         rf"\newcommand{{\ExactOptVone}}{{{ex['mean_opt_ratio']['Adaptive-V1']:.4f}}}",
         rf"\newcommand{{\YtVoneFourKSpread}}{{{v1_4k['spread_mean']:,.1f}}}",
         rf"\newcommand{{\YtVoneFourKSec}}{{{v1_4k['time_median_sec']:.2f}}}",
+        rf"\newcommand{{\YtOffVoneFortySpread}}{{{v1_40k['spread_mean']:,.1f}}}",
         rf"\newcommand{{\YtVoneFourKSpeedVsForty}}{{{v1_40k['time_median_sec']/max(v1_4k['time_median_sec'], 1e-6):.2f}}}",
         rf"\newcommand{{\CaConstRawSpread}}{{{mmr_d['Trained-GLIE-GT (Raw-300)']['spread_2000w']:.2f}}}",
         rf"\newcommand{{\CaConstMmRSpread}}{{{mmr_d['Trained-GLIE-GT (MMR-Diverse-300)']['spread_2000w']:.2f}}}",
@@ -2208,19 +2209,21 @@ def main() -> None:
     if not args.skip_docs:
         from src.build_ppt import build_ppt
         from src.build_report import build_report
-        docx_path = build_report()
-        pptx_path = build_ppt()
+        docx_path = build_report(run_dir=run_dir)
+        pptx_path = build_ppt(run_dir=run_dir)
         print(f"[artifacts] Built report={docx_path.name} and slides={pptx_path.name}", flush=True)
     build_submission_zips()
 
 
 def strip_tex_double_blind_pii(tex_src: str) -> str:
-    """Remove non-anonymous \\else branches so zipped double-blind TeX files contain zero author/institution PII."""
+    """Remove non-anonymous \\else branches (line-anchored) so double-blind TeX retains \\newif\\ifanonymous and contains zero PII."""
     stripped = re.sub(
-        r"\\ifanonymous\s*\n(.*?)\\else\s*\n.*?\\fi",
-        lambda m: m.group(1).rstrip(),
+        r"^\\ifanonymous[ \t]*\n(.*?)"
+        r"^\\else[ \t]*\n.*?"
+        r"^\\fi[ \t]*$",
+        lambda m: "\\ifanonymous\n" + m.group(1).rstrip() + "\n\\fi",
         tex_src,
-        flags=re.DOTALL,
+        flags=re.DOTALL | re.MULTILINE,
     )
     forbidden = ("divyansh", "garvit", "kartikey", "sanjay", "dtu.ac.in", "delhi technological university", "dtu")
     lowered = stripped.lower()
