@@ -1,11 +1,11 @@
 {
   "run_id": "20261218_151030Z_v26_final_submission",
   "tag": "v26_final_submission",
-  "created_utc": "2026-12-19T07:03:31.832025+00:00",
-  "timestamp_unix": 1797663811.8321579,
+  "created_utc": "2026-12-19T07:03:59.329241+00:00",
+  "timestamp_unix": 1797663839.329386,
   "git": {
-    "commit": "e8c0ef7e1fd4c6433dead5e785ccbf9cacce5475",
-    "dirty": true
+    "commit": "57431f1e828d3815c3e6f3dbba6aacf2deafc95b",
+    "dirty": false
   },
   "hardware": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",
@@ -399,6 +399,7 @@
     "preregistered_holdout_v2_protocol.json",
     "preregistered_unseen_hypotheses.json",
     "prospective_dynamic.json",
+    "render_environment.json",
     "residual_and_regime_check.json",
     "sweeps_and_rss.json",
     "temporal_rigor_config_f.json",
@@ -564,6 +565,10 @@
     "environment.json": {
       "status": "fresh",
       "source_run": "20261218_151030Z_v26_final_submission"
+    },
+    "render_environment.json": {
+      "status": "fresh",
+      "source_run": "20261218_151030Z_v26_final_submission"
     }
   },
   "artifact_hashes": {
@@ -590,6 +595,7 @@
     "preregistered_holdout_v2_protocol.json": "60bafb0060a3d4741f78aa14bd8b105b87ac5245bafdc1d51543066b711f9b42",
     "preregistered_unseen_hypotheses.json": "efb73192626136ac74f8fea6151edd725938a8ccd2d19e2a3228e914c806cb48",
     "prospective_dynamic.json": "30b0aa79f3ba3b97f3c5d8a67e17164f8b6718a65e9bf9cd048490dc0a89ea76",
+    "render_environment.json": "5b2a363134f1fd2ef531098ff97c418a047a31c275690575439b1d54f0ac0175",
     "residual_and_regime_check.json": "d8880ed2c01ec6a5300d17a8e9f8bc661851352fb8c66986b39547be81278a22",
     "sweeps_and_rss.json": "032df3466670369130db6a5bf26ff8db413aa8ade1a52cafa2cc2f0079639589",
     "temporal_rigor_config_f.json": "25900574358b0401e7d099f90e3c46645f5e4354c8d65cdefb191385ca6ade53",
