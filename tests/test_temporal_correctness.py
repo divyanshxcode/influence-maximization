@@ -834,13 +834,24 @@ class TemporalCorrectnessTests(unittest.TestCase):
 
     def test_run_manifest_cli_validation(self) -> None:
         """
-        Regression test (Review §5.1):
-          Verify run_manifest CLI enforces --strict-artifacts cleanly and stamps created_utc & hashes.
+        Regression test (Review §5.1, §5.2, §5.4):
+          Verify collect_upstream_provenance() resolves actual OPIM/ToupleGDD paths,
+          mark_run_artifact_fresh() overrides inherited sidecar labels,
+          and publish_paper_run() rejects empty hashes, run_id mismatches, missing required hashes,
+          or malformed JSON before atomically updating PAPER_RUN_ID.txt.
         """
         import json
         import tempfile
         from unittest.mock import patch
         from src import run_manifest
+
+        up = run_manifest.collect_upstream_provenance()
+        root = Path(__file__).resolve().parent.parent
+        if (root / "external_baselines" / "OPIM1.1" / "OPIM1.1_bin").is_file():
+            self.assertIsNotNone(up["official_opim"]["source_sha256"])
+            self.assertIsNotNone(up["official_opim"]["binary_sha256"])
+        if (root / "external_baselines" / "ToupleGDD" / "tripling.ckpt").is_file():
+            self.assertIsNotNone(up["touplegdd"]["tripling_ckpt_sha256"])
 
         with tempfile.TemporaryDirectory() as tmp:
             td = Path(tmp)
@@ -851,10 +862,52 @@ class TemporalCorrectnessTests(unittest.TestCase):
             with patch.object(run_manifest, "RUNS_DIR", td), patch.object(run_manifest, "RESULTS_DIR", td), patch.object(run_manifest, "PAPER_RUN_POINTER", ptr):
                 with self.assertRaises(SystemExit):
                     run_manifest._main(["--run-dir", str(rd), "--strict-artifacts"])
+
+                # 1. Reject empty artifact_hashes even when all filenames exist on disk
+                fake_rd = td / "fake_full_run"
+                fake_rd.mkdir(parents=True, exist_ok=True)
+                for fn in run_manifest.REQUIRED_PAPER_ARTIFACTS:
+                    (fake_rd / fn).write_text("{}", encoding="utf-8")
+                (fake_rd / "manifest.json").write_text(json.dumps({"run_id": fake_rd.name, "artifact_hashes": {}}), encoding="utf-8")
+                with self.assertRaises(RuntimeError):
+                    run_manifest.publish_paper_run(fake_rd, strict_artifacts=True)
+
+                # 2. Reject run_id mismatch
+                (fake_rd / "manifest.json").write_text(
+                    json.dumps({"run_id": "not-run", "artifact_hashes": {"a.json": "0" * 64}}), encoding="utf-8"
+                )
+                with self.assertRaises(RuntimeError):
+                    run_manifest.publish_paper_run(fake_rd, strict_artifacts=False)
+
+                # 3. Reject missing hash for one required artifact
+                partial_hashes = {fn: run_manifest.sha256_file(fake_rd / fn) for fn in run_manifest.REQUIRED_PAPER_ARTIFACTS[:-1]}
+                (fake_rd / "manifest.json").write_text(
+                    json.dumps({"run_id": fake_rd.name, "artifact_hashes": partial_hashes}), encoding="utf-8"
+                )
+                with self.assertRaises(RuntimeError):
+                    run_manifest.publish_paper_run(fake_rd, strict_artifacts=True)
+
+                # 4. Reject unparseable JSON artifact even if its hash matches
+                bad_rd = td / "bad_json_run"
+                bad_rd.mkdir(parents=True, exist_ok=True)
+                (bad_rd / "bad.json").write_text("{corrupt", encoding="utf-8")
+                (bad_rd / "manifest.json").write_text(
+                    json.dumps({"run_id": bad_rd.name, "artifacts": ["bad.json"], "artifact_hashes": {"bad.json": run_manifest.sha256_file(bad_rd / "bad.json")}}),
+                    encoding="utf-8",
+                )
+                with self.assertRaises(json.JSONDecodeError):
+                    run_manifest.publish_paper_run(bad_rd, strict_artifacts=False)
+
+                # 5. Sidecar fresh promotion & valid publish
+                (rd / "_provenance_sidecar.json").write_text(
+                    json.dumps({"dummy.json": {"status": "inherited", "inherited_from_run": "old"}}), encoding="utf-8"
+                )
+                run_manifest.mark_run_artifact_fresh(rd, "dummy.json")
                 rc = run_manifest._main(["--run-dir", str(rd), "--tag", "unit_test", "--publish"])
                 self.assertEqual(rc, 0)
                 self.assertEqual(ptr.read_text(encoding="utf-8").strip(), rd.name)
                 mf = json.loads((rd / "manifest.json").read_text(encoding="utf-8"))
+                self.assertEqual(mf["artifact_provenance"]["dummy.json"]["status"], "fresh")
                 self.assertIn("dummy.json", mf["artifact_hashes"])
                 self.assertIn("holdout_provenance", mf)
                 self.assertIn("upstream_provenance", mf)

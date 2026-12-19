@@ -1,11 +1,11 @@
 {
   "run_id": "20261218_151030Z_v26_final_submission",
   "tag": "v26_final_submission",
-  "created_utc": "2026-12-18T15:16:18.763471+00:00",
-  "timestamp_unix": 1797606978.763593,
+  "created_utc": "2026-12-19T07:03:31.832025+00:00",
+  "timestamp_unix": 1797663811.8321579,
   "git": {
-    "commit": "c7379f6cb018c408eb4386c16df63378f64440ec",
-    "dirty": false
+    "commit": "e8c0ef7e1fd4c6433dead5e785ccbf9cacce5475",
+    "dirty": true
   },
   "hardware": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",
@@ -606,13 +606,13 @@
     "official_opim": {
       "upstream_repo": "https://github.com/tangj90/OPIM (OPIM1.1)",
       "rng_note": "Upstream OPIM.cpp seeds dSFMT via time(nullptr) (1s spacing enforced on fast graphs)",
-      "source_sha256": "3f1692880ee3a0b9ade4584424e3c086f714ed7f875b6074f7f9c97d65ba0baa",
-      "binary_sha256": null
+      "source_sha256": "1f105dd8f05552958db8d210ffe3b22f1d11daca6cae82807c2de5850390a85b",
+      "binary_sha256": "782cf62e0ede537c80d48a21498105756c5eff504f2a969d6381fbeec6e05935"
     },
     "touplegdd": {
       "repo": "Dtrycode/ToupleGDD",
       "git_commit": "8ee2620c7c938ce7740698ef3247bcc43428e4fb",
-      "tripling_ckpt_sha256": null,
+      "tripling_ckpt_sha256": "e3eba1fb887e73d45bf41eed39e701ef5303be17cac984d7075afe2211c98aac",
       "analysis_scope": "embedding_init_sensitivity_only_not_end_to_end_retraining"
     },
     "requirements_txt_sha256": "bcde3642dcc32b01e10eb1196416fdc99e9c420779f72cf1df37c8b6f019ecad"

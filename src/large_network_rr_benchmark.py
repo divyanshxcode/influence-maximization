@@ -760,3 +760,6 @@ if __name__ == "__main__":
     cli_args = parser.parse_args()
     target_out = (Path(cli_args.run_dir) / "large_network_rr_benchmark.json") if cli_args.run_dir else None
     run_large_rr_benchmark(eval_trials=cli_args.eval_trials, threads_multi=cli_args.threads, out_path=target_out)
+    if cli_args.run_dir:
+        from src.run_manifest import mark_run_artifact_fresh
+        mark_run_artifact_fresh(Path(cli_args.run_dir), "large_network_rr_benchmark.json")

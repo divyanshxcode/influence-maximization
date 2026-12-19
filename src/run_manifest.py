@@ -10,6 +10,7 @@ import platform
 import resource
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -225,15 +226,20 @@ def resolve_paper_run_dir() -> Optional[Path]:
 
 
 def collect_upstream_provenance() -> Dict[str, Any]:
-    opim_src = ROOT_DIR / "external_baselines" / "OPIM1.1" / "OPIM.cpp"
-    opim_bin = ROOT_DIR / "external_baselines" / "OPIM1.1" / "opim_bin"
-    touple_ckpt = ROOT_DIR / "external_baselines" / "ToupleGDD" / "trained_ckpt_tripling.pt"
+    opim_dir = ROOT_DIR / "external_baselines" / "OPIM1.1"
+    opim_src = opim_dir / "OPIM.cpp"
+    opim_alg = opim_dir / "alg.cpp"
+    opim_bin = opim_dir / "OPIM1.1_bin"
+    touple_ckpt = ROOT_DIR / "external_baselines" / "ToupleGDD" / "tripling.ckpt"
     req_file = ROOT_DIR / "requirements.txt"
+    combined_opim_sha: Optional[str] = None
+    if opim_src.is_file() and opim_alg.is_file():
+        combined_opim_sha = hashlib.sha256(opim_src.read_bytes() + opim_alg.read_bytes()).hexdigest()
     prov: Dict[str, Any] = {
         "official_opim": {
             "upstream_repo": "https://github.com/tangj90/OPIM (OPIM1.1)",
             "rng_note": "Upstream OPIM.cpp seeds dSFMT via time(nullptr) (1s spacing enforced on fast graphs)",
-            "source_sha256": sha256_file(opim_src),
+            "source_sha256": combined_opim_sha,
             "binary_sha256": sha256_file(opim_bin),
         },
         "touplegdd": {
@@ -245,6 +251,24 @@ def collect_upstream_provenance() -> Dict[str, Any]:
         "requirements_txt_sha256": sha256_file(req_file),
     }
     return prov
+
+
+def mark_run_artifact_fresh(run_dir: Path, filename: str, note: Optional[str] = None) -> None:
+    """Record in _provenance_sidecar.json that `filename` was freshly regenerated inside `run_dir`."""
+    sidecar_path = run_dir / "_provenance_sidecar.json"
+    sc: Dict[str, Any] = {}
+    if sidecar_path.is_file():
+        try:
+            loaded = json.loads(sidecar_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                sc.update(loaded)
+        except Exception:
+            pass
+    entry: Dict[str, Any] = {"status": "fresh", "source_run": run_dir.name}
+    if note:
+        entry["note"] = note
+    sc[filename] = entry
+    sidecar_path.write_text(json.dumps(sc, indent=2), encoding="utf-8")
 
 
 def collect_holdout_provenance(run_dir: Optional[Path] = None) -> Dict[str, Any]:
@@ -282,7 +306,13 @@ def write_run_manifest(
         try:
             sc = json.loads(sidecar_prov_path.read_text(encoding="utf-8"))
             if isinstance(sc, dict):
-                merged_prov.update(sc)
+                sc_mtime = sidecar_prov_path.stat().st_mtime_ns
+                for k_sc, v_sc in sc.items():
+                    art_p = run_dir / k_sc
+                    if isinstance(v_sc, dict) and v_sc.get("status", "").startswith("inherited") and art_p.is_file() and art_p.stat().st_mtime_ns > sc_mtime:
+                        merged_prov[k_sc] = {"status": "fresh", "source_run": run_dir.name}
+                    else:
+                        merged_prov[k_sc] = v_sc
         except Exception:
             pass
     if artifact_provenance:
@@ -319,25 +349,53 @@ def write_run_manifest(
 
 
 def publish_paper_run(run_dir: Path, strict_artifacts: bool = True) -> Path:
-    """Validate manifest.json and atomically set PAPER_RUN_ID.txt to run_dir.name."""
+    """Validate manifest.json (complete hashes, run_id match, parseable JSONs) and atomically set PAPER_RUN_ID.txt."""
     manifest_path = run_dir / "manifest.json"
     if not manifest_path.is_file():
         raise FileNotFoundError(f"Missing manifest.json in {run_dir}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("run_id") != run_dir.name:
+        raise RuntimeError(f"Manifest run_id mismatch: expected {run_dir.name!r}, got {manifest.get('run_id')!r}")
+
+    hashes = manifest.get("artifact_hashes")
+    if not isinstance(hashes, dict) or not hashes:
+        raise RuntimeError(f"Manifest in {run_dir.name} has empty or invalid artifact_hashes")
+
+    expected_artifacts = list(REQUIRED_PAPER_ARTIFACTS) if strict_artifacts else list(manifest.get("artifacts") or [])
     if strict_artifacts:
         missing = [a for a in REQUIRED_PAPER_ARTIFACTS if not (run_dir / a).is_file()]
         if missing:
             raise RuntimeError(f"Run {run_dir.name} is missing required artifacts: {missing}")
-    hashes = manifest.get("artifact_hashes", {})
-    for name, expected in hashes.items():
+    if not expected_artifacts:
+        raise RuntimeError(f"Manifest in {run_dir.name} lists zero artifacts")
+
+    for name in expected_artifacts:
         p = run_dir / name
         if not p.is_file():
             raise FileNotFoundError(f"Artifact listed in manifest missing: {p}")
+        if name not in hashes or not isinstance(hashes[name], str) or len(hashes[name]) != 64:
+            raise RuntimeError(f"Manifest missing valid SHA-256 hash entry for required artifact: {name}")
+        if p.suffix.lower() == ".json":
+            json.loads(p.read_text(encoding="utf-8"))
+        actual = sha256_file(p)
+        if actual != hashes[name]:
+            raise RuntimeError(f"Hash mismatch for {name}: expected {hashes[name]}, got {actual}")
+
+    for name, expected in hashes.items():
+        p = run_dir / name
+        if not p.is_file():
+            raise FileNotFoundError(f"Artifact listed in artifact_hashes missing: {p}")
+        if p.suffix.lower() == ".json":
+            json.loads(p.read_text(encoding="utf-8"))
         actual = sha256_file(p)
         if actual != expected:
             raise RuntimeError(f"Hash mismatch for {name}: expected {expected}, got {actual}")
+
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    PAPER_RUN_POINTER.write_text(run_dir.name + "\n", encoding="utf-8")
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=RESULTS_DIR, delete=False, prefix=".paper_run_", suffix=".tmp") as tf:
+        tf.write(run_dir.name + "\n")
+        tmp_name = tf.name
+    os.replace(tmp_name, PAPER_RUN_POINTER)
     return PAPER_RUN_POINTER
 
 
@@ -361,14 +419,18 @@ def _main(argv: Optional[List[str]] = None) -> int:
             raise SystemExit(f"ERROR: missing required artifacts in {run_dir}: {missing}")
 
     existing_cfg: Dict[str, Any] = {}
+    existing_datasets: Optional[List[str]] = None
     m_path = run_dir / "manifest.json"
     if m_path.is_file():
         try:
-            existing_cfg = json.loads(m_path.read_text(encoding="utf-8")).get("config", {})
+            old_m = json.loads(m_path.read_text(encoding="utf-8"))
+            existing_cfg = old_m.get("config", {})
+            if isinstance(old_m.get("datasets"), dict) and old_m["datasets"]:
+                existing_datasets = list(old_m["datasets"].keys())
         except Exception:
             existing_cfg = {}
 
-    write_run_manifest(run_dir=run_dir, tag=args.tag, config=existing_cfg)
+    write_run_manifest(run_dir=run_dir, tag=args.tag, datasets=existing_datasets, config=existing_cfg)
     if args.publish:
         ptr = publish_paper_run(run_dir, strict_artifacts=args.strict_artifacts)
         print(f"Published PAPER_RUN_ID={run_dir.name} -> {ptr}")

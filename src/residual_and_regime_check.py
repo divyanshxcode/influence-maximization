@@ -193,9 +193,12 @@ def main(argv: Optional[List[str]] = None) -> None:
     out_path = RESULTS_DIR / "residual_and_regime_check.json"
     out_path.write_text(out_text, encoding="utf-8")
     if args.run_dir:
-        rd_path = Path(args.run_dir) / "residual_and_regime_check.json"
+        from src.run_manifest import mark_run_artifact_fresh
+        rd = Path(args.run_dir)
+        rd_path = rd / "residual_and_regime_check.json"
         rd_path.parent.mkdir(parents=True, exist_ok=True)
         rd_path.write_text(out_text, encoding="utf-8")
+        mark_run_artifact_fresh(rd, "residual_and_regime_check.json")
         print("DONE ->", rd_path)
     print("DONE ->", out_path)
     print(out_text)

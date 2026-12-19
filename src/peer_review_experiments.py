@@ -1187,7 +1187,9 @@ def main() -> None:
         raw = json.dumps(obj, indent=2)
         (RESULTS_DIR / fname).write_text(raw, encoding="utf-8")
         if sync_dir is not None:
+            from src.run_manifest import mark_run_artifact_fresh
             (sync_dir / fname).write_text(raw, encoding="utf-8")
+            mark_run_artifact_fresh(sync_dir, fname)
 
     gl, gt, _ = load_trained_models()
     lite = build_glie_gt_lite().eval()

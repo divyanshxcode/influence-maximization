@@ -171,9 +171,12 @@ def main(argv: Optional[List[str]] = None) -> None:
     p = RESULTS_DIR / "askubuntu_recall_diagnostic.json"
     p.write_text(out_text, encoding="utf-8")
     if args.run_dir:
-        rd_p = Path(args.run_dir) / "askubuntu_recall_diagnostic.json"
+        from src.run_manifest import mark_run_artifact_fresh
+        rd = Path(args.run_dir)
+        rd_p = rd / "askubuntu_recall_diagnostic.json"
         rd_p.parent.mkdir(parents=True, exist_ok=True)
         rd_p.write_text(out_text, encoding="utf-8")
+        mark_run_artifact_fresh(rd, "askubuntu_recall_diagnostic.json")
         print("DONE ->", rd_p)
     print("DONE ->", p)
     print(out_text)

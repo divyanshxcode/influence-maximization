@@ -2197,7 +2197,13 @@ def main() -> None:
     (run_dir / "figures").mkdir(parents=True, exist_ok=True)
     for f_file in FIGURES_DIR.glob("*.pdf"):
         shutil.copy2(f_file, run_dir / "figures" / f_file.name)
-    (run_dir / "environment.json").write_text(json.dumps(collect_hardware_env(), indent=2) + "\n", encoding="utf-8")
+    # Preserve the original experiment environment.json if already present; store rendering environment separately.
+    env_json_str = json.dumps(collect_hardware_env(), indent=2) + "\n"
+    exp_env_path = run_dir / "environment.json"
+    if not exp_env_path.exists():
+        exp_env_path.write_text(env_json_str, encoding="utf-8")
+    else:
+        (run_dir / "render_environment.json").write_text(env_json_str, encoding="utf-8")
 
     if not args.skip_docs:
         from src.build_ppt import build_ppt
@@ -2228,7 +2234,10 @@ def strip_tex_double_blind_pii(tex_src: str) -> str:
 
 
 def build_submission_zips() -> None:
-    """Build Overleaf GLIE_GT_Conference_Paper.zip and strictly PII-free GLIE_GT_DoubleBlind_Submission.zip."""
+    """
+    Build Overleaf GLIE_GT_Conference_Paper.zip and strictly PII-free GLIE_GT_DoubleBlind_Submission.zip.
+    Note: packages the PDF files currently present in paper/; run Tectonic/pdflatex first after table updates.
+    """
     overleaf_zip = PAPER_DIR / "GLIE_GT_Conference_Paper.zip"
     blind_zip = PAPER_DIR / "GLIE_GT_DoubleBlind_Submission.zip"
     top_tex = ("main.tex", "main_8page_submission.tex", "supplementary_appendix.tex", "generated_tables.tex", "references.bib")

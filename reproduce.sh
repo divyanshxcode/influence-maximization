@@ -24,18 +24,32 @@ echo "[reproduce ($MODE)] 2/4 Run automated unit, causality, exact-opt, & hygien
 "$PY" -m unittest discover -s tests -v
 
 if [[ "$MODE" == "--full" ]]; then
-  echo "[reproduce (--full)] 3/5 Creating fresh immutable run directory & regenerating full benchmark suite..."
-  RUN_DIR="$("$PY" -c 'from src.run_manifest import create_run_dir, collect_hardware_env; import json; rd = create_run_dir("full_reproduce", set_as_paper_run=False); (rd / "environment.json").write_text(json.dumps(collect_hardware_env(), indent=2)); print(rd)')"
+  echo "[reproduce (--full)] 3/6 Generating full benchmark suite inside single RUN_DIR..."
+  RUN_DIR="$("$PY" -c 'from src.run_manifest import create_run_dir, collect_hardware_env; import json; rd = create_run_dir("full_reproduce", set_as_paper_run=False); (rd / "environment.json").write_text(json.dumps(collect_hardware_env(), indent=2) + "\n"); print(rd)')"
   "$PY" -m src.master_revision_suite --run-dir "$RUN_DIR" --skip-manifest
   "$PY" -m src.large_network_rr_benchmark --run-dir "$RUN_DIR"
   "$PY" -m src.residual_and_regime_check --run-dir "$RUN_DIR"
   "$PY" -m src.askubuntu_recall_diagnostic --run-dir "$RUN_DIR"
   "$PY" -m src.peer_review_experiments --part all --run-dir "$RUN_DIR"
   "$PY" -m src.top_venue_additions --parts all --run-dir "$RUN_DIR"
-  echo "[reproduce (--full)] 4/5 Finalize run manifest & publish PAPER_RUN_ID.txt..."
-  "$PY" -m src.run_manifest --run-dir "$RUN_DIR" --tag full_reproduce --strict-artifacts --publish
-  echo "[reproduce (--full)] 5/5 Rebuild LaTeX tables, figures, DOCX, PPTX, & run_dir artifacts..."
+  echo "[reproduce (--full)] 4/6 Writing preliminary manifest (without publishing pointer yet)..."
+  "$PY" -m src.run_manifest --run-dir "$RUN_DIR" --tag full_reproduce --strict-artifacts
+  echo "[reproduce (--full)] 5/6 Building tables, figures, DOCX, PPTX, PDFs, & submission ZIPs..."
   "$PY" -m src.build_all_artifacts --run-dir "$RUN_DIR"
+  TECTONIC_BIN="${TECTONIC:-}"
+  if [[ -z "$TECTONIC_BIN" ]] && command -v tectonic >/dev/null 2>&1; then
+    TECTONIC_BIN="$(command -v tectonic)"
+  elif [[ -z "$TECTONIC_BIN" && -x ".venv_mac/bin/tectonic" ]]; then
+    TECTONIC_BIN=".venv_mac/bin/tectonic"
+  fi
+  if [[ -n "$TECTONIC_BIN" ]]; then
+    (cd paper && "$TECTONIC_BIN" -X compile main.tex && "$TECTONIC_BIN" -X compile main_8page_submission.tex && "$TECTONIC_BIN" -X compile supplementary_appendix.tex)
+    "$PY" -c "from src.build_all_artifacts import build_submission_zips; build_submission_zips()"
+  else
+    echo "[reproduce (--full)] Note: tectonic not found; ZIP archives packaged pre-existing PDFs."
+  fi
+  echo "[reproduce (--full)] 6/6 Finalizing manifest hashes & atomically publishing PAPER_RUN_ID.txt..."
+  "$PY" -m src.run_manifest --run-dir "$RUN_DIR" --tag full_reproduce --strict-artifacts --publish
 else
   echo "[reproduce (--quick)] 3/4 Run quick smoke benchmark..."
   "$PY" -m src.quick_reproduce

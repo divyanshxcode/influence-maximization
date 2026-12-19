@@ -770,8 +770,10 @@ def main() -> None:
     out_path.write_text(raw, encoding="utf-8")
     sync_dir = Path(args.run_dir) if args.run_dir else resolve_paper_run_dir()
     if sync_dir is not None:
+        from src.run_manifest import mark_run_artifact_fresh
         sync_dir.mkdir(parents=True, exist_ok=True)
         (sync_dir / "external_and_real_cascade.json").write_text(raw, encoding="utf-8")
+        mark_run_artifact_fresh(sync_dir, "external_and_real_cascade.json")
     print(f"\nSaved -> {out_path}", flush=True)
 
 
